@@ -12,6 +12,7 @@ UX recommendations. CS491/CS492 senior design project.
 | `backend` | API and background worker (Python 3.12, FastAPI, SQLAlchemy, Alembic, Celery) |
 | `recorder` | The recorder: rrweb capture with a snippet loader (humans) and an init-script loader (agents) |
 | `examples/demo-site` | Demo shop with switchable usability defects, recorded through the snippet; a test site, not part of the product |
+| `examples/experiment-1-source-code` | Experiment 1: Big Five persona LLM agents on WebArena-Verified (Python, BrowserGym), recorded into BehaviorLens |
 | `scripts` | Seeding sessions, load testing, API client generation, forbidden-content scan |
 | `tests/e2e` | End-to-end tests against the running stack |
 | `infra` | Shared Docker images |

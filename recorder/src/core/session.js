@@ -87,3 +87,22 @@ export const createSessionStore = ({
     }
   };
 };
+
+// A session whose id the runner chose (agent runs). It never rotates and keeps
+// nothing in sessionStorage, which browsers keep per site: a run that leaves the
+// site under test stays one session. The runner renumbers batches itself, so the
+// page-local sequence here only has to count up.
+export const createFixedSessionStore = id => {
+  let seq = 0;
+  const state = () => ({ id, seq, lastActivity: Date.now() });
+  return {
+    current: state,
+    isIdle: () => false,
+    rotate: state,
+    touch() {},
+    nextSeq: () => {
+      seq += 1;
+      return seq - 1;
+    }
+  };
+};

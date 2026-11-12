@@ -4,7 +4,9 @@ import {
 import { createBatcher } from '../src/core/batcher';
 import { describeElement } from '../src/core/describe';
 import { createRecorder, INTERACTION_TAG, RRWEB_OPTIONS } from '../src/core/recorder';
-import { createSessionStore, generateSessionId, SESSION_IDLE_MS } from '../src/core/session';
+import {
+  createFixedSessionStore, createSessionStore, generateSessionId, SESSION_IDLE_MS
+} from '../src/core/session';
 
 const html = markup => {
   document.body.innerHTML = markup;
@@ -81,6 +83,18 @@ describe('createSessionStore', () => {
   });
 });
 
+describe('createFixedSessionStore', () => {
+  it('keeps the id the runner chose for the whole run and stores nothing per site', () => {
+    window.sessionStorage.clear();
+    const store = createFixedSessionStore('run-session-id');
+    expect(store.current().id).toBe('run-session-id');
+    expect([store.nextSeq(), store.nextSeq()]).toEqual([0, 1]);
+    expect(store.isIdle()).toBe(false);
+    expect(store.rotate().id).toBe('run-session-id');
+    expect(window.sessionStorage.length).toBe(0);
+  });
+});
+
 describe('createRecorder', () => {
   let record;
   let transport;
@@ -146,6 +160,17 @@ describe('createRecorder', () => {
     expect(record.addCustomEvent).toHaveBeenCalledWith(INTERACTION_TAG, expect.objectContaining({
       type: 'click', testId: 'checkout-button', selector: '[data-testid="checkout-button"]'
     }));
+    recorder.stop();
+  });
+
+  it('sends the batch right after a click when flushOnInteraction is on (agent runs)', () => {
+    html('<a data-testid="post-link" href="#post">A post</a>');
+    const recorder = createRecorder({ record, transport, flushOnInteraction: true });
+    recorder.start();
+    expect(transport.send).not.toHaveBeenCalled();
+    document.querySelector('a').click();
+    const sent = transport.send.mock.calls[0][1].events;
+    expect(sent.some(event => event.type === 5 && event.data.payload.testId === 'post-link')).toBe(true);
     recorder.stop();
   });
 

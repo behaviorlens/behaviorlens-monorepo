@@ -3,6 +3,7 @@
 // bundle. Events travel over the bridge transport to the runner process.
 import { record } from 'rrweb';
 import { createRecorder } from '../core/recorder';
+import { createFixedSessionStore } from '../core/session';
 import { createBridgeTransport } from '../transports/bridge';
 
 (() => {
@@ -13,6 +14,13 @@ import { createBridgeTransport } from '../transports/bridge';
   const recorder = createRecorder({
     record,
     transport: createBridgeTransport(),
+    // A runner that names the session keeps the whole run in it, on every site.
+    ...(config.sessionId ? { sessionStore: createFixedSessionStore(config.sessionId) } : {}),
+    // Bridge calls made while a page unloads can be dropped by the runner (Node
+    // Playwright drops them), so nothing waits for unload: each page's events go
+    // out within a second, and right after any click that may navigate away.
+    batchOptions: { intervalMs: 1000 },
+    flushOnInteraction: true,
     meta: {
       source: 'persona',
       personaRunId: config.runId || undefined,

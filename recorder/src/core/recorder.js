@@ -43,6 +43,9 @@ const pageMeta = win => ({
  * @param {Function} options.record   rrweb's record function (injected for tests)
  * @param {object} options.transport  { send(sessionId, batch, { final }), end(sessionId) }
  * @param {object} [options.meta]     session metadata: source, taskId, studyId, personaRunId, username
+ * @param {boolean} [options.flushOnInteraction]  send the batch right after each click, change
+ *   or submit, while the page is still alive; for transports that cannot deliver from a page
+ *   being unloaded (the agent bridge)
  */
 export const createRecorder = ({
   record,
@@ -51,7 +54,8 @@ export const createRecorder = ({
   win = window,
   sessionStore = createSessionStore(),
   batchOptions = {},
-  rrwebOptions = {}
+  rrwebOptions = {},
+  flushOnInteraction = false
 }) => {
   const extraMeta = { source: 'human', ...meta };
   let metaPending = true;
@@ -98,6 +102,7 @@ export const createRecorder = ({
     try {
       record.addCustomEvent(INTERACTION_TAG, { type, url: win.location.href, ...description });
     } catch (error) { /* recording not started yet */ }
+    if (flushOnInteraction) batcher.flush();
   };
 
   const listen = (target, name, handler, options) => {

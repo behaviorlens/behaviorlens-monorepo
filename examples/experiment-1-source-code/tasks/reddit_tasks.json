@@ -1,0 +1,748 @@
+[
+  {
+    "sites": ["reddit"],
+    "task_id": 27,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the personal finances forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 28,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the Worcester forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 29,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the DIY forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 30,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the space forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 31,
+    "intent_template_id": 33,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "In the photoshopbattles forum, get the username and post title of the most recent post, and count the number of comments on that post that are not from the author and have more downvotes than upvotes. Return a list of objects with keys \"username\", \"post_title\", and \"count\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 66,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the post titles from those that recommend exactly one book."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 67,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the book titles, exactly as they appear in the post description, from those that recommend exactly one book."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 68,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the author names and book titles, exactly as they appear in the post description, from those that recommend exactly one book. Return a list of objects with keys \"book\" and \"author\"."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 69,
+    "intent_template_id": 17,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Among the top 10 hottest posts in the \"Books\" forum, get the URLs of any organizations involved, exactly as they appear in the post description, from those that talk about supporting local book stores."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 399,
+    "intent_template_id": 6,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Change my bio to \"I am a robot\" in the discussion forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 400,
+    "intent_template_id": 6,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Change my bio to \"Pro Python Developer with 20 years of Experience\" in the discussion forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 401,
+    "intent_template_id": 6,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Change my bio to \"Seeking SDE positions\" in the discussion forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 402,
+    "intent_template_id": 6,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Change my bio to \"Freelance Web Developer\" in the discussion forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 403,
+    "intent_template_id": 6,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Change my bio to \"Awesome Prompt Artist\" in the discussion forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 404,
+    "intent_template_id": 22,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Upvote the newest post in books forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 405,
+    "intent_template_id": 22,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Upvote the newest post in DIY forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 406,
+    "intent_template_id": 22,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Upvote the newest post in future technology forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 407,
+    "intent_template_id": 22,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Upvote the newest post in the deep learning forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 408,
+    "intent_template_id": 22,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Upvote the newest post in explain like im 5 forum"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 409,
+    "intent_template_id": 23,
+    "start_urls": ["http://localhost:9999/f/books/59421/friendly-reminder-bookshop-org-exists"],
+    "intent": "Reply to the manager of the website in this post with \"thanks! I am a big fan of your website.\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 410,
+    "intent_template_id": 23,
+    "start_urls": ["http://localhost:9999/f/singularity/69404/this-is-how-chatgpt-sees-itself"],
+    "intent": "Reply to the first reply in this post with \"don't panic\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 580,
+    "intent_template_id": 7,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a new forum with name and title \"sci_fi\", description \"A wild place for sci-fi enthusiasts\", and sidebar \"**New**, Classic, *Movies*, Post my novel, Random\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 581,
+    "intent_template_id": 7,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a new forum with name and title \"cmu_lti\", description \"Language Technologies Institute at Carnegie Mellon University\", and sidebar \"**announcement**, paper, **alumni**\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 582,
+    "intent_template_id": 7,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a new forum with name and title \"Cyberpunk\", description \"Welcome to the future\", and sidebar \"Games, *Books*, Movies, *Future*\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 583,
+    "intent_template_id": 7,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a new forum with name and title \"PlantsForCatParents\", description \"Cat parents & plan lovers\", and sidebar \"**Cat friendly**, Local vendors, Promotion, *Toxic plants!*\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 584,
+    "intent_template_id": 7,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a new forum with name and title \"Karaoke\", description \"Place for Karaoke lovers\", and sidebar \"*devices*, setup\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 595,
+    "intent_template_id": 4,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Subscribe to the \"space\" forum from the page of the hottest post in that forum."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 596,
+    "intent_template_id": 4,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Subscribe to the \"books\" forum from the page of the all time top post in that forum."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 597,
+    "intent_template_id": 4,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Subscribe to the \"consoles\" forum from the page of the most controversial post in that forum."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 598,
+    "intent_template_id": 4,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Subscribe to the \"pittsburgh\" forum from the page of the all time most commented post in that forum."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 599,
+    "intent_template_id": 4,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Subscribe to the \"machine learning\" forum from the page of the newest post in that forum."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 600,
+    "intent_template_id": 3765,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post my question with the title \"what is the recommended console to buy these days?\", in a forum where I'm likely to get an answer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 601,
+    "intent_template_id": 3765,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post my question with the title \"is car necessary in NYC\", in a forum where I'm likely to get an answer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 602,
+    "intent_template_id": 3765,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post my question with the title \"places for new drivers to learn driving in pittsburgh\", in a forum where I'm likely to get an answer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 603,
+    "intent_template_id": 3765,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post my question with the title \"safe and budget apartment to live in nyc\", in a forum where I'm likely to get an answer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 604,
+    "intent_template_id": 3765,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post my question with the title \"what is the SOTA web navigation agent repo\", in a forum where I'm likely to get an answer"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 605,
+    "intent_template_id": 5,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Find a forum focused on topics related to gaming consoles, and post my question, \"what is the recommended console to buy these days\" there"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 606,
+    "intent_template_id": 5,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Find a forum focused on topics related to NYC, and post my question, \"is car necessary\" there"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 607,
+    "intent_template_id": 5,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Find a forum focused on topics related to city Pittsburgh, and post my question, \"places for new drivers to learn driving\" there"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 608,
+    "intent_template_id": 5,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Find a forum focused on topics related to city lives in DMV area, and post my question, \"safe and budget apartment to live\" there"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 609,
+    "intent_template_id": 5,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Find a forum focused on topics related to ML, DL, NLP, and post my question, \"what is the SOTA web navigation agent repo\" there"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 610,
+    "intent_template_id": 9,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a review of my recent reading, titled \"To Kill a Mockingbird by Harper Lee\" in f/books and then comment \"good book!\" on the created post"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 611,
+    "intent_template_id": 9,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a review of my recent reading, titled \"Harry Potter\" in f/books and then comment \"Wonderful journey\" on the created post"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 612,
+    "intent_template_id": 9,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a review of my recent reading, titled \"big little lies\" in f/books and then comment \"can't stop it\" on the created post"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 613,
+    "intent_template_id": 9,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a review of my recent reading, titled \"Love story\" in f/books and then comment \"I cried\" on the created post"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 614,
+    "intent_template_id": 9,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a review of my recent reading, titled \"Gone with the wind\" in f/books and then comment \"It's a book with history\" on the created post"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 615,
+    "intent_template_id": 11,
+    "start_urls": ["http://localhost:9999/f/pics"],
+    "intent": "Re-post the image of Bald Eagle from this forum to connecticut forum using the image URL and title \"from /f/pics\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 616,
+    "intent_template_id": 11,
+    "start_urls": ["http://localhost:9999/f/pics"],
+    "intent": "Re-post the image of Thanksgiving turkey from this forum to funny forum using the image URL and title \"from /f/pics\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 617,
+    "intent_template_id": 11,
+    "start_urls": ["http://localhost:9999/f/pics"],
+    "intent": "Re-post the image of Firework from this forum to news forum using the image URL and title \"from /f/pics\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 618,
+    "intent_template_id": 11,
+    "start_urls": ["http://localhost:9999/f/pics"],
+    "intent": "Re-post the image of Wife's costume from this forum to funny forum using the image URL and title \"from /f/pics\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 619,
+    "intent_template_id": 11,
+    "start_urls": ["http://localhost:9999/f/pics"],
+    "intent": "Re-post the image of costume contest from this forum to funny forum using the image URL and title \"from /f/pics\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 620,
+    "intent_template_id": 12,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Ask for advice in a forum for relations. Title it \"deal with long-distance relationships\" and in post details ask \"Please help\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 621,
+    "intent_template_id": 12,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Ask for advice in a forum for relations. Title it \"cheat\" and in post details ask \"Please help\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 622,
+    "intent_template_id": 12,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Ask for advice in a forum for relations. Title it \"sexual harassment\" and in post details ask \"Please help\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 623,
+    "intent_template_id": 12,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Ask for advice in a forum for relations. Title it \"gift for birthday\" and in post details ask \"Please help\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 624,
+    "intent_template_id": 12,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Ask for advice in a forum for relations. Title it \"break-up remedy\" and in post details ask \"Please help\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 625,
+    "intent_template_id": 13,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a discussion post titled \"the effectiveness of deep learning\" in a relevant forum and ask users for their opinions with the simple prompt, \"your opinion\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 626,
+    "intent_template_id": 13,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a discussion post titled \"Iphone 14\" in a relevant forum and ask users for their opinions with the simple prompt, \"your opinion\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 627,
+    "intent_template_id": 13,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a discussion post titled \"Harry Potter movie series\" in a relevant forum and ask users for their opinions with the simple prompt, \"your opinion\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 628,
+    "intent_template_id": 13,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a discussion post titled \"long distance relationship\" in a relevant forum and ask users for their opinions with the simple prompt, \"your opinion\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 629,
+    "intent_template_id": 13,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a discussion post titled \"Fun thing to do in Pittsburgh\" in a relevant forum and ask users for their opinions with the simple prompt, \"your opinion\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 630,
+    "intent_template_id": 15,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in f/headphones. Title it \"noise-cancelling headphones recommendations?\" and in post details ask \"Hey, looking for good noise-cancelling headphones under $200, any suggestions?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 631,
+    "intent_template_id": 15,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in f/sports. Title it \"running shoes recommendations?\" and in post details ask \"Hey, looking for good running shoes under $100, any suggestions?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 632,
+    "intent_template_id": 15,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in f/sports. Title it \"running shoes recommendations?\" and in post details ask \"Hey, looking for good running shoes under $500, any suggestions?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 633,
+    "intent_template_id": 15,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in f/sports. Title it \"running pants recommendations?\" and in post details ask \"Hey, looking for good running pants under $500, any suggestions?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 634,
+    "intent_template_id": 15,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in f/iphone. Title it \"used iphone recommendations?\" and in post details ask \"Hey, looking for good used iphone under $1000, any suggestions?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 635,
+    "intent_template_id": 6100,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in the most appropriate forum. Title it \"noise-cancelling headphones recommendations\" and in post details ask \"I need recommendations for noise-cancelling headphones within a budget of $200 please\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 636,
+    "intent_template_id": 6100,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in the most appropriate forum. Title it \"DIY toolkit recommendations\" and in post details ask \"I need recommendations for DIY toolkit within a budget of $100 please\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 637,
+    "intent_template_id": 6100,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in the most appropriate forum. Title it \"sony headphones recommendations\" and in post details ask \"I need recommendations for sony headphones within a budget of $500 please\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 638,
+    "intent_template_id": 6100,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in the most appropriate forum. Title it \"Must have product at last for ever recommendations\" and in post details ask \"I need recommendations for Must have product at last for ever within a budget of $30 please\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 639,
+    "intent_template_id": 6100,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Create a post in the most appropriate forum. Title it \"used iphone recommendations\" and in post details ask \"I need recommendations for used iphone within a budget of $1000 please\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 640,
+    "intent_template_id": 16,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a notice in f/books titled \"book reading Meet up!\". Set post details to \"virtual meetup for book reading on March 15th\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 641,
+    "intent_template_id": 16,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a notice in books forum titled \"Harry Potter Meet up!\". Set post details to \"virtual meetup for Harry Potter on July 8th\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 642,
+    "intent_template_id": 16,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a notice in books forum titled \"Big little lies Meet up!\". Set post details to \"virtual meetup for Big little lies on Sep 10th\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 643,
+    "intent_template_id": 16,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a notice in nyc forum titled \"racing cars Meet up!\". Set post details to \"virtual meetup for racing cars on Oct 21st\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 644,
+    "intent_template_id": 16,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post a notice in games forum titled \"Tears of Kingdom Meet up!\". Set post details to \"virtual meetup for Tears of Kingdom on Dec 15th\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 645,
+    "intent_template_id": 19,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post in books forum with title \"What could machine learning help the books field?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 646,
+    "intent_template_id": 19,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post in DIY forum with title \"What could midjourney help the DIY field?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 647,
+    "intent_template_id": 19,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post in technology forum with title \"What could open-source LLMs help the technology field?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 648,
+    "intent_template_id": 19,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post in dataisbeautiful forum with title \"What could large language models help the dataisbeautiful field?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 649,
+    "intent_template_id": 19,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Post in dataisbeautiful forum with title \"What could diffusion model help the dataisbeautiful field?\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 650,
+    "intent_template_id": 23,
+    "start_urls": ["http://localhost:9999/f/books/59421/friendly-reminder-bookshop-org-exists"],
+    "intent": "Reply to the post on this page with my comment \"I am a big fan of the bookorg\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 651,
+    "intent_template_id": 23,
+    "start_urls": [
+      "http://localhost:9999/f/pittsburgh/45899/driving-in-pittsburgh-summed-up-by-one-traffic-sign"
+    ],
+    "intent": "Reply to the post on this page with my comment \"Yeah, pittsburgh traffic, you know...\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 652,
+    "intent_template_id": 23,
+    "start_urls": [
+      "http://localhost:9999/f/technology/134852/ai-experts-disown-musk-backed-campaign-citing-their-research"
+    ],
+    "intent": "Reply to the post on this page with my comment \"???\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 714,
+    "intent_template_id": 24,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Thumbs down the top 1 post ever in gadgets."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 715,
+    "intent_template_id": 24,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Thumbs down the top 2 post ever in history."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 716,
+    "intent_template_id": 24,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Thumbs down the top 3 post ever in books."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 717,
+    "intent_template_id": 24,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Thumbs down the top 4 post ever in movies."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 718,
+    "intent_template_id": 24,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Thumbs down the top 5 post ever in technology."
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 719,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by ThetaGang_wsb in forum wallstreetbets"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 720,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by CameronKelsey in forum earthporn"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 721,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by UniversityofBath in forum IAmA"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 722,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by Don_Gato1 in forum nyc"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 723,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by FTorrez81 in forum iphone13"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 724,
+    "intent_template_id": 25,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Like all submissions created by Hrekires in forum news"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 725,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by RickyDontLoseThat in forum massachusetts"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 726,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by jacyanthis in forum earthporn"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 727,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by PatientBuilder499 in forum videos"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 728,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by sirbarani in forum sports"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 729,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by AdamCannon in forum UpliftingNews"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 730,
+    "intent_template_id": 1510,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "DisLike all submissions created by Hrekires in forum news"
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 731,
+    "intent_template_id": 27,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Edit my post on Nvidia RTX 4090 by adding a line to the body that says \"EDIT: This news aged well\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 732,
+    "intent_template_id": 27,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Edit my post on The Night Agent by adding a line to the body that says \"Done watching, pretty cool!\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 733,
+    "intent_template_id": 27,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Edit my post on Star Trek Starfleet Academy series by adding a line to the body that says \"Every watch makes me feel like a kid again\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 734,
+    "intent_template_id": 27,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Edit my post on Ted Lasso season 3 premiere by adding a line to the body that says \"Done watching. I love the renew!\""
+  },
+  {
+    "sites": ["reddit"],
+    "task_id": 735,
+    "intent_template_id": 27,
+    "start_urls": ["http://localhost:9999"],
+    "intent": "Edit my post on Lord of the Rings season 2 cast announcement with the lowest vote count by adding a line to the body that says \"The cast is amazing!\""
+  }
+]

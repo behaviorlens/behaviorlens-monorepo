@@ -18,6 +18,8 @@ are part of the broader project, not a promise that every endpoint exists.
 - `backend`: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2,
   Celery + Redis, and boto3 for SeaweedFS S3; persistent metadata uses Postgres 16.
 - `examples/demo-site`: Harbor & Pine shop with deterministic products and optional defects.
+- `examples/experiment-1-source-code`: Python persona-agent experiment (BrowserGym, OpenAI API);
+  `behaviorlens_recorder.py` is the Python counterpart of `recorder/node/attach.mjs`.
 - `recorder`: shared rrweb core, human/agent loaders, HTTP/bridge transports.
 - `scripts`: session seeding, ingest load testing, API generation, and content scanning.
 - `tests/e2e`: Playwright tests against the full running stack.
@@ -163,6 +165,11 @@ Paths are relative to `frontend/src`.
 - Build output lives in `recorder/dist`; the API serves the bundles at
   `/recorder/bl.js` and `/recorder/bl-agent.js` (and their source maps).
 - Preserve human HTTP upload and agent bridge upload through `recorder/node/attach.mjs`.
+- Agent runners (`recorder/node/attach.mjs`, `examples/experiment-1-source-code/behaviorlens_recorder.py`)
+  choose one session id per run, pass it as `sessionId` in `window.__BL_AGENT__`, renumber
+  batch `seq` as batches arrive, and gzip event uploads; keep the two runners in step. The
+  agent loader then keeps the run in one session on every site and flushes within a second
+  and after each interaction, because runners can drop bridge calls made during unload.
 - Human and agent sessions must retain the same rrweb and `bl.interaction` event format.
 - Always mask inputs for both loaders; preserve `maskAllInputs` and password masking
   in `recorder/src/core/recorder.js`, plus the `bl-block` exclusion hook.
