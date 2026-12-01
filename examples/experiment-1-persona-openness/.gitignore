@@ -1,0 +1,6 @@
+# Run traces and local Python environments.
+results/
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

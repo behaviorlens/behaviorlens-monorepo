@@ -1,0 +1,188 @@
+{
+  "redditUrl": "http://localhost:9999",
+  "recording": {
+    "apiUrl": "http://localhost:8000",
+    "projectKey": "pk_demo_shop_local"
+  },
+  "compiler": {
+    "maxLengthRatio": 1.5,
+    "forbiddenTerms": [
+      "reddit",
+      "forum",
+      "books",
+      "book",
+      "post",
+      "comment",
+      "thread",
+      "upvote",
+      "downvote",
+      "hot",
+      "title",
+      "author",
+      "browser",
+      "web",
+      "url",
+      "click",
+      "scroll"
+    ]
+  },
+  "validation": {
+    "model": "gpt-4.1-mini",
+    "temperature": 0.7,
+    "reps": 10,
+    "arms": [
+      "no-persona",
+      "high-openness",
+      "low-openness"
+    ],
+    "criteria": {
+      "minOpennessDifferencePts": 30,
+      "maxFisherP": 0.05,
+      "minLowRequiredCheckRate": 0.8
+    }
+  },
+  "defaultTaskId": 66,
+  "taskOverrides": {
+    "66": {
+      "envId": "browsergym/webarena_verified.17.66.2",
+      "targetForum": "books",
+      "targetPathPrefixes": [
+        "/f/books"
+      ],
+      "guidance": "Inspect the top 10 HOT posts in the Books forum, and include only titles of posts recommending exactly one book."
+    },
+    "67": {
+      "envId": "browsergym/webarena_verified.17.67.2",
+      "targetForum": "books",
+      "targetPathPrefixes": [
+        "/f/books"
+      ],
+      "guidance": "Inspect the top 10 HOT posts in the Books forum, and extract exact book titles from posts recommending exactly one book."
+    },
+    "68": {
+      "envId": "browsergym/webarena_verified.17.68.2",
+      "targetForum": "books",
+      "targetPathPrefixes": [
+        "/f/books"
+      ],
+      "guidance": "Inspect the top 10 HOT posts in the Books forum, and extract exact book titles and author names from posts recommending exactly one book."
+    },
+    "69": {
+      "envId": "browsergym/webarena_verified.17.69.2",
+      "targetForum": "books",
+      "targetPathPrefixes": [
+        "/f/books"
+      ],
+      "guidance": "Inspect the top 10 HOT posts in the Books forum, and extract organization URLs from posts discussing supporting local bookstores."
+    }
+  },
+  "experiments": {
+    "persona-openness-v1": {
+      "description": "High vs low Big Five Openness to Experience, with a no-persona neutral arm, on WebArena-Verified Reddit Task 66.",
+      "sessionLabelSuffix": "WebArena Reddit · v1",
+      "navigationMode": "full",
+      "pacing": "direct",
+      "taskIds": [
+        66
+      ],
+      "arms": [
+        "high-openness",
+        "low-openness",
+        "neutral"
+      ],
+      "baselineArm": "low-openness",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 30,
+      "maxConsecutiveInvalid": 3,
+      "treeLimit": 25000,
+      "stateSummary": {
+        "includeVisitedSummary": true
+      }
+    },
+    "persona-openness-v2": {
+      "description": "v1 with realistic browsing: direct URL jumping via goto is disabled so the agent clicks, scrolls and uses go_back like a human visitor, with human-like inter-action pacing.",
+      "sessionLabelSuffix": "WebArena Reddit · v2",
+      "navigationMode": "realistic",
+      "pacing": "human",
+      "seedKey": "persona-openness-v1",
+      "taskIds": [
+        66
+      ],
+      "arms": [
+        "high-openness",
+        "low-openness",
+        "neutral"
+      ],
+      "baselineArm": "low-openness",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 30,
+      "maxConsecutiveInvalid": 3,
+      "treeLimit": 25000,
+      "stateSummary": {
+        "includeVisitedSummary": true
+      }
+    },
+    "persona-openness-steps45": {
+      "description": "Step-budget sensitivity check with 45 actions on Task 66.",
+      "sessionLabelSuffix": "WebArena Reddit · steps45",
+      "navigationMode": "full",
+      "pacing": "direct",
+      "seedKey": "persona-openness-v1",
+      "taskIds": [
+        66
+      ],
+      "arms": [
+        "high-openness",
+        "low-openness",
+        "neutral"
+      ],
+      "baselineArm": "low-openness",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 45,
+      "maxConsecutiveInvalid": 3,
+      "treeLimit": 25000,
+      "stateSummary": {
+        "includeVisitedSummary": true
+      }
+    },
+    "persona-openness-books-suite": {
+      "description": "Multi-task Books forum suite (Tasks 66-69) testing Openness across four closely related information-gathering tasks.",
+      "sessionLabelSuffix": "WebArena Reddit · books-suite",
+      "navigationMode": "realistic",
+      "pacing": "human",
+      "taskIds": [
+        66,
+        67,
+        68,
+        69
+      ],
+      "arms": [
+        "high-openness",
+        "low-openness",
+        "neutral"
+      ],
+      "baselineArm": "low-openness",
+      "runsPerArm": 4,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 30,
+      "maxConsecutiveInvalid": 3,
+      "treeLimit": 25000,
+      "stateSummary": {
+        "includeVisitedSummary": true
+      }
+    }
+  },
+  "judge": {
+    "model": "gpt-4.1-mini",
+    "temperature": 0,
+    "samplePerArm": 5,
+    "sampleSeed": 491
+  }
+}

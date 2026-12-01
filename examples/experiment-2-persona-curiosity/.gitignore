@@ -1,0 +1,3 @@
+# Experiment outputs: run traces and reports, created on every run, may be large.
+results/
+dist/

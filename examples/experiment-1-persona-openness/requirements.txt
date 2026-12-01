@@ -1,0 +1,9 @@
+# Experiment 1: Big Five Openness to Experience on WebArena-Verified Reddit.
+# Python 3.12+ recommended. Core pipeline, --mock runs, analyze.py, and unit
+# tests use only the Python standard library; install these for live BrowserGym
+# runs against the WebArena-Verified Reddit Docker container.
+browsergym-webarena-verified==0.14.3
+browsergym-webarena==0.14.3
+playwright
+nltk
+pytest

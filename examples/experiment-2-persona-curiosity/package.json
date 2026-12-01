@@ -1,0 +1,30 @@
+{
+  "name": "behaviorlens-experiment-2-persona-curiosity",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Experiment 2: validated high vs low epistemic curiosity personas in an LLM shopping agent, recorded into BehaviorLens.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "compile-personas": "node compile-personas.mjs",
+    "validate-personas": "node validate-personas.mjs",
+    "run-experiment": "node run-experiment.mjs",
+    "analyze": "node analyze.mjs",
+    "judge": "node judge.mjs"
+  },
+  "dependencies": {
+    "@behaviorlens/recorder": "0.1.0",
+    "react": "18.3.0",
+    "react-dom": "18.3.0",
+    "react-router-dom": "6.30.6"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "5.0.2",
+    "playwright": "1.64.1",
+    "vite": "7.1.5",
+    "vitest": "3.2.4"
+  }
+}

@@ -1,0 +1,206 @@
+{
+  "shopUrl": "http://localhost:5175",
+  "recording": {
+    "apiUrl": "http://localhost:8000",
+    "projectKey": "pk_demo_shop_local"
+  },
+  "compiler": {
+    "maxLengthRatio": 1.5,
+    "forbiddenTerms": [
+      "headphone",
+      "earbud",
+      "battery",
+      "water",
+      "IPX",
+      "budget",
+      "price",
+      "running",
+      "runner",
+      "shop",
+      "cart",
+      "product",
+      "specification",
+      "$"
+    ]
+  },
+  "validation": {
+    "model": "gpt-4.1-mini",
+    "temperature": 0.7,
+    "reps": 10,
+    "arms": [
+      "no-persona",
+      "high-curiosity",
+      "low-curiosity"
+    ],
+    "criteria": {
+      "minExplorationDifferencePts": 30,
+      "maxFisherP": 0.05,
+      "minLowRequiredCheckRate": 0.8
+    }
+  },
+  "experiments": {
+    "persona-curiosity-v1": {
+      "description": "High vs low epistemic curiosity, with a no-persona neutral arm, on the running-headphones task.",
+      "sessionLabelSuffix": "Harbor & Pine Audio · v1",
+      "input": "direct",
+      "productAccess": "seen-in-listing",
+      "arms": [
+        "high-curiosity",
+        "low-curiosity",
+        "neutral"
+      ],
+      "baselineArm": "low-curiosity",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 25,
+      "maxConsecutiveInvalid": 3,
+      "stateSummary": {
+        "includeListedButNotOpened": true
+      }
+    },
+    "persona-curiosity-v2": {
+      "description": "v1 with real browsing: the agent can only click products shown on the current page and navigates to listings itself; the browser is driven with mouse movement, wheel scrolling and typing. Same personas, task, model and product orders as v1.",
+      "sessionLabelSuffix": "Harbor & Pine Audio · v2",
+      "input": "human",
+      "productAccess": "visible-only",
+      "orderSeedKey": "persona-curiosity-v1",
+      "arms": [
+        "high-curiosity",
+        "low-curiosity",
+        "neutral"
+      ],
+      "baselineArm": "low-curiosity",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 25,
+      "maxConsecutiveInvalid": 3,
+      "stateSummary": {
+        "includeListedButNotOpened": true
+      }
+    },
+    "persona-curiosity-v3": {
+      "description": "v2 browsing on the v3 catalog: requirement facts on the product page, optional information (feature explanations, reviews, a price-gap comparison), the best product (h10) in Everyday rather than Sport, no name hints, and Add to cart on listing cards. Primary question: does high curiosity seek more optional information and look beyond the obvious category than neutral?",
+      "sessionLabelSuffix": "Harbor & Pine Audio · v3",
+      "input": "human",
+      "productAccess": "visible-only",
+      "orderSeedKey": "persona-curiosity-v1",
+      "task": {
+        "catalog": "v3",
+        "acceptable": [
+          "h2",
+          "h3",
+          "h4",
+          "h10"
+        ],
+        "best": [
+          "h10"
+        ],
+        "utility": {
+          "h10": 1,
+          "h2": 0.75,
+          "h3": 0.75,
+          "h4": 0.5
+        }
+      },
+      "arms": [
+        "high-curiosity",
+        "low-curiosity",
+        "neutral"
+      ],
+      "baselineArm": "low-curiosity",
+      "contrasts": [
+        [
+          "high-curiosity",
+          "neutral"
+        ],
+        [
+          "high-curiosity",
+          "low-curiosity"
+        ],
+        [
+          "neutral",
+          "low-curiosity"
+        ]
+      ],
+      "primaryMetrics": [
+        "optionalInfoActions",
+        "leftObviousCategory",
+        "relevantFactsAcquired",
+        "boughtBest",
+        "taskSuccess"
+      ],
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 25,
+      "maxConsecutiveInvalid": 3,
+      "stateSummary": {
+        "includeListedButNotOpened": true
+      }
+    },
+    "persona-curiosity-steps40": {
+      "description": "Recommendation 1: step-budget sensitivity check with 40 actions.",
+      "sessionLabelSuffix": "Harbor & Pine Audio · steps40",
+      "input": "direct",
+      "productAccess": "seen-in-listing",
+      "arms": [
+        "high-curiosity",
+        "low-curiosity",
+        "neutral"
+      ],
+      "baselineArm": "low-curiosity",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 40,
+      "maxConsecutiveInvalid": 3,
+      "stateSummary": {
+        "includeListedButNotOpened": true
+      }
+    },
+    "persona-curiosity-no-unopened": {
+      "description": "Recommendation 3: state-summary ablation without the list of products listed but not opened.",
+      "sessionLabelSuffix": "Harbor & Pine Audio · no-unopened",
+      "input": "direct",
+      "productAccess": "seen-in-listing",
+      "arms": [
+        "high-curiosity",
+        "low-curiosity",
+        "neutral"
+      ],
+      "baselineArm": "low-curiosity",
+      "runsPerArm": 15,
+      "model": "gpt-4.1-mini",
+      "temperature": 0.7,
+      "maxSteps": 25,
+      "maxConsecutiveInvalid": 3,
+      "stateSummary": {
+        "includeListedButNotOpened": false
+      }
+    }
+  },
+  "task": {
+    "id": "running-headphones",
+    "text": "Buy one pair of headphones for running. Requirements: the price is at most $160; you can hear your surroundings while wearing them; the water resistance rating is at least IPX4. Among products that meet all requirements, a longer battery life is better.",
+    "budget": 160,
+    "minWaterRating": 4,
+    "requiresSurroundings": true,
+    "acceptable": [
+      "p4",
+      "p11"
+    ],
+    "best": "p4",
+    "utility": {
+      "p4": 1,
+      "p11": 0.5
+    }
+  },
+  "judge": {
+    "model": "gpt-4.1-mini",
+    "temperature": 0,
+    "samplePerArm": 5,
+    "sampleSeed": 491
+  }
+}

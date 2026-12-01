@@ -5,6 +5,7 @@
   "workspaces": [
     "frontend",
     "examples/demo-site",
+    "examples/experiment-2-persona-curiosity",
     "recorder"
   ],
   "scripts": {
@@ -18,7 +19,13 @@
     "dev:recorder": "npm run dev --workspace recorder",
     "seed:sessions": "node scripts/seed-sessions.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
-    "load:ingest": "node scripts/load-ingest.mjs"
+    "load:ingest": "node scripts/load-ingest.mjs",
+    "experiment:shop": "npm run dev --workspace examples/experiment-2-persona-curiosity",
+    "experiment:compile-personas": "node examples/experiment-2-persona-curiosity/compile-personas.mjs",
+    "experiment:validate-personas": "node examples/experiment-2-persona-curiosity/validate-personas.mjs",
+    "experiment:llm-research": "node examples/experiment-2-persona-curiosity/run-experiment.mjs",
+    "experiment:analyze": "node examples/experiment-2-persona-curiosity/analyze.mjs",
+    "experiment:judge": "node examples/experiment-2-persona-curiosity/judge.mjs"
   },
   "engines": {
     "node": ">=20"

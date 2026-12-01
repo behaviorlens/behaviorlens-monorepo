@@ -1,6 +1,0 @@
-# Versions from experiment 1's report; Python 3.12.
-browsergym-webarena-verified==0.14.3
-browsergym-webarena==0.14.3
-playwright
-openai
-nltk
