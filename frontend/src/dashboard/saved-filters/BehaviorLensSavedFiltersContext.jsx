@@ -2,8 +2,7 @@ import React, { createContext, useCallback, useContext } from 'react';
 import PropTypes from 'prop-types';
 import { useHistory, useLocation } from 'react-router-dom';
 import useBehaviorLensSavedFilters from './useBehaviorLensSavedFilters';
-
-export const SESSION_LIST_PATH = '/app';
+import { sessionListPath } from '../shared/behaviorLensPaths';
 
 const SavedFiltersContext = createContext(null);
 
@@ -13,20 +12,21 @@ const SavedFiltersContext = createContext(null);
 export const BehaviorLensSavedFiltersProvider = ({ children = null }) => {
   const history = useHistory();
   const location = useLocation();
-  const onSessionList = location.pathname === SESSION_LIST_PATH;
+  const listPath = sessionListPath();
+  const onSessionList = location.pathname === listPath;
 
   const replaceSearchParams = useCallback(params => {
     const queryString = params.toString();
     const search = queryString ? `?${queryString}` : '';
 
     if (!onSessionList) {
-      history.push({ pathname: SESSION_LIST_PATH, search });
+      history.push({ pathname: listPath, search });
       return;
     }
     if (search !== location.search) {
       history.replace({ pathname: location.pathname, search });
     }
-  }, [history, location.pathname, location.search, onSessionList]);
+  }, [history, listPath, location.pathname, location.search, onSessionList]);
 
   const controller = useBehaviorLensSavedFilters({
     urlSearch: onSessionList ? location.search : '',

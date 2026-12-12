@@ -106,8 +106,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - name: Start the stack
-        run: docker compose up -d --build
+      - name: Start the stack with the demo shop
+        run: docker compose --profile demo up -d --build
       - name: Wait for the API, the recorder bundle and both front ends
         run: |
           for url in http://localhost:8000/health http://localhost:8000/recorder/bl.js http://localhost:5173/app http://localhost:5174/; do
@@ -123,4 +123,4 @@ jobs:
         run: npm run load:ingest -- 20 30
       - name: Service logs on failure
         if: failure()
-        run: docker compose logs --tail 200
+        run: docker compose --profile demo logs --tail 200

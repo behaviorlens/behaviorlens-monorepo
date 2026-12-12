@@ -18,6 +18,9 @@ are part of the broader project, not a promise that every endpoint exists.
 - `backend`: Python 3.12, FastAPI, SQLAlchemy 2, Alembic, Pydantic v2,
   Celery + Redis, and boto3 for SeaweedFS S3; persistent metadata uses Postgres 16.
 - `examples/demo-site`: Harbor & Pine shop with deterministic products and optional defects.
+- `examples/agent-spike`: the experiment's agent loop on the demo shop (BrowserGym open-ended
+  environment); it imports Experiment 1's `behaviorlens_recorder.py`, and
+  `docs/agent-spike-report.md` lists what the Phase 4 agent package takes over.
 - `examples/experiment-1-persona-openness`: Python Big Five Openness persona experiment (BrowserGym,
   OpenAI API over stdlib urllib, Phase A validation + Phase B runner + 3-layer evaluator);
   `behaviorlens_recorder.py` is the Python counterpart of `recorder/node/attach.mjs`.
@@ -26,6 +29,7 @@ are part of the broader project, not a promise that every endpoint exists.
 - `recorder`: shared rrweb core, human/agent loaders, HTTP/bridge transports.
 - `scripts`: session seeding, ingest load testing, API generation, and content scanning.
 - `tests/e2e`: Playwright tests against the full running stack.
+- `docs/api-contract.md`: the requests and responses the dashboard and the API agree on.
 - `infra`: shared Docker build support; `docker-compose.yml` defines local services.
 - `.github/workflows/ci.yml`: validation jobs; inspect it before changing check commands.
 
@@ -33,14 +37,17 @@ are part of the broader project, not a promise that every endpoint exists.
 
 - Run commands from the repository root unless a different directory is stated.
 - Use Docker Desktop with WSL 2 on Windows, Node.js 20+, and Python 3.12.
-- Start the full stack with `docker compose up --build`.
+- Start the stack with `docker compose up --build`. The demo shop is opt-in, behind the
+  `demo` Compose profile: `docker compose --profile demo up --build` adds it.
 - The API reloads application code automatically; the worker does not. After changing
   Python settings or task code, run `docker compose restart worker`.
 - Compose's `recorder` service watches source changes and rebuilds `recorder/dist`
   automatically while running.
-- Dashboard: http://localhost:5173/app.
+- Dashboard: http://localhost:5173/app. It needs a sign-in: `python -m app.seed` (run by
+  the API container on start) creates the demo reviewer in development, `demo-reviewer`
+  with the password in `demo_password` in `backend/app/config.py`.
 - API health: http://localhost:8000/health; interactive API docs: http://localhost:8000/docs.
-- Demo shop: http://localhost:5174; SeaweedFS S3 gateway: http://localhost:8333.
+- Demo shop (demo profile only): http://localhost:5174; SeaweedFS S3 gateway: http://localhost:8333.
 - Postgres and Redis expose local ports 5432 and 6379 respectively.
 - For host-side JavaScript work, install locked dependencies with `npm ci`.
 - Run the dashboard with `npm run dev:frontend`; run the shop with `npm run dev:demo`.
@@ -48,8 +55,13 @@ are part of the broader project, not a promise that every endpoint exists.
   do not start the backend. Avoid running host dev servers on occupied Compose ports.
 - The dashboard proxies API calls to `VITE_API_ORIGIN`, defaulting to http://localhost:8000.
 - Install the seeding browser with `npx playwright install chromium`, then run
-  `npm run seed:sessions` against the running stack to create scripted visits.
-- Dashboard project selection uses `VITE_PROJECT`, defaulting to `demo-shop`.
+  `npm run seed:sessions` against the running stack, demo profile included, to create
+  scripted visits.
+- Dashboard URLs carry the project: `/app/p/<slug>/…`. `/app` opens the project used last in
+  that browser, otherwise the signed-in user's first; `/app/new-project` creates one and
+  `/app/invite/<token>` accepts an invitation.
+- Scripts and e2e tests that read `/api/v1` sign in through `scripts/api-session.mjs`
+  (`BL_USERNAME` / `BL_PASSWORD`, defaulting to the demo reviewer). Ingest needs no sign-in.
 
 ## Check a change
 
@@ -70,7 +82,8 @@ are part of the broader project, not a promise that every endpoint exists.
 - For database changes, in `backend` with Postgres available, run
   `alembic upgrade head` and `alembic check`; seed locally with `python -m app.seed`.
 - Run `npm run generate:api` after API schema changes; review the generated diff.
-- Run `npm run test:e2e` with the full stack and Playwright Chromium available.
+- Run `npm run test:e2e` with the stack running with the demo profile and Playwright
+  Chromium available.
 - Run `npm run scan` before handing off; it rejects forbidden vendor references and
   public IPv4 addresses. Passing it is not a substitute for reviewing sensitive data.
 - For dashboard behavior changes, check the affected page in a browser as well as tests.
@@ -88,7 +101,7 @@ are part of the broader project, not a promise that every endpoint exists.
   `backend/openapi.json` and `frontend/src/services/schema.d.ts`. It detects drift between
   the backend-generated OpenAPI schema and the committed files; it does not establish
   that the frontend and backend are compatible.
-- `e2e` starts Compose, waits for the API, recorder bundle and both front ends,
+- `e2e` starts Compose with the demo profile, waits for the API, recorder bundle and both front ends,
   runs Playwright, then runs `npm run load:ingest -- 20 30`.
 
 ## Dashboard rules
@@ -99,13 +112,24 @@ are part of the broader project, not a promise that every endpoint exists.
   import `@mantine/*` or `lucide-react` directly. Extend an adapter when necessary.
 - Preserve the adapters' `bl-*` style hooks and reuse existing styled components.
 - Use only GET, POST, PUT and DELETE for application API operations.
-- Review endpoints for saved filters, notes, tags/metadata, reviews, insights and users
-  are planned for Phase 2 and currently fail; AI summary and entered-state helpers
-  also lack backend routes. Do not mistake a service helper for an implemented API.
+- `docs/api-contract.md` is the contract between the service layer and the API. The service
+  file holds only functions the dashboard calls, and each one has an endpoint. When you add
+  a service function, add its row to the contract and call it in
+  `tests/e2e/contract.spec.mjs`, which fails for any export it does not cover.
+- AI Summary routes exist but answer "not available" until Phase 5; the card shows that
+  state and offers no Generate action. Session insights have no service function or route.
+- The HTTP client resolves with the response body itself; there is no response envelope.
+  Read API errors from `error.response.status` and `error.response.data.message`.
 - Isolate optional API failures: they must never hide the session list or replay.
   Preserve explicit loading, empty, error and oversized-replay states.
 - Keep named routes ahead of the session-ID route and retain the shared Saved Filters
   provider across list navigation; session detail does not use the list shell.
+- Build every dashboard link with `dashboard/shared/behaviorLensPaths.js`; never write an
+  `/app/...` path by hand. The project in the URL is the active project: `ProjectScope` in
+  `App.jsx` sets it on the service before any page renders, and the header's project menu
+  switches with a full page load so nothing cached about one project shows in another.
+- Read the project and the user's role from `contexts/ProjectContext.js`. Hide owner-only
+  controls from members, but rely on the API to refuse them.
 - Keep list filters in the URL via `useSessionListSearchParams.js`; preserve `returnTo`
   when opening a session. Keep layout preferences out of the query string.
 - Keep dashboard metrics and pagination based on the same complete filtered catalog,
@@ -117,6 +141,10 @@ are part of the broader project, not a promise that every endpoint exists.
 - Keep Page Insights scoped to this recording and selected page view; do not invent
   aggregate user counts, percentages, geolocation or console/network telemetry.
 - Keep AI summary generation an explicit action, separate from replay loading.
+- Open notes, reply threads and the Mentions & Notes list refresh every `NOTES_REFRESH_MS`
+  (30 s) through `lib/useVisibleInterval.js`, only while the tab is visible. Keep that
+  refresh quiet: no loading or error state, no change when the data is the same, and never
+  over a save in progress.
 
 ## Frontend file map
 
@@ -140,12 +168,19 @@ Paths are relative to `frontend/src`.
   - `ai-summary/`: `SessionAiSummaryFeature.jsx`, `useSessionAiSummary.js`.
   - `review/`: tags, bookmarks, reviewers and review queue (`SessionReviewMetadataPanel.jsx`,
     `ReviewInlineControls.jsx`, `useSessionReviewQueue.js`).
-  - `shared/`: activity derivation `behaviorLensEvents.jsx`, layout storage
-    `behaviorLensLayoutPreferences.js`, replay element and timestamp helpers.
+  - `project/`: `ProjectSettingsPage.jsx` (recorder snippet, ingest key, settings),
+    `ProjectMembersPage.jsx` (members and invitation links), `NewProjectPage.jsx`,
+    `ProjectSwitcher.jsx`, `projectHelpers.js`.
+  - `shared/`: activity derivation `behaviorLensEvents.jsx`, dashboard URLs
+    `behaviorLensPaths.js`, layout storage `behaviorLensLayoutPreferences.js`, replay element
+    and timestamp helpers.
 - `ui/`: Mantine adapters, icons and generic controls such as `ConfirmationDialog.jsx`.
 - `services/`: `BehaviorLensService.js`, `httpClient.js` and the generated `schema.d.ts`.
-- `contexts/UserContext.js`, `lib/` (storage, message bus, prop defaults), `styles/`
-  (`base.css`, `app.css`).
+- `auth/`: `SignedOutPages.jsx` (`SignInPage.jsx`, `RegisterPage.jsx`), `AcceptInvitePage.jsx`,
+  `accountRules.js` and `useAuthSession.js`, which reads `GET /me`, feeds `UserContext` and
+  returns the app to the sign-in page when any call answers 401.
+- `contexts/UserContext.js`, `contexts/ProjectContext.js`, `lib/` (storage, message bus, prop
+  defaults), `styles/` (`base.css`, `app.css`).
 
 ## API and worker rules
 
@@ -158,8 +193,27 @@ Paths are relative to `frontend/src`.
   storage; preserve dialect variants rather than introducing Postgres-only test failures.
 - Keep metadata in Postgres and compressed recording chunks in object storage;
   `backend/app/storage.py` owns the storage abstraction.
-- Put ingest behavior in `backend/app/ingest.py`, dashboard read endpoints in
-  `backend/app/sessions_api.py`, and background processing in `backend/app/tasks.py`.
+- Put ingest behavior in `backend/app/ingest.py`, session read endpoints in
+  `backend/app/sessions_api.py`, project settings and members in
+  `backend/app/projects_api.py`, and background processing in `backend/app/tasks.py`.
+- Collaboration lives in `backend/app/notes_api.py` (notes, replies, mentions and each
+  member's Mentions & Notes list), `backend/app/reviews_api.py` (review records, bookmarks,
+  entered sessions) and `backend/app/saved_filters_api.py`; `backend/app/collab.py` holds
+  their shared helpers. Take a session from `ProjectSession`, which answers 404 for a
+  session of another project, and give every new table a `project_id`.
+- Collaboration ids are 36 hexadecimal characters (`collab.new_id()`), people are named by
+  username in requests and responses and stored as user ids, and timestamps go out through
+  `collab.iso()`. Explain an error the dashboard shows with `AuthError(status, code, message)`.
+- Notes are visible to every project member; bookmarks, Saved Filters, entered sessions and
+  inbox rows are per member. Another member's row answers 404, never 403.
+- Sign-in lives in `backend/app/auth.py`. Put every dashboard route under
+  `/api/v1/projects/{project_ref}` and take its project from `MemberProject` (or
+  `OwnerProject`), which answers 404 to non-members; never look a project up directly in a
+  route. `backend/tests/test_authorization.py` checks every declared route for this, so a
+  route outside that prefix fails the suite unless it is a sign-in route listed there.
+- Requests that change something need the session's CSRF token in `X-BL-CSRF`; the
+  dashboard's HTTP client sends it from the `bl_csrf` cookie. Session cookies are stored
+  hashed, in Postgres (`auth_sessions`).
 
 ## Recorder rules
 
@@ -210,11 +264,11 @@ Paths are relative to `frontend/src`.
   service files in camelCase (`sharedWithMeHelpers.js`). Do not mix components and
   plain helpers in one file.
 - The saved list filter feature is called **Saved Filters** everywhere: UI text,
-  identifiers, files and API paths (`/api/v1/saved-filters`, planned for Phase 2).
+  identifiers, files and API paths (`/api/v1/projects/{project_ref}/saved-filters`).
 - Put tests that live outside the source tree in a `tests` folder (`backend/tests`,
   `recorder/tests`, root `tests/e2e`); frontend unit tests sit next to their code.
 - Organize dashboard code by feature under `frontend/src/dashboard`: `sessions`, `workspace`,
-  `replay`, `page-insights`, `notes`, `saved-filters`, `ai-summary` and `review`, each
+  `replay`, `page-insights`, `notes`, `saved-filters`, `ai-summary`, `review` and `project`, each
   owning the screens, hooks, styles and helpers for that feature (see the file map).
   Routes and the list shell stay at the dashboard root.
 - Keep a feature's components, hooks, styled components and helpers together in its

@@ -76,8 +76,8 @@ const SECTIONS = [
   },
   {
     id: 'custom',
-    title: 'Custom fields · UX Issues & Technology',
-    clearLabel: 'Custom fields',
+    title: 'Custom Fields · UX Issues & Technology',
+    clearLabel: 'Custom Fields',
     fieldKeys: CUSTOM_FIELD_KEYS
   }
 ];
@@ -486,7 +486,7 @@ const SessionFiltersPopover = ({
 
               return (
                 <FilterSection key={section.id}>
-                  <FilterSectionTitle $small={section.id === 'custom'}>
+                  <FilterSectionTitle>
                     {section.title}
                   </FilterSectionTitle>
                   <FilterConditionList>

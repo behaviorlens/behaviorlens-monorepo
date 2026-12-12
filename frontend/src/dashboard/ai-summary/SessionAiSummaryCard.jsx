@@ -213,7 +213,8 @@ const SessionAiSummaryCard = ({
   onSeek,
   regenerate,
   regenerating,
-  summary = null
+  summary = null,
+  unavailable = false
 }) => {
   const result = summary?.result;
   const busy = generating || regenerating;
@@ -284,13 +285,17 @@ const SessionAiSummaryCard = ({
               />
             </AiSummaryEmptyIllustrationFrame>
             <AiSummaryEmptyCopy>
-              <AiSummaryEmptyTitle>No AI Summary Yet</AiSummaryEmptyTitle>
+              <AiSummaryEmptyTitle>
+                {unavailable ? 'AI Summary Is Not Available Yet' : 'No AI Summary Yet'}
+              </AiSummaryEmptyTitle>
               <AiSummaryEmptyDescription>
-                Generate an AI-powered summary to instantly understand what happened during this
-                session.
+                {unavailable
+                  ? 'Summaries arrive in a later release. The replay, activity log and notes for this session work as usual.'
+                  : 'Generate an AI-powered summary to instantly understand what happened during this session.'}
               </AiSummaryEmptyDescription>
             </AiSummaryEmptyCopy>
           </AiSummaryEmptyContent>
+          {!unavailable && (
           <AiSummaryGenerateButton
             type="button"
             size="small"
@@ -302,7 +307,8 @@ const SessionAiSummaryCard = ({
           >
             Generate AI Summary
           </AiSummaryGenerateButton>
-          {error && <AiSummaryError role="alert">{error}</AiSummaryError>}
+          )}
+          {error && !unavailable && <AiSummaryError role="alert">{error}</AiSummaryError>}
         </AiSummaryEmptyState>
       );
     }
@@ -480,6 +486,8 @@ SessionAiSummaryCard.propTypes = {
   onSeek: PropTypes.func.isRequired,
   regenerate: PropTypes.func.isRequired,
   regenerating: PropTypes.bool.isRequired,
-  summary: PropTypes.object
+  summary: PropTypes.object,
+  // The API cannot generate summaries yet: say so instead of offering the action.
+  unavailable: PropTypes.bool
 };
 export default SessionAiSummaryCard;

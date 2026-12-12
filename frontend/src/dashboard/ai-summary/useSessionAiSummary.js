@@ -23,6 +23,7 @@ const hasStatus = (error, status) => {
 };
 
 const isNotFound = error => hasStatus(error, 404);
+const isUnavailable = error => internPayload(error)?.errorCode === 'AI_SUMMARY_UNAVAILABLE';
 const isAlreadyExists = error => hasStatus(error, 409);
 
 // The AI Summary rail is conditionally mounted. Keep an active generation job
@@ -48,12 +49,15 @@ const useSessionAiSummary = ({ enabled = true, payload, sessionId }) => {
   const [generating, setGenerating] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
   const [error, setError] = useState(null);
+  // The API says AI Summary cannot be generated yet: offer no Generate action.
+  const [unavailable, setUnavailable] = useState(false);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
     const requestId = ++requestIdRef.current;
     setSummary(null);
     setError(null);
+    setUnavailable(false);
     if (!enabled) {
       setLoading(false);
       return undefined;
@@ -87,7 +91,10 @@ const useSessionAiSummary = ({ enabled = true, payload, sessionId }) => {
     setRegenerating(false);
     setLoading(true);
     getSessionAiSummary(sessionId).then(value => {
-      if (requestId === requestIdRef.current) setSummary(value);
+      if (requestId !== requestIdRef.current) return;
+      // Until generation exists, the API answers { available: false } instead of a summary.
+      if (value?.available === false) setUnavailable(true);
+      else setSummary(value);
     }).catch(fetchError => {
       if (requestId === requestIdRef.current && !isNotFound(fetchError)) {
         setError(AI_SUMMARY_ERROR_MESSAGE);
@@ -131,7 +138,10 @@ const useSessionAiSummary = ({ enabled = true, payload, sessionId }) => {
       if (requestId === requestIdRef.current) setSummary(value);
       return value;
     } catch (generationError) {
-      if (requestId === requestIdRef.current) setError(getAiSummaryErrorMessage(generationError));
+      if (requestId === requestIdRef.current) {
+        if (isUnavailable(generationError)) setUnavailable(true);
+        else setError(getAiSummaryErrorMessage(generationError));
+      }
       return null;
     } finally {
       if (requestId === requestIdRef.current) {
@@ -151,7 +161,8 @@ const useSessionAiSummary = ({ enabled = true, payload, sessionId }) => {
     loading,
     regenerate: useCallback(() => runGeneration(true), [runGeneration]),
     regenerating,
-    summary
+    summary,
+    unavailable
   };
 };
 

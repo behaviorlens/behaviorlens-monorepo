@@ -36,6 +36,7 @@ import {
 import { FilterStatus } from './ScBehaviorLensSessionFilters';
 import AudienceSnapshotCard from './AudienceSnapshotCard';
 import { EMPTY_ARRAY } from '../../lib/propDefaults';
+import { sessionListPath } from '../shared/behaviorLensPaths';
 
 const getPathFromUrl = value => {
   if (!value) {
@@ -217,7 +218,7 @@ const DashboardPage = ({
                 getPathFromUrl(clicked.url)
               );
               history.push({
-                pathname: '/app',
+                pathname: sessionListPath(),
                 search: `?${params.toString()}`
               });
             }

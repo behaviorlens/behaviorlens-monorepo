@@ -99,3 +99,10 @@ export const getThreadComposerId = (noteId, { composing, editingId, replyingTo }
   if (composing) return noteReplyComposerId(noteId);
   return null;
 };
+
+// How often open notes, reply threads and the Mentions & Notes list ask the API for
+// what teammates have written since. The tab must be visible (lib/useVisibleInterval).
+export const NOTES_REFRESH_MS = 30000;
+
+// True when a refresh brought nothing new, so the screen is left exactly as it is.
+export const sameNoteData = (left, right) => JSON.stringify(left) === JSON.stringify(right);

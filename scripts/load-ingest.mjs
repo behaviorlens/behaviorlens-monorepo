@@ -3,9 +3,11 @@
 // default), built from a real recorded session's events.
 //
 // Usage: npm run load:ingest -- [recordings=50] [seconds=600]
+// Env:   BL_USERNAME, BL_PASSWORD to read the results back (default: the demo reviewer)
 // Targets (roadmap M1): ingest p95 under 200 ms, zero lost batches.
 import { randomBytes } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
+import { apiFetch } from './api-session.mjs';
 import { DEFAULTS } from './run-journey.mjs';
 
 const recordings = Number(process.argv[2] || 50);
@@ -25,12 +27,12 @@ const percentile = (values, p) => {
 const templateEvents = async () => {
   // Pick by raw rrweb events: min_events and the event sorts use the Activity
   // Log count, which is far smaller and stays 0 until the worker counts it.
-  const list = await (await fetch(`${api}/api/v1/projects/demo-shop/sessions?limit=50`)).json();
+  const list = await (await apiFetch(api, '/api/v1/projects/demo-shop/sessions?limit=50')).json();
   const template = list.sessions
     .filter(session => session.raw_event_count >= 100)
     .sort((a, b) => b.raw_event_count - a.raw_event_count)[0];
   if (!template) throw new Error('Record some sessions first (npm run seed:sessions).');
-  const replay = await (await fetch(`${api}/api/v1/projects/demo-shop/sessions/${template.id}/replay`)).json();
+  const replay = await (await apiFetch(api, `/api/v1/projects/demo-shop/sessions/${template.id}/replay`)).json();
   return replay.events;
 };
 
@@ -96,7 +98,7 @@ const main = async () => {
   // and the replay itself (event_count is the Activity Log count, not this).
   let lost = 0;
   for (const [sessionId, expected] of sent) {
-    const replay = await (await fetch(`${api}/api/v1/projects/${project}/sessions/${sessionId}/replay`)).json();
+    const replay = await (await apiFetch(api, `/api/v1/projects/${project}/sessions/${sessionId}/replay`)).json();
     if (replay.raw_event_count !== expected || replay.events.length !== expected) lost += 1;
   }
 

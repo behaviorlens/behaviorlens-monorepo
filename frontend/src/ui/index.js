@@ -6,7 +6,7 @@ export {
   Alert, Loader, Notification, NotificationContainer
 } from './Feedback';
 export {
-  Checkbox, FormControl, FormHelperText, FormLabel, InputNumber, InputText,
+  Checkbox, FormControl, FormHelperText, FormLabel, InputNumber, InputPassword, InputText,
   SegmentedControl, Textarea, Toggle, UnstyledInput, useFormControl
 } from './Form';
 export {

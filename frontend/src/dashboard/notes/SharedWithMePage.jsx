@@ -106,9 +106,12 @@ import {
   formatAbsoluteTime,
   formatSessionStart,
   getInitials,
+  mergeUnreadRefresh,
   useSearchDraft
 } from './sharedWithMeHelpers';
+import { NOTES_REFRESH_MS, sameNoteData } from './sessionNoteThreadHelpers';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
 // One default, one state, one escape hatch. A "Mentions" view sat between the
 // last two and held every mention addressed to the reviewer, read or not —
@@ -254,11 +257,23 @@ const SharedWithMePage = () => {
   const selectedCardRef = useRef(null);
   const selectedParamRef = useRef(selectedParam);
   selectedParamRef.current = selectedParam;
+  const [refreshTick, setRefreshTick] = useState(0);
+  const loadedKeyRef = useRef('');
+
+  // What teammates write reaches this list without a reload: the same request runs
+  // again every NOTES_REFRESH_MS while the tab is visible.
+  useVisibleInterval(() => setRefreshTick(tick => tick + 1), NOTES_REFRESH_MS);
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setLoadError('');
+    const loadKey = JSON.stringify([activeTab, currentUsername, flaggedOnly, query]);
+    // A refresh of the list already on screen is quiet: no loading state, and a
+    // failed one leaves the list as it is. A new tab, filter or search loads visibly.
+    const quiet = loadedKeyRef.current === loadKey;
+    if (!quiet) {
+      setLoading(true);
+      setLoadError('');
+    }
     const view = PARAM_BY_TAB[activeTab] || 'all';
     const selectedItemId = selectedParamRef.current;
 
@@ -272,7 +287,8 @@ const SharedWithMePage = () => {
       if (!active) return;
       const sessionsById = indexSessions(sessionResponse?.sessions);
       let inboxItems = Array.isArray(inbox?.items) ? inbox.items : [];
-      if (activeTab === TAB_UNREAD
+      if (!quiet
+        && activeTab === TAB_UNREAD
         && selectedItemId
         && !inboxItems.some(item => String(item.id) === selectedItemId)) {
         const selectedInboxItem = await findInboxItem(selectedItemId);
@@ -286,22 +302,32 @@ const SharedWithMePage = () => {
           currentUsername
         ));
       const nextUsersByUsername = indexUsers(users);
-      setItems(nextItems);
+      loadedKeyRef.current = loadKey;
+      // Unchanged data keeps its identity, so a quiet refresh that found nothing new
+      // re-renders nothing and moves no selection or scroll position.
+      setItems(current => {
+        const shown = quiet && activeTab === TAB_UNREAD
+          ? mergeUnreadRefresh(current, nextItems)
+          : nextItems;
+        return sameNoteData(current, shown) ? current : shown;
+      });
       setUnreadCount(Number(inbox?.unread_count) || 0);
-      setUsersByUsername(nextUsersByUsername);
+      setUsersByUsername(current => (
+        sameNoteData([...current], [...nextUsersByUsername]) ? current : nextUsersByUsername
+      ));
     }).catch(() => {
-      if (!active) return;
+      if (!active || quiet) return;
       setItems([]);
       setUnreadCount(0);
       setLoadError('Mentions & Notes could not be loaded.');
     }).finally(() => {
-      if (active) setLoading(false);
+      if (active && !quiet) setLoading(false);
     });
 
     return () => {
       active = false;
     };
-  }, [activeTab, currentUsername, flaggedOnly, query]);
+  }, [activeTab, currentUsername, flaggedOnly, query, refreshTick]);
 
   // Measured, not guessed: the element this page was given is the only thing
   // that knows whether a second column fits beside the reading one. It is the

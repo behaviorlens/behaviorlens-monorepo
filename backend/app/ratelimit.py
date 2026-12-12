@@ -1,4 +1,5 @@
-"""Per-project token bucket in Redis. Fails open: if Redis is down, ingest keeps working."""
+"""Token buckets in Redis: one per project for ingest, and per client and per account
+for sign-in. Fails open: if Redis is down, requests are allowed."""
 
 import logging
 import time
@@ -34,12 +35,12 @@ class RateLimiter(Protocol):
 
 
 class RedisRateLimiter:
-    def __init__(self) -> None:
+    def __init__(self, rate: float | None = None, burst: int | None = None) -> None:
         import redis
 
         settings = get_settings()
-        self.rate = settings.rate_limit_per_second
-        self.burst = settings.rate_limit_burst
+        self.rate = settings.rate_limit_per_second if rate is None else rate
+        self.burst = settings.rate_limit_burst if burst is None else burst
         self.client = redis.Redis.from_url(
             settings.redis_url, socket_timeout=0.2, socket_connect_timeout=0.2
         )
@@ -63,3 +64,44 @@ class AllowAllRateLimiter:
 @lru_cache
 def get_rate_limiter() -> RateLimiter:
     return RedisRateLimiter()
+
+
+class AuthRateLimiter(Protocol):
+    """Limits sign-in and registration attempts."""
+
+    def allow_client(self, client: str) -> bool: ...
+
+    def allow_account(self, client: str, username: str) -> bool: ...
+
+
+class RedisAuthRateLimiter:
+    """A generous budget per client address, and a small one per client and account, so
+    one address cannot keep guessing one account's password."""
+
+    def __init__(self) -> None:
+        settings = get_settings()
+        self.clients = _per_minute(settings.auth_attempts_per_client_minute)
+        self.accounts = _per_minute(settings.auth_attempts_per_account_minute)
+
+    def allow_client(self, client: str) -> bool:
+        return self.clients.allow(f"auth:client:{client}")
+
+    def allow_account(self, client: str, username: str) -> bool:
+        return self.accounts.allow(f"auth:account:{client}:{username}")
+
+
+def _per_minute(attempts: int) -> RedisRateLimiter:
+    return RedisRateLimiter(rate=attempts / 60, burst=attempts)
+
+
+class AllowAllAuthRateLimiter:
+    def allow_client(self, client: str) -> bool:
+        return True
+
+    def allow_account(self, client: str, username: str) -> bool:
+        return True
+
+
+@lru_cache
+def get_auth_rate_limiter() -> AuthRateLimiter:
+    return RedisAuthRateLimiter()

@@ -1,3 +1,5 @@
+import { sessionPath } from '../shared/behaviorLensPaths';
+
 export const TAB_INBOX_MENTIONS = 'inbox_mentions';
 export const TAB_MY_MENTIONS = 'my_mentions';
 export const TAB_MY_NOTES = 'my_notes';
@@ -107,7 +109,7 @@ export const getMentionBadge = item => {
   if (Array.isArray(item?.mentions) && item.mentions.length > 0) {
     return { label: 'You mentioned', variant: 'youMentioned' };
   }
-  return { label: 'Private note', variant: 'privateNote' };
+  return { label: 'Your note', variant: 'privateNote' };
 };
 
 export const buildSharedItemTarget = (item, returnTo = '') => {
@@ -117,5 +119,5 @@ export const buildSharedItemTarget = (item, returnTo = '') => {
   if (item?.noteId) params.set('note', item.noteId);
   if (item?.replyId) params.set('reply', item.replyId);
   if (returnTo) params.set('returnTo', returnTo);
-  return `/app/${item?.sessionId}?${params.toString()}`;
+  return `${sessionPath(item?.sessionId)}?${params.toString()}`;
 };

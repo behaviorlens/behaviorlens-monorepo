@@ -169,8 +169,8 @@ export const FilterSectionTitle = styled.h3`
   align-items: center;
   margin: 0 0 16px;
   color: #0a1551;
-  font-size: ${({ $small }) => ($small ? '15px' : '16px')};
-  font-weight: ${({ $small }) => ($small ? 600 : 700)};
+  font-size: 16px;
+  font-weight: 700;
   line-height: 1.25;
 
   /* Reserve the corner so long titles never run under the close button. */

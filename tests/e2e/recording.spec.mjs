@@ -2,7 +2,7 @@ import { chromium, expect, test } from '@playwright/test';
 import { fillCheckout, JOURNEYS } from '../../scripts/journeys.mjs';
 import { recordAgentVisit, recordHumanVisit, waitForSession } from '../../scripts/run-journey.mjs';
 import {
-  fetchReplay, recordedText, recordingShape, watchConsoleErrors
+  fetchReplay, recordedText, recordingShape, signInToDashboard, watchConsoleErrors
 } from './helpers.mjs';
 
 let browser;
@@ -23,10 +23,10 @@ test('a human visit is recorded, listed and replayed in the dashboard', async ({
   expect(row.status).toBe('completed');
 
   const errors = watchConsoleErrors(page);
-  await page.goto('/app');
-  await expect(page.locator(`a[href^="/app/${sessionId}"]`).first()).toBeVisible({ timeout: 15000 });
+  await signInToDashboard(page);
+  await expect(page.locator(`a[href^="/app/p/demo-shop/${sessionId}"]`).first()).toBeVisible({ timeout: 15000 });
 
-  await page.goto(`/app/${sessionId}`);
+  await page.goto(`/app/p/demo-shop/${sessionId}`);
   const frame = page.frameLocator('.behaviorlens-workspace-stage iframe').first();
   await expect(frame.locator('body')).toContainText('Harbor & Pine', { timeout: 15000 });
   // The Activity Log lists the recorded clicks by element ("Clicked “add-to-cart”").

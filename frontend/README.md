@@ -27,5 +27,8 @@ From the repository root:
 npm run dev:frontend
 ```
 
-Open http://localhost:5173/app. The dev server proxies `/api` to
-`VITE_API_ORIGIN` (default `http://localhost:8000`).
+Open http://localhost:5173/app and sign in (locally: the demo reviewer from the
+root README). The dev server proxies `/api` to `VITE_API_ORIGIN` (default
+`http://localhost:8000`), so the sign-in cookie belongs to the dashboard's own
+origin. Dashboard URLs carry the project (`/app/p/<slug>/…`); `/app` opens the project
+you used last, otherwise your first.

@@ -6,11 +6,16 @@ import { Button } from '../ui';
 import {
   IconChevronDown,
   IconHouseFilled,
-  IconNotificationTextFilled
+  IconNotificationTextFilled,
+  IconSliders,
+  IconUsersFilled
 } from '../ui/icons';
 import SavedFiltersNavigation from './saved-filters/SavedFiltersNavigation';
 import SavedFiltersDialogs from './saved-filters/SavedFiltersDialogs';
 import { useBehaviorLensSavedFiltersContext } from './saved-filters/BehaviorLensSavedFiltersContext';
+import {
+  mentionsAndNotesPath, projectMembersPath, projectSettingsPath, sessionListPath
+} from './shared/behaviorLensPaths';
 import {
   SHELL_COMPACT_MAX_WIDTH,
   BEHAVIORLENS_SHELL_COLUMN_GAP,
@@ -19,19 +24,24 @@ import {
   useCompactShellNav
 } from './useCompactShellNav';
 
-const PRIMARY_NAVIGATION = [
+// Paths are read when the shell renders: they carry the active project.
+const getPrimaryNavigation = () => [
   {
-    label: 'Sessions', path: '/app', icon: IconHouseFilled, exact: true
+    label: 'Sessions', path: sessionListPath(), icon: IconHouseFilled, exact: true
   }
 ];
 
-const SECONDARY_NAVIGATION_GROUPS = [
+const getSecondaryNavigationGroups = () => [
   [
     {
       label: 'Mentions & Notes',
-      path: '/app/mentions-and-notes',
+      path: mentionsAndNotesPath(),
       icon: IconNotificationTextFilled
     }
+  ],
+  [
+    { label: 'Project Settings', path: projectSettingsPath(), icon: IconSliders },
+    { label: 'Members', path: projectMembersPath(), icon: IconUsersFilled }
   ]
 ];
 
@@ -39,8 +49,8 @@ const COMPACT_NAVIGATION_ID = 'behaviorlens-shell-navigation';
 const COMPACT_MEDIA = `@media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px)`;
 
 const findNavigationIcon = label => [
-  ...PRIMARY_NAVIGATION,
-  ...[].concat(...SECONDARY_NAVIGATION_GROUPS)
+  ...getPrimaryNavigation(),
+  ...[].concat(...getSecondaryNavigationGroups())
 ].find(item => item.label === label)?.icon;
 
 const ShellViewport = styled.div`
@@ -277,9 +287,9 @@ const BehaviorLensSidebar = ({
     <NavigationRegion id={COMPACT_NAVIGATION_ID} hidden={compact && !expanded}>
       <Navigation aria-label="BehaviorLens navigation">
         <NavigationGroup>
-          {PRIMARY_NAVIGATION.map(item => renderNavigationLink(item, savedFilterSelected))}
+          {getPrimaryNavigation().map(item => renderNavigationLink(item, savedFilterSelected))}
         </NavigationGroup>
-        {SECONDARY_NAVIGATION_GROUPS.map(group => (
+        {getSecondaryNavigationGroups().map(group => (
           <NavigationGroup key={group[0].path}>
             {group.map(item => renderNavigationLink(item, savedFilterSelected))}
           </NavigationGroup>

@@ -2,6 +2,7 @@
 // way (snippet loader + HTTP transport) or the agent
 // way (init-script loader + bridge transport via attachRecorder).
 import { attachRecorder } from '@behaviorlens/recorder/node';
+import { apiFetch } from './api-session.mjs';
 import { VISITORS } from './journeys.mjs';
 
 export const DEFAULTS = {
@@ -61,12 +62,13 @@ export const recordAgentVisit = async (browser, journey, {
 };
 
 // Waits until the API lists the session (optionally in a given processing state).
+// Reads the dashboard API, so it signs in (see api-session.mjs).
 export const waitForSession = async (sessionId, {
   api = DEFAULTS.api, project = 'demo-shop', state = 'ready', timeoutMs = 60000
 } = {}) => {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
-    const response = await fetch(`${api}/api/v1/projects/${project}/sessions?q=${sessionId}&limit=1`);
+    const response = await apiFetch(api, `/api/v1/projects/${project}/sessions?q=${sessionId}&limit=1`);
     if (response.ok) {
       const { sessions } = await response.json();
       const row = sessions.find(item => item.id === sessionId);

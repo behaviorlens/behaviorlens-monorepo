@@ -77,7 +77,8 @@ import {
 } from './behaviorLensWorkspaceUrl';
 import { readShareMomentOffsetMs } from '../notes/behaviorLensShareMomentUrl';
 import WorkspaceRailSplitter, { useWorkspaceRailWidth } from './WorkspaceRailSplitter';
-import { CUSTOM_EVENT_TAG_COLORS, getListReturnPath, PLAYBACK_SPEED_OPTIONS } from './sessionDetailConstants';
+import { CUSTOM_EVENT_TAG_COLORS, PLAYBACK_SPEED_OPTIONS } from './sessionDetailConstants';
+import { getListReturnPath } from '../shared/behaviorLensPaths';
 import useAssignedReviewerReviewCompletion from '../review/useAssignedReviewerReviewCompletion';
 
 import {

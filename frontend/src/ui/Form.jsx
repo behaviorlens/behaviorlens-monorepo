@@ -1,4 +1,6 @@
-import { createContext, forwardRef, useContext } from 'react';
+import {
+  createContext, forwardRef, useContext, useState
+} from 'react';
 import {
   Checkbox as MantineCheckbox,
   SegmentedControl as MantineSegmentedControl,
@@ -6,6 +8,7 @@ import {
   TextInput as MantineTextInput
 } from '@mantine/core';
 import { cx } from './cx';
+import { IconEye, IconEyeSlash } from './icons';
 
 const FormControlContext = createContext(null);
 
@@ -58,6 +61,32 @@ export const InputText = forwardRef(function InputText({ className, id, size, ..
       size={size === 'small' ? 'xs' : 'sm'}
       classNames={{ root: cx('bl-input-container', className), input: 'bl-input' }}
       {...rest}
+    />
+  );
+});
+
+// A password field with a button that shows or hides what was typed.
+export const InputPassword = forwardRef(function InputPassword({ className, ...rest }, ref) {
+  const [visible, setVisible] = useState(false);
+  const Icon = visible ? IconEyeSlash : IconEye;
+  return (
+    <InputText
+      ref={ref}
+      className={cx('bl-input-password', className)}
+      {...rest}
+      type={visible ? 'text' : 'password'}
+      rightSectionPointerEvents="all"
+      rightSection={(
+        <button
+          type="button"
+          className="bl-input-password-toggle"
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-pressed={visible}
+          onClick={() => setVisible(current => !current)}
+        >
+          <Icon size={16} aria-hidden="true" />
+        </button>
+      )}
     />
   );
 });

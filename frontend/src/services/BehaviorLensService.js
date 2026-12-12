@@ -1,12 +1,98 @@
-import { createAxiosInstance } from './httpClient';
+import { createAxiosInstance, setUnauthorizedHandler } from './httpClient';
 
 // One client for the BehaviorLens API.
 const api = createAxiosInstance('/api/v1');
 
-// The project the dashboard shows. Until Phase 2 adds accounts and project
-// switching, this is the seeded demo project.
-export const PROJECT_REF = import.meta.env.VITE_PROJECT || 'demo-shop';
-const projectPath = path => `projects/${encodeURIComponent(PROJECT_REF)}${path}`;
+// The project in the dashboard URL (/app/p/<slug>/...). The route sets it before
+// any page renders, and every project-scoped call below uses it.
+let activeProjectRef = '';
+
+export const setActiveProject = projectRef => {
+  activeProjectRef = projectRef || '';
+};
+
+export const getActiveProject = () => activeProjectRef;
+
+const projectPath = (path = '') => `projects/${encodeURIComponent(activeProjectRef)}${path}`;
+
+// Sign-in. Each answers { user, projects: [{ id, slug, name, role }], csrf_token }.
+// A 401 from these is an answer ("not signed in", "wrong password"), not a lost session.
+const expectsUnauthorized = { interceptorConfig: { expectsUnauthorized: true } };
+
+export const getMe = () => api.get('me', expectsUnauthorized);
+
+export const signIn = ({ username, password }) => api.post(
+  'auth/login',
+  { username, password },
+  expectsUnauthorized
+);
+
+export const register = ({
+  username, email, displayName, password
+}) => api.post(
+  'auth/register',
+  {
+    username, email, display_name: displayName, password
+  },
+  expectsUnauthorized
+);
+
+export const signOut = () => api.post('auth/logout', null, expectsUnauthorized);
+
+// Invitations. The token comes from an invitation link (/app/invite/<token>).
+
+// { project_name, role } for a link that can still be used; 404 otherwise.
+export const getInvitation = token => api.get(`auth/invitations/${encodeURIComponent(token)}`);
+
+// { project: { id, slug, name, role } } once the signed-in user has joined.
+export const acceptInvitation = token => api.post(
+  `auth/invitations/${encodeURIComponent(token)}/accept`
+);
+
+// { token, role, project, expires_at }; owners only. The token is shown once.
+export const createInvitation = (role = 'member') => api.post(projectPath('/invitations'), { role });
+
+// Projects. Each answers the project's settings:
+// { id, name, slug, site_url, ingest_key, allowed_origins, retention_days, snippet, ... }.
+
+// The API makes the URL name from the name, numbered when taken (shop-2).
+export const createProject = ({ name, siteUrl }) => api.post('projects', { name, site_url: siteUrl });
+
+export const getProject = () => api.get(projectPath());
+
+// Owners only. Replaces all four settings.
+export const updateProject = ({
+  name, siteUrl, allowedOrigins, retentionDays
+}) => api.put(projectPath(), {
+  name,
+  site_url: siteUrl,
+  allowed_origins: allowedOrigins,
+  retention_days: retentionDays
+});
+
+// Owners only. Snippets carrying the old key stop recording.
+export const rotateIngestKey = () => api.post(projectPath('/ingest-key'));
+
+// [{ username, displayName, email, avatarUrl, role }] for the active project.
+export const listProjectMembers = () => api.get(projectPath('/users')).then(content => (
+  (Array.isArray(content?.items) ? content.items : []).map(user => ({
+    username: user.username,
+    displayName: user.display_name || user.username,
+    email: user.email || '',
+    avatarUrl: user.avatar_url || '',
+    role: user.role
+  }))
+));
+
+// Owners only.
+export const removeProjectMember = username => api.delete(
+  projectPath(`/users/${encodeURIComponent(username)}`)
+);
+
+// Runs the handler when any other call finds the sign-in gone (HTTP 401).
+export const onSignedOut = handler => setUnauthorizedHandler(handler);
+
+export const isUnauthorizedError = error => error?.response?.status === 401;
 
 export const REPLAY_TOO_LARGE_CODE = 'BEHAVIORLENS_REPLAY_TOO_LARGE';
 
@@ -52,18 +138,15 @@ export const listSessions = (limit = 50, offset = 0, filters = {}) => api.get(pr
   params: { limit, offset, ...sessionFilterParams(filters) }
 });
 
-// { totals, timeseries, topPages } for the filtered sessions.
-export const getSessionStats = (filters = {}) => api.get(projectPath('/sessions/stats'), {
-  params: sessionFilterParams(filters)
-});
-
 // { session_id, event_count, meta, events } for one session.
 export const getReplay = sessionId => api.get(
   projectPath(`/sessions/${encodeURIComponent(sessionId)}/replay`)
 );
 
-// Review features: saved filters, metadata, insights, AI summary, notes,
-// mentions, reviews and users.
+// Collaboration: Saved Filters, session metadata, notes and replies, Mentions &
+// Notes, reviews and the project's users. Every function here has a caller in the
+// dashboard and a contract test (tests/e2e/contract.spec.mjs); docs/api-contract.md
+// describes the requests and responses.
 
 export const BEHAVIORLENS_SESSION_TAGS = [
   'bug',
@@ -83,18 +166,19 @@ export const BEHAVIORLENS_REVIEW_PRIORITIES = ['low', 'medium', 'high', 'critica
 
 const savedFilterBody = ({ name, filters }) => ({ name, filters });
 const noteBody = text => ({ text });
-const SESSION_ID_PATTERN = /^[0-9a-f]{36}$/;
-const metadataPath = sessionId => `sessions/${sessionId}/metadata`;
-const notesPath = sessionId => `sessions/${sessionId}/notes`;
-const inboxPath = 'mentions-and-notes';
-const repliesPath = noteId => `notes/${noteId}/replies`;
-const reviewPath = sessionId => `reviews/${sessionId}`;
-const aiSummaryPath = sessionId => `sessions/${sessionId}/ai-summary`;
-const enteredPath = sessionId => `sessions/${sessionId}/entered`;
+// The ids ingest accepts: 8 to 64 letters, digits, - or _.
+const SESSION_ID_PATTERN = /^[A-Za-z0-9_-]{8,64}$/;
+const metadataPath = sessionId => projectPath(`/sessions/${sessionId}/metadata`);
+const notesPath = sessionId => projectPath(`/sessions/${sessionId}/notes`);
+const inboxPath = (suffix = '') => projectPath(`/mentions-and-notes${suffix}`);
+const repliesPath = noteId => projectPath(`/notes/${noteId}/replies`);
+const reviewPath = sessionId => projectPath(`/reviews/${sessionId}`);
+const aiSummaryPath = sessionId => projectPath(`/sessions/${sessionId}/ai-summary`);
+const enteredPath = sessionId => projectPath(`/sessions/${sessionId}/entered`);
 
 const requireSessionId = sessionId => {
   if (!SESSION_ID_PATTERN.test(sessionId)) {
-    return Promise.reject(new Error('AI Summary requires a valid session ID.'));
+    return Promise.reject(new Error('A valid session ID is required.'));
   }
   return null;
 };
@@ -148,20 +232,6 @@ const momentBody = ({ offsetMs, tags, text }) => ({
   replay_time_ms: Math.max(0, Math.floor(Number(offsetMs)))
 });
 
-const normalizeResponse = response => {
-  if (typeof response?.responseCode !== 'number') {
-    return response;
-  }
-  if (response.responseCode < 200 || response.responseCode > 299) {
-    const error = new Error(response.message || 'The BehaviorLens Intern request failed.');
-    error.response = { data: response };
-    throw error;
-  }
-  return response.content;
-};
-
-const request = response => Promise.resolve(response).then(normalizeResponse);
-
 const mentionsAndNotesParams = filters => {
   const params = {};
   ['view', 'q', 'limit', 'offset'].forEach(field => {
@@ -181,187 +251,125 @@ const normalizeReviewUser = user => ({
   ).trim(),
   username: String(user?.username || '').trim(),
   email: String(user?.email || '').trim(),
-  avatar: user?.avatar ?? null
+  avatar: user?.avatar ?? user?.avatar_url ?? null
 });
 
-export const listReviewUsers = () => request(api.get('users')).then(content => {
+export const listReviewUsers = () => api.get(projectPath('/users')).then(content => {
   const items = Array.isArray(content?.items)
     ? content.items
     : (Array.isArray(content) ? content : []);
   return items.map(normalizeReviewUser).filter(user => user.username);
 });
 
-export const listSavedFilters = () => request(api.get('saved-filters'));
-
-export const getSavedFilter = id => request(api.get(`saved-filters/${id}`));
+export const listSavedFilters = () => api.get(projectPath('/saved-filters'));
 
 export const createSavedFilter = definition => (
-  request(api.post('saved-filters', savedFilterBody(definition)))
+  api.post(projectPath('/saved-filters'), savedFilterBody(definition))
 );
 
 export const replaceSavedFilter = (id, definition) => (
-  request(api.put(`saved-filters/${id}`, savedFilterBody(definition)))
+  api.put(projectPath(`/saved-filters/${id}`), savedFilterBody(definition))
 );
 
-export const deleteSavedFilter = id => request(api.delete(`saved-filters/${id}`));
+export const deleteSavedFilter = id => api.delete(projectPath(`/saved-filters/${id}`));
 
-export const getSessionMetadata = sessionId => request(api.get(metadataPath(sessionId)));
+export const getSessionMetadata = sessionId => api.get(metadataPath(sessionId));
 
-export const listEnteredSessions = () => request(api.get('entered-sessions'));
+export const listEnteredSessions = () => api.get(projectPath('/entered-sessions'));
 
-export const setSessionEntered = sessionId => request(api.put(
+export const setSessionEntered = sessionId => api.put(
   enteredPath(sessionId),
   { entered: true }
-));
-
-export const getSessionInsights = sessionId => {
-  if (!SESSION_ID_PATTERN.test(sessionId)) {
-    return Promise.reject(new Error('Session Insights require a valid session ID.'));
-  }
-  return request(api.get(`sessions/${sessionId}/insights`));
-};
-
-const finiteOrNull = value => {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) ? numeric : null;
-};
-
-const countOrZero = value => {
-  const numeric = Number(value);
-  return Number.isFinite(numeric) && numeric > 0 ? numeric : 0;
-};
-
-export const normalizeSessionInsightSummary = content => ({
-  analyzedSessionCount: countOrZero(content?.analyzed_session_count),
-  averageQualityScore: finiteOrNull(content?.average_quality_score),
-  qualityAffectedPercentage: finiteOrNull(content?.quality_affected_percentage),
-  qualityAffectedSessions: countOrZero(content?.quality_affected_sessions),
-  qualityAnalyzedSessionCount: countOrZero(content?.quality_analyzed_session_count),
-  qualityDayOverDayPercentage: finiteOrNull(content?.quality_day_over_day_percentage),
-  qualityTodaySessionCount: countOrZero(content?.quality_today_session_count),
-  qualityUnavailableSessionCount: countOrZero(content?.quality_unavailable_session_count),
-  qualityYesterdaySessionCount: countOrZero(content?.quality_yesterday_session_count),
-  rageAffectedPercentage: finiteOrNull(content?.rage_affected_percentage),
-  rageAffectedSessions: countOrZero(content?.rage_affected_sessions),
-  rageDayOverDayPercentage: finiteOrNull(content?.rage_day_over_day_percentage),
-  rageTodaySessionCount: countOrZero(content?.rage_today_session_count),
-  rageYesterdaySessionCount: countOrZero(content?.rage_yesterday_session_count),
-  totalRageClicks: countOrZero(content?.total_rage_clicks)
-});
-
-export const getSessionInsightSummary = () => request(api.get('insights/summary'))
-  .then(normalizeSessionInsightSummary);
+);
 
 export const getSessionAiSummary = sessionId => (
-  requireSessionId(sessionId) || request(api.get(aiSummaryPath(sessionId)))
+  requireSessionId(sessionId) || api.get(aiSummaryPath(sessionId))
 );
 
 export const createSessionAiSummary = (sessionId, context) => (
-  requireSessionId(sessionId) || request(api.post(
+  requireSessionId(sessionId) || api.post(
     aiSummaryPath(sessionId),
     { context }
-  ))
+  )
 );
 
 export const regenerateSessionAiSummary = (sessionId, context) => (
-  requireSessionId(sessionId) || request(api.put(
+  requireSessionId(sessionId) || api.put(
     aiSummaryPath(sessionId),
     { context }
-  ))
+  )
 );
 
-export const setSessionBookmark = (sessionId, bookmarked) => request(api.put(
+export const setSessionBookmark = (sessionId, bookmarked) => api.put(
   metadataPath(sessionId),
   { bookmarked }
-));
+);
 
-export const listSessionNotes = sessionId => request(api.get(notesPath(sessionId)));
+export const listSessionNotes = sessionId => api.get(notesPath(sessionId));
 
-export const createSessionNote = (sessionId, moment) => request(api.post(
+export const createSessionNote = (sessionId, moment) => api.post(
   notesPath(sessionId),
   momentBody(moment)
-));
+);
 
-export const replaceSessionNote = (sessionId, noteId, text) => request(api.put(
+export const replaceSessionNote = (sessionId, noteId, text) => api.put(
   `${notesPath(sessionId)}/${noteId}`,
   noteBody(text)
-));
+);
 
-export const deleteSessionNote = (sessionId, noteId) => request(api.delete(
+export const deleteSessionNote = (sessionId, noteId) => api.delete(
   `${notesPath(sessionId)}/${noteId}`
-));
+);
 
-export const listMentionsAndNotes = (filters = {}) => request(api.get(inboxPath, {
+export const listMentionsAndNotes = (filters = {}) => api.get(inboxPath(), {
   params: mentionsAndNotesParams(filters)
-}));
+});
 
-export const setMentionsAndNotesRead = (itemId, read) => request(api.put(
-  `${inboxPath}/${itemId}/read`,
+export const setMentionsAndNotesRead = (itemId, read) => api.put(
+  inboxPath(`/${itemId}/read`),
   { read: Boolean(read) }
-));
+);
 
-export const setMentionsAndNotesFlagged = (itemId, flagged) => request(api.put(
-  `${inboxPath}/${itemId}/flag`,
+export const setMentionsAndNotesFlagged = (itemId, flagged) => api.put(
+  inboxPath(`/${itemId}/flag`),
   { flagged: Boolean(flagged) }
-));
+);
 
-export const reconcileMentionsAndNotes = () => request(api.post(
-  `${inboxPath}/reconcile`
-));
-
-export const listNoteReplies = noteId => request(api.get(repliesPath(noteId)));
+export const listNoteReplies = noteId => api.get(repliesPath(noteId));
 
 export const createNoteReply = (
   noteId,
   text,
   replyToId = null,
   originInboxItemId = null
-) => request(api.post(repliesPath(noteId), {
+) => api.post(repliesPath(noteId), {
   text,
   ...(replyToId ? { reply_to_id: replyToId } : {}),
   ...(originInboxItemId ? { origin_inbox_item_id: originInboxItemId } : {})
-}));
+});
 
-export const replaceNoteReply = (noteId, replyId, text) => request(api.put(
+export const replaceNoteReply = (noteId, replyId, text) => api.put(
   `${repliesPath(noteId)}/${replyId}`,
   noteBody(text)
-));
+);
 
-export const deleteNoteReply = (noteId, replyId) => request(api.delete(
+export const deleteNoteReply = (noteId, replyId) => api.delete(
   `${repliesPath(noteId)}/${replyId}`
-));
+);
 
-export const restoreNoteReply = (noteId, replyId) => request(api.post(
-  `${repliesPath(noteId)}/${replyId}/restore`
-));
-
-export const listSessionReviews = (filters = {}) => request(api.get('reviews', {
+export const listSessionReviews = (filters = {}) => api.get(projectPath('/reviews'), {
   params: reviewListParams(filters)
-}));
+});
 
-export const getSessionReview = sessionId => request(api.get(reviewPath(sessionId)));
+export const getSessionReview = sessionId => api.get(reviewPath(sessionId));
 
-export const createSessionReview = (sessionId, definition = {}) => request(api.post(
-  'reviews',
+export const createSessionReview = (sessionId, definition = {}) => api.post(
+  projectPath('/reviews'),
   { session_id: sessionId, ...mutableReviewBody(definition) }
-));
+);
 
-export const updateSessionReview = (sessionId, changes) => request(api.put(
+export const updateSessionReview = (sessionId, changes) => api.put(
   reviewPath(sessionId),
   mutableReviewBody(changes)
-));
+);
 
-export const bulkUpdateSessionReviews = (sessionIds, changes) => {
-  const uniqueSessionIds = [...new Set(sessionIds)];
-  if (uniqueSessionIds.length < 1 || uniqueSessionIds.length > 100) {
-    return Promise.reject(new Error('Review bulk updates require between 1 and 100 sessions.'));
-  }
-  const sanitizedChanges = mutableReviewBody(changes);
-  if (Object.keys(sanitizedChanges).length === 0) {
-    return Promise.reject(new Error('Review bulk updates require at least one change.'));
-  }
-  return request(api.put('reviews/bulk', {
-    session_ids: uniqueSessionIds,
-    changes: sanitizedChanges
-  }));
-};

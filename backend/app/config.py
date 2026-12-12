@@ -34,6 +34,21 @@ class Settings(BaseSettings):
     # Replays above this stored size answer 413 instead of loading.
     max_replay_bytes: int = 26_214_400
 
+    # Dashboard sign-in: an httpOnly session cookie plus a readable CSRF cookie.
+    session_cookie_name: str = "bl_session"
+    csrf_cookie_name: str = "bl_csrf"
+    session_days: int = 14
+    # Set BL_COOKIE_SECURE=true wherever the dashboard is served over HTTPS.
+    cookie_secure: bool = False
+    invitation_days: int = 7
+    # Sign-in and registration attempts a minute: per client address, and per client
+    # address and account together.
+    auth_attempts_per_client_minute: int = 60
+    auth_attempts_per_account_minute: int = 5
+    # The local reviewer `python -m app.seed` creates. Seeded in development only.
+    demo_username: str = "demo-reviewer"
+    demo_password: str = "behaviorlens-demo"
+
     # Where the built recorder bundles live, and the URL the browser uses to reach the API.
     recorder_dist_dir: str = "../recorder/dist"
     public_api_url: str = "http://localhost:8000"

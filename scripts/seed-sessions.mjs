@@ -1,9 +1,11 @@
-// Records the scripted journeys against the running stack (docker compose up),
+// Records the scripted journeys against the running stack
+// (docker compose --profile demo up),
 // through the real recorder and ingest API: every journey once as a human
 // visitor, and the first three again as agent (persona) runs.
 //
 // Usage: npm run seed:sessions
-// Env:   BL_SITE_URL, BL_API_URL, BL_PROJECT_KEY (defaults: local compose stack)
+// Env:   BL_SITE_URL, BL_API_URL, BL_PROJECT_KEY (defaults: local compose stack);
+//        BL_USERNAME, BL_PASSWORD to confirm the sessions arrived (default: the demo reviewer)
 import { chromium } from 'playwright';
 import { JOURNEYS } from './journeys.mjs';
 import {
@@ -16,7 +18,7 @@ const check = async (url, what) => {
     if (response.ok) return;
     throw new Error(`HTTP ${response.status}`);
   } catch (error) {
-    throw new Error(`${what} is not reachable at ${url} (${error.message}). Start the stack with: docker compose up`);
+    throw new Error(`${what} is not reachable at ${url} (${error.message}). Start the stack with: docker compose --profile demo up`);
   }
 };
 

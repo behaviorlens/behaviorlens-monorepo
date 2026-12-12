@@ -1,0 +1,3 @@
+# Run traces hold every accessibility tree, typed field values included.
+results/
+__pycache__/

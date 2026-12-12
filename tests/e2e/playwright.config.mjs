@@ -1,4 +1,4 @@
-// End-to-end tests against the running stack (docker compose up).
+// End-to-end tests against the running stack (docker compose --profile demo up).
 // Run with: npm run test:e2e
 import { defineConfig } from '@playwright/test';
 

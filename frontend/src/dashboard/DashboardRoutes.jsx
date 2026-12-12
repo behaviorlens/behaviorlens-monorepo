@@ -3,30 +3,49 @@ import { Route, Switch, useLocation } from 'react-router-dom';
 import SessionListPage from './sessions/SessionListPage';
 import SessionDetailPage from './workspace/SessionDetailPage';
 import SharedWithMePage from './notes/SharedWithMePage';
+import ProjectSettingsPage from './project/ProjectSettingsPage';
+import ProjectMembersPage from './project/ProjectMembersPage';
 import BehaviorLensShell from './BehaviorLensShell';
 import { BehaviorLensSavedFiltersProvider } from './saved-filters/BehaviorLensSavedFiltersContext';
+import {
+  MENTIONS_AND_NOTES_ROUTE,
+  mentionsAndNotesPath,
+  PROJECT_MEMBERS_ROUTE,
+  PROJECT_SETTINGS_ROUTE,
+  projectMembersPath,
+  projectSettingsPath,
+  SESSION_DETAIL_ROUTE,
+  SESSION_LIST_ROUTE
+} from './shared/behaviorLensPaths';
 
-const SHELL_PATHS = ['/app', '/app/mentions-and-notes'];
+// Pages inside the list shell. Named routes come before the session-id route.
+const SHELL_ROUTES = [
+  SESSION_LIST_ROUTE, MENTIONS_AND_NOTES_ROUTE, PROJECT_SETTINGS_ROUTE, PROJECT_MEMBERS_ROUTE
+];
 
-const SHELL_TITLES = {
-  '/app/mentions-and-notes': 'Mentions & Notes'
+const shellTitle = pathname => {
+  if (pathname === mentionsAndNotesPath()) return 'Mentions & Notes';
+  if (pathname === projectSettingsPath()) return 'Project Settings';
+  if (pathname === projectMembersPath()) return 'Members';
+  return 'Sessions';
 };
 
 const BehaviorLensShellRoutes = () => {
   const { pathname } = useLocation();
-  const onMentionsPage = pathname === '/app/mentions-and-notes';
-  const title = SHELL_TITLES[pathname] || 'Sessions';
+  const title = shellTitle(pathname);
 
   return (
     <BehaviorLensSavedFiltersProvider>
       <BehaviorLensShell
-        flushPage={onMentionsPage}
+        flushPage={title === 'Mentions & Notes'}
         title={title}
         useSelectedSavedFilterTitle={title === 'Sessions'}
       >
         <Switch>
-          <Route exact path="/app" component={SessionListPage} />
-          <Route exact path="/app/mentions-and-notes" component={SharedWithMePage} />
+          <Route exact path={SESSION_LIST_ROUTE} component={SessionListPage} />
+          <Route exact path={MENTIONS_AND_NOTES_ROUTE} component={SharedWithMePage} />
+          <Route exact path={PROJECT_SETTINGS_ROUTE} component={ProjectSettingsPage} />
+          <Route exact path={PROJECT_MEMBERS_ROUTE} component={ProjectMembersPage} />
         </Switch>
       </BehaviorLensShell>
     </BehaviorLensSavedFiltersProvider>
@@ -36,8 +55,8 @@ const BehaviorLensShellRoutes = () => {
 const DashboardRoutes = () => {
   return (
     <Switch>
-      <Route exact path={SHELL_PATHS} component={BehaviorLensShellRoutes} />
-      <Route path="/app/:sessionId" component={SessionDetailPage} />
+      <Route exact path={SHELL_ROUTES} component={BehaviorLensShellRoutes} />
+      <Route path={SESSION_DETAIL_ROUTE} component={SessionDetailPage} />
     </Switch>
   );
 };

@@ -7,6 +7,7 @@ import useRecentSessionNavigation from './useRecentSessionNavigation';
 import {
   DEFAULT_SESSION_DETAIL_TAB, isSessionDetailTab, readSessionDetailTab
 } from '../shared/behaviorLensLayoutPreferences';
+import { sessionPath } from '../shared/behaviorLensPaths';
 
 export const REPLAY_UP_NEXT_COUNTDOWN_SECONDS = 15;
 // Workspace rail tabs (dense, reference-style). Notes has no rail tab in the
@@ -123,7 +124,7 @@ export const useSessionRailNavigation = ({ enabled, listReturnPath, sessionId })
       params.set('slug', target.slug);
     }
     history.push({
-      pathname: `/app/${target.sessionId}`,
+      pathname: sessionPath(target.sessionId),
       search: `?${params.toString()}`,
       state: { returnTo: listReturnPath, slug: target.slug }
     });

@@ -1,7 +1,7 @@
 import { forwardRef } from 'react';
 import {
   AppWindow, ArrowDown, ArrowDownUp, ArrowUp, ArrowUpDown, Bookmark, Check, ChevronDown,
-  ChevronLeft, ChevronRight, Clock, ClockFading, Copy, EllipsisVertical, FileCode, FilePen,
+  ChevronLeft, ChevronRight, ChevronsUpDown, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FileCode, FilePen,
   Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, Maximize2, MessageSquareText,
   Minimize2, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
   Search, Send, SlidersHorizontal, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
@@ -28,6 +28,7 @@ export const IconBookmarkFilled = solid(Bookmark);
 export const IconBrowserFilled = AppWindow;
 export const IconCheck = Check;
 export const IconChevronDown = ChevronDown;
+export const IconChevronsUpDown = ChevronsUpDown;
 export const IconClock = Clock;
 export const IconClockEllipsis = ClockFading;
 export const IconCompress = Minimize2;
@@ -36,6 +37,8 @@ export const IconDesktop = Monitor;
 export const IconDesktopFilled = Monitor;
 export const IconEllipsisVertical = EllipsisVertical;
 export const IconExpand = Maximize2;
+export const IconEye = Eye;
+export const IconEyeSlash = EyeOff;
 export const IconFilePencilFilled = FilePen;
 export const IconFlagFilled = solid(Flag);
 export const IconFormCodeFilled = FileCode;

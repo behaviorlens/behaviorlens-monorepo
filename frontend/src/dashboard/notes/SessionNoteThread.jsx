@@ -57,7 +57,9 @@ import {
   replyToReplyComposerId,
   sortRepliesForDisplay,
   stripAutomaticReplyMention,
-  addAutomaticReplyMention
+  addAutomaticReplyMention,
+  NOTES_REFRESH_MS,
+  sameNoteData
 } from './sessionNoteThreadHelpers';
 import CommentActionsMenu from './CommentActionsMenu';
 import {
@@ -68,6 +70,7 @@ import {
 } from './SessionNoteComposer';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 import { EMPTY_ARRAY, NOOP } from '../../lib/propDefaults';
+import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
 const useSessionNoteThreadState = () => {
   const replyTextareaRef = useRef(null);
@@ -169,6 +172,8 @@ const SessionNoteThread = ({
     setReplyingTo
   } = useSessionNoteThreadState();
   const isRail = variant === 'rail';
+  const noteIdRef = useRef(noteId);
+  noteIdRef.current = noteId;
   const displayedReplies = activityOnly
     ? getActivityReplies(replies, targetReplyId, originInboxItemId)
     : replies;
@@ -222,6 +227,27 @@ const SessionNoteThread = ({
       active = false;
     };
   }, [enabled, noteId]);
+
+  // Replies teammates write appear without a reload. The refresh is quiet, never runs
+  // during a save, and its answer is dropped if a save began while it was on its way.
+  const pendingRef = useRef(false);
+  pendingRef.current = pending;
+  const savesRef = useRef(0);
+  useEffect(() => {
+    if (pending) savesRef.current += 1;
+  }, [pending]);
+  useVisibleInterval(() => {
+    if (loading || pendingRef.current) return;
+    const startedAt = savesRef.current;
+    const startedFor = noteId;
+    listNoteReplies(noteId).then(content => {
+      if (savesRef.current !== startedAt || pendingRef.current || !Array.isArray(content?.items)) return;
+      const nextReplies = sortRepliesForDisplay(content.items);
+      setReplies(current => (
+        noteIdRef.current === startedFor && !sameNoteData(current, nextReplies) ? nextReplies : current
+      ));
+    }).catch(() => null);
+  }, NOTES_REFRESH_MS, { enabled });
 
   useLayoutEffect(() => {
     if (activityOnly || expandReplies || scrollReplies) {

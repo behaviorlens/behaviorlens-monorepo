@@ -41,6 +41,18 @@ export const getInitials = value => String(value || '')
   .map(part => part.charAt(0).toUpperCase())
   .join('') || 'JS';
 
+// The Unread view keeps a row where it is after it has been read, so the reader's
+// place does not move. A quiet refresh of that view therefore only puts rows that
+// arrived since on top and updates the rows that are still unread.
+export const mergeUnreadRefresh = (current, next) => {
+  const nextById = new Map(next.map(item => [item.id, item]));
+  const shownIds = new Set(current.map(item => item.id));
+  return [
+    ...next.filter(item => !shownIds.has(item.id)),
+    ...current.map(item => nextById.get(item.id) || item)
+  ];
+};
+
 export const useSearchDraft = (query, updateParam) => {
   const [searchDraft, setSearchDraft] = useState(query);
 

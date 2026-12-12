@@ -1,12 +1,13 @@
-"""Read API for the dashboard: session list, stats, replay and project settings.
+"""Read API for the dashboard: session list, stats and replay, plus the AI Summary
+routes, which only say that the feature is not available yet.
 
 Rows keep the shape the dashboard used with its mock data, so the frontend's
-service functions only change where they fetch from.
+service functions only change where they fetch from. Every route takes its
+project from `MemberProject`, so only signed-in members of a project reach it.
 """
 
 import gzip
 import json
-import uuid
 from collections import defaultdict
 from datetime import UTC, date, datetime, time
 from typing import Annotated, Any, Literal
@@ -18,6 +19,8 @@ from pydantic import BaseModel
 from sqlalchemy import Select, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.auth import AuthError, MemberProject
+from app.collab import ProjectSession
 from app.config import get_settings
 from app.db import get_db
 from app.ingest import REPLAY_TOO_LARGE_CODE
@@ -82,29 +85,6 @@ class SessionStatsResponse(BaseModel):
     totals: StatsTotals
     timeseries: list[StatsDay]
     topPages: list[StatsPage]
-
-
-class ProjectInfo(BaseModel):
-    id: str
-    name: str
-    slug: str
-    site_url: str
-    ingest_key: str
-    allowed_origins: list[str]
-    retention_days: int
-    recorder_url: str
-    api_url: str
-    snippet: str
-
-
-def resolve_project(db: Session, project_ref: str) -> Project:
-    try:
-        project = db.get(Project, uuid.UUID(project_ref))
-    except ValueError:
-        project = db.scalar(select(Project).where(Project.slug == project_ref))
-    if project is None:
-        raise HTTPException(status_code=404, detail="Project not found")
-    return project
 
 
 def _duration_s(session: RecordedSession) -> int:
@@ -234,41 +214,15 @@ class SessionFilters:
         }
 
 
-@router.get("", response_model=ProjectInfo, operation_id="getProject")
-def get_project(project_ref: str, db: Annotated[Session, Depends(get_db)]) -> ProjectInfo:
-    project = resolve_project(db, project_ref)
-    settings = get_settings()
-    api_url = settings.public_api_url.rstrip("/")
-    recorder_url = f"{api_url}/recorder/bl.js"
-    snippet = (
-        f'<script async src="{recorder_url}"\n'
-        f'  data-project-key="{project.ingest_key}"\n'
-        f'  data-api="{api_url}"></script>'
-    )
-    return ProjectInfo(
-        id=str(project.id),
-        name=project.name,
-        slug=project.slug,
-        site_url=project.site_url,
-        ingest_key=project.ingest_key,
-        allowed_origins=list(project.allowed_origins),
-        retention_days=project.retention_days,
-        recorder_url=recorder_url,
-        api_url=api_url,
-        snippet=snippet,
-    )
-
-
 @router.get("/sessions", response_model=SessionList, operation_id="listSessions")
 def list_sessions(
-    project_ref: str,
+    project: MemberProject,
     db: Annotated[Session, Depends(get_db)],
     filters: Annotated[SessionFilters, Depends()],
-    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    limit: Annotated[int, Query(ge=1, le=1000)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
     sort: SortOption = "newest",
 ) -> dict[str, Any]:
-    project = resolve_project(db, project_ref)
     query = _filtered(project, **filters.values)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     sessions = db.scalars(_sorted(query, sort).limit(limit).offset(offset)).all()
@@ -277,11 +231,10 @@ def list_sessions(
 
 @router.get("/sessions/stats", response_model=SessionStatsResponse, operation_id="getSessionStats")
 def session_stats(
-    project_ref: str,
+    project: MemberProject,
     db: Annotated[Session, Depends(get_db)],
     filters: Annotated[SessionFilters, Depends()],
 ) -> dict[str, Any]:
-    project = resolve_project(db, project_ref)
     sessions = db.scalars(_filtered(project, **filters.values)).all()
     total = len(sessions)
     by_status: dict[str, int] = defaultdict(int)
@@ -346,16 +299,15 @@ def _json_array_body(chunk: bytes) -> bytes:
     responses={200: {"description": "Session metadata and every recorded rrweb event."}},
 )
 async def get_replay(
-    project_ref: str,
+    project: MemberProject,
     session_id: str,
     db: Annotated[Session, Depends(get_db)],
     store: Annotated[ObjectStore, Depends(get_object_store)],
 ) -> Response:
-    return await run_in_threadpool(_build_replay, db, store, project_ref, session_id)
+    return await run_in_threadpool(_build_replay, db, store, project, session_id)
 
 
-def _build_replay(db: Session, store: ObjectStore, project_ref: str, session_id: str) -> Response:
-    project = resolve_project(db, project_ref)
+def _build_replay(db: Session, store: ObjectStore, project: Project, session_id: str) -> Response:
     session = db.get(RecordedSession, session_id)
     if session is None or session.project_id != project.id:
         raise HTTPException(status_code=404, detail="Session not found")
@@ -382,3 +334,47 @@ def _build_replay(db: Session, store: ObjectStore, project_ref: str, session_id:
     ).encode()
     body = head[:-1] + b',"events":[' + events + b"]}"
     return Response(content=body, media_type="application/json")
+
+
+# AI Summary. Generation arrives with recommendations in a later phase; until then the
+# dashboard's card reads this flag and shows a "not available" state instead of offering
+# an action that cannot work.
+
+
+class AiSummaryState(BaseModel):
+    available: bool
+    message: str
+
+
+AI_SUMMARY_MESSAGE = "AI Summary is not available yet."
+
+
+@router.get(
+    "/sessions/{session_id}/ai-summary",
+    response_model=AiSummaryState,
+    operation_id="getSessionAiSummary",
+)
+def get_session_ai_summary(session: ProjectSession) -> AiSummaryState:
+    return AiSummaryState(available=False, message=AI_SUMMARY_MESSAGE)
+
+
+def _ai_summary_unavailable() -> AuthError:
+    return AuthError(503, "AI_SUMMARY_UNAVAILABLE", AI_SUMMARY_MESSAGE)
+
+
+@router.post(
+    "/sessions/{session_id}/ai-summary",
+    response_model=AiSummaryState,
+    operation_id="createSessionAiSummary",
+)
+def create_session_ai_summary(session: ProjectSession) -> AiSummaryState:
+    raise _ai_summary_unavailable()
+
+
+@router.put(
+    "/sessions/{session_id}/ai-summary",
+    response_model=AiSummaryState,
+    operation_id="regenerateSessionAiSummary",
+)
+def regenerate_session_ai_summary(session: ProjectSession) -> AiSummaryState:
+    raise _ai_summary_unavailable()

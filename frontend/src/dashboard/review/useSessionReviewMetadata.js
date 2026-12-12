@@ -11,6 +11,8 @@ import {
   replaceSessionNote,
   setSessionBookmark
 } from '../../services/BehaviorLensService';
+import { NOTES_REFRESH_MS, sameNoteData } from '../notes/sessionNoteThreadHelpers';
+import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
 export const REVIEW_METADATA_NOTIFICATION_ID = 'behaviorlens-review-metadata-notification';
 export const MAX_SESSION_NOTE_LENGTH = 5000;
@@ -187,6 +189,36 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       }
     }
   }, [sessionId]);
+
+  // Notes teammates add, change or delete show up without a reload. This refresh is
+  // quiet (no loading or error state) and gives way to anything the reviewer is doing:
+  // it does not start during a save, and its answer is dropped if a save or a visible
+  // reload began while it was on its way.
+  const refreshNotes = useCallback(async () => {
+    if (notesLoading || notesError
+      || creatingRef.current || updatingRef.current || deletingRef.current) {
+      return;
+    }
+    const changeMark = () => [
+      notesRequestRef, createRequestRef, editRequestRef, deleteRequestRef
+    ].map(ref => ref.current).join(':');
+    const startedAt = changeMark();
+    try {
+      const response = await listSessionNotes(sessionId);
+      if (changeMark() !== startedAt || !Array.isArray(response)) {
+        return;
+      }
+      const nextNotes = sortSessionNotes(response);
+      setNotes(current => (sameNoteData(current, nextNotes) ? current : nextNotes));
+      const nextTags = collectSessionNoteTags(nextNotes);
+      setMetadata(previous => (
+        sameNoteData(previous.tags, nextTags) ? previous : { ...previous, tags: nextTags }
+      ));
+    } catch (error) {
+      // The notes on screen stay; the next refresh tries again.
+    }
+  }, [notesError, notesLoading, sessionId]);
+  useVisibleInterval(refreshNotes, NOTES_REFRESH_MS);
 
   useEffect(() => {
     setMetadata(emptyMetadata());

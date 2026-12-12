@@ -105,6 +105,7 @@ import {
 } from './behaviorLensSessionListPaging';
 import { REVIEW_METADATA_NOTIFICATION_ID } from '../review/useSessionReviewMetadata';
 import DashboardPage from './DashboardPage';
+import { sessionPath } from '../shared/behaviorLensPaths';
 
 const FILTER_DEBOUNCE_MS = 300;
 const SESSION_LIST_REFRESH_MS = 30000;
@@ -838,7 +839,7 @@ const SessionListPage = () => {
                               contextVariant={context.variant}
                               country={visitorCountries.get(session.username) || ''}
                               detailLocation={{
-                                pathname: `/app/${sessionId}`,
+                                pathname: sessionPath(sessionId),
                                 search: `?${detailParams.toString()}`,
                                 state: { returnTo }
                               }}

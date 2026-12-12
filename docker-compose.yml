@@ -1,8 +1,10 @@
-# Local development stack. Start everything with:  docker compose up --build
+# Local development stack. Start it with:  docker compose up --build
+# The demo shop is opt-in (it serves the experiments, e2e tests and seeding):
+#   docker compose --profile demo up --build
 #
 #   Dashboard   http://localhost:5173/app
 #   API         http://localhost:8000/health   (docs at /docs)
-#   Demo shop   http://localhost:5174
+#   Demo shop   http://localhost:5174          (demo profile only)
 #   S3 store    http://localhost:8333          (SeaweedFS S3 gateway)
 name: behaviorlens
 
@@ -106,6 +108,7 @@ services:
 
   demo-site:
     <<: *node-app
+    profiles: [demo]
     command: npm run dev --workspace examples/demo-site -- --host 0.0.0.0
     ports:
       - "5174:5174"
