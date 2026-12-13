@@ -14,7 +14,6 @@ import {
   readSessionFilterValues,
   writeSessionFilterValues
 } from './behaviorLensSessionFilters';
-import { readTagFilters } from '../review/behaviorLensSessionTags';
 import { normalizeSortValue } from './behaviorLensSessionSort';
 
 // Filters live in the URL, so browser navigation and the detail-page back link
@@ -67,10 +66,8 @@ const useSessionListSearchParams = () => {
   // Memoized so the derived request filters keep a stable identity and the
   // session list is not re-fetched on every render.
   const filterValues = useMemo(() => readSessionFilterValues(filterParams), [filterParams]);
-  const activeTags = useMemo(() => readTagFilters(filterParams), [filterParams]);
 
   return {
-    activeTags,
     applyFilterValues,
     bookmarkedOnly: readBookmarkedOnly(filterParams),
     filterValues,

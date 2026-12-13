@@ -16,7 +16,6 @@ import {
   InsightsStateWrap
 } from './ScBehaviorLensPageInsights';
 import { ReplayTransportDock } from '../workspace/ScBehaviorLensWorkspace';
-import DevToolsDrawer from '../workspace/DevToolsDrawer';
 import ReplayControlBar from '../replay/ReplayControlBar';
 import SessionTimeline from '../replay/SessionTimeline';
 import NoteSharePopover from '../notes/NoteSharePopover';
@@ -219,14 +218,13 @@ const PageInsightsPlaybackStage = ({
   activeMode = null,
   children,
   comments = EMPTY_ARRAY,
-  devToolsOpen = false,
   events,
   fullscreenRef = null,
+  onNoteSaved = NOOP,
   onPlayingChange = NOOP,
   onPlayInSessionReplay,
   onPlayerChange = NOOP,
   onSelectNote,
-  onSeek,
   onTimeChange = NOOP,
   recordedViewport = null,
   replayDurationMs = 0,
@@ -236,9 +234,7 @@ const PageInsightsPlaybackStage = ({
   skipInactivePreferenceRef = null,
   targetOffset = 0,
   targetRevision = 0,
-  targetShouldPlay = false,
-  telemetry = null,
-  url = null
+  targetShouldPlay = false
 }) => {
   const stageRef = useRef(null);
   const mountRef = useRef(null);
@@ -564,14 +560,6 @@ const PageInsightsPlaybackStage = ({
             </InsightsStatePanel>
           </InsightsStateWrap>
         </InsightsPlaybackStage>
-        {devToolsOpen && (
-          <DevToolsDrawer
-            onSeek={onSeek}
-            resizable={false}
-            telemetry={telemetry}
-            url={url}
-          />
-        )}
       </>
     );
   }
@@ -601,10 +589,7 @@ const PageInsightsPlaybackStage = ({
 
   return (
     <>
-      <InsightsSurfaceSlot
-        $active={!scrollStageVisible}
-        $devToolsOpen={devToolsOpen}
-      >
+      <InsightsSurfaceSlot $active={!scrollStageVisible}>
         <InsightsPlaybackStage
           ref={stageRef}
           className="behaviorlens-workspace-stage"
@@ -631,20 +616,9 @@ const PageInsightsPlaybackStage = ({
           )}
         </InsightsPlaybackStage>
       </InsightsSurfaceSlot>
-      <InsightsSurfaceSlot
-        $active={scrollStageVisible}
-        $devToolsOpen={devToolsOpen}
-      >
+      <InsightsSurfaceSlot $active={scrollStageVisible}>
         {scrollStage}
       </InsightsSurfaceSlot>
-      {devToolsOpen && (
-        <DevToolsDrawer
-          onSeek={onSeek}
-          resizable={false}
-          telemetry={telemetry}
-          url={url}
-        />
-      )}
       <ReplayTransportDock data-testid="behaviorlens-insights-transport-dock">
         <SessionTimeline
           comments={comments}
@@ -667,6 +641,7 @@ const PageInsightsPlaybackStage = ({
             <NoteSharePopover
               disabled={playbackLocked}
               getReplayCurrentTime={getCurrentTime}
+              onNoteSaved={onNoteSaved}
               onOpenPopover={pauseForNote}
               shareMode={WORKSPACE_MODE_PAGE_INSIGHTS}
             />
@@ -693,14 +668,13 @@ PageInsightsPlaybackStage.propTypes = {
   activeMode: PropTypes.string,
   children: PropTypes.func.isRequired,
   comments: PropTypes.array,
-  devToolsOpen: PropTypes.bool,
   events: PropTypes.array.isRequired,
   fullscreenRef: PropTypes.shape({ current: PropTypes.any }),
   onPlayingChange: PropTypes.func,
   onPlayInSessionReplay: PropTypes.func,
   onPlayerChange: PropTypes.func,
+  onNoteSaved: PropTypes.func,
   onSelectNote: PropTypes.func,
-  onSeek: PropTypes.func,
   onTimeChange: PropTypes.func,
   recordedViewport: PropTypes.object,
   replayDurationMs: PropTypes.number,
@@ -710,9 +684,7 @@ PageInsightsPlaybackStage.propTypes = {
   skipInactivePreferenceRef: PropTypes.shape({ current: PropTypes.bool }),
   targetOffset: PropTypes.number,
   targetRevision: PropTypes.number,
-  targetShouldPlay: PropTypes.bool,
-  telemetry: PropTypes.object,
-  url: PropTypes.string
+  targetShouldPlay: PropTypes.bool
 };
 
 export default PageInsightsPlaybackStage;

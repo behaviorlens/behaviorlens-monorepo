@@ -65,7 +65,6 @@ export const mapMentionsAndNotesItem = (item, session = null, currentUsername = 
     },
     mentions,
     message: String(item?.text || ''),
-    tags: Array.isArray(item?.tags) ? item.tags : [],
     noteCreatedAt: item?.created_at || '',
     noteUpdatedAt: item?.updated_at || item?.created_at || '',
     createdAt: item?.occurred_at || item?.updated_at || item?.created_at,

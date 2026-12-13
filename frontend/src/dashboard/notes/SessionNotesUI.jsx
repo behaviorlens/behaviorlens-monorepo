@@ -17,11 +17,6 @@ import {
   parseBehaviorLensNoteTimestamps
 } from '../shared/behaviorLensNoteTimestamps';
 import { renderReviewerMentions } from './behaviorLensNoteMentions';
-import { SESSION_TAG_PRESENTATION } from '../review/behaviorLensSessionTags';
-import {
-  NOTE_TAG_PRESENTATION,
-  SavedNoteTagPill
-} from '../sessions/ScBehaviorLensSessionPopovers';
 import {
   EditNoteForm,
   EditNoteTextarea,
@@ -44,7 +39,6 @@ import {
   NoteHeader,
   NoteItem,
   NotePrimaryContent,
-  NoteTagList,
   NoteThreadStack,
   NoteTimestampButton,
   OverflowMenuPosition,
@@ -68,7 +62,6 @@ import SessionNoteThread from './SessionNoteThread';
 import { EMPTY_ARRAY, NOOP, RETURN_FALSE } from '../../lib/propDefaults';
 
 export {
-  NoteComposerActions,
   ReviewActionError,
   ReviewLoading,
   SessionNotesRailListFrame
@@ -419,7 +412,7 @@ export const SessionNotesList = ({
                                   type="button"
                                   size="small"
                                   colorStyle="secondary"
-                                  variant={isRail ? 'ghost' : 'outline'}
+                                  variant="outline"
                                   disabled={updatingNoteId === note.id}
                                   onClick={() => {
                                     editNoteMentionAutocomplete.close();
@@ -459,25 +452,6 @@ export const SessionNotesList = ({
                                 )}
                                 {renderNoteText(note.text)}
                               </CollapsibleSessionText>
-                              {Array.isArray(note.tags) && note.tags.length > 0 && (
-                                <NoteTagList aria-label="Moment tags">
-                                  {note.tags.map(tag => (
-                                    <SavedNoteTagPill
-                                      key={tag}
-                                      $presentation={NOTE_TAG_PRESENTATION[tag] || {
-                                        background: '#f1f2f5',
-                                        border: '#d9dbe1',
-                                        color: '#6f76a7',
-                                        label: SESSION_TAG_PRESENTATION[tag]?.label || tag
-                                      }}
-                                    >
-                                      {NOTE_TAG_PRESENTATION[tag]?.label
-                                        || SESSION_TAG_PRESENTATION[tag]?.label
-                                        || tag}
-                                    </SavedNoteTagPill>
-                                  ))}
-                                </NoteTagList>
-                              )}
                             </>
                           ))}
                         </NotePrimaryContent>

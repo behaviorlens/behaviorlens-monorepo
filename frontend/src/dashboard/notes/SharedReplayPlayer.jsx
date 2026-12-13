@@ -138,7 +138,7 @@ const SharedReplayPlayer = ({ offsetSeconds, sessionId }) => {
           skipInactive: false,
           showController: false,
           width,
-          height: Math.round(width / PLAYER_ASPECT_RATIO),
+          height: Math.max(1, mountNode.clientHeight || Math.round(width / PLAYER_ASPECT_RATIO)),
           mouseTail: {
             duration: 350,
             lineCap: 'round',

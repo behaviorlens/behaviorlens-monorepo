@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { matchPath, useLocation } from 'react-router-dom';
+import { matchPath, useHistory, useLocation } from 'react-router-dom';
 import SignInPage from './SignInPage';
 import RegisterPage from './RegisterPage';
 import { getInvitation } from '../services/BehaviorLensService';
@@ -21,7 +21,12 @@ const useInvitation = () => {
       getInvitation(token)
         .then(preview => {
           if (current && preview?.project_name) {
-            setInvitation({ projectName: preview.project_name, invitedBy: preview.invited_by || '' });
+            setInvitation({
+              projectName: preview.project_name,
+              invitedBy: preview.invited_by || '',
+              invitedByAvatar: preview.invited_by_avatar_url || '',
+              role: preview.role || ''
+            });
           }
         })
         .catch(() => null);
@@ -38,14 +43,23 @@ const useInvitation = () => {
 // Someone arriving from an invitation link starts on the register form, since they
 // most likely have no account yet; either form switches to the other.
 const SignedOutPages = ({ onRegister, onSignIn }) => {
-  const { pathname } = useLocation();
-  const fromInvitation = Boolean(matchPath(pathname, { path: INVITATION_ROUTE }));
+  const location = useLocation();
+  const history = useHistory();
+  const fromInvitation = Boolean(matchPath(location.pathname, { path: INVITATION_ROUTE }));
   const [registering, setRegistering] = useState(fromInvitation);
   const invitation = useInvitation();
+  // "Create account and join" and "Sign in to join" are the choice to join: the
+  // invitation page, shown once signed in, joins without asking again.
+  const joinAfter = action => credentials => {
+    if (fromInvitation) {
+      history.replace({ ...location, state: { joinInvitation: true } });
+    }
+    return action(credentials);
+  };
 
   return registering
-    ? <RegisterPage invitation={invitation} onRegister={onRegister} onShowSignIn={() => setRegistering(false)} />
-    : <SignInPage invitation={invitation} onSignIn={onSignIn} onShowRegister={() => setRegistering(true)} />;
+    ? <RegisterPage invitation={invitation} onRegister={joinAfter(onRegister)} onShowSignIn={() => setRegistering(false)} />
+    : <SignInPage invitation={invitation} onSignIn={joinAfter(onSignIn)} onShowRegister={() => setRegistering(true)} />;
 };
 
 SignedOutPages.propTypes = {

@@ -20,8 +20,9 @@ stats and replays to the dashboard.
 | `app/models.py` | SQLAlchemy models (projects, sessions, chunks, stats) |
 | `app/storage.py` | Object storage (S3 or in-memory) |
 | `app/tasks.py`, `app/worker.py` | Celery jobs: close idle sessions, process sessions, retention |
-| `app/auth.py` | Sign-in (`/api/v1/auth`, `/api/v1/me`), invitations, and the project membership check every project route uses |
-| `app/seed.py` | Creates Demo Shop, Agent Experiments, and Load Test projects and, in development, the demo reviewer |
+| `app/auth.py` | Sign-in (`/api/v1/auth`, `/api/v1/me`), invitations, and the project membership and role checks every project route uses |
+| `app/avatars.py` | Profile pictures from object storage at `/api/v1/avatars/{user_id}`, the one route with no sign-in |
+| `app/seed.py` | Creates Demo Shop, Agent Experiments, and Load Test projects and, in development, the demo accounts (with their photos from `app/seed_avatars`) and Partner Site |
 | `alembic/` | Database migrations |
 | `tests/` | pytest tests |
 

@@ -1,6 +1,16 @@
 /* Base look for the src/ui adapter. Page-level styled-components refine these
    through the bl-* class names. */
 
+/* A disabled filled button keeps its own colour, faded, instead of Mantine's
+   grey-on-grey, so it still reads as the same button. Not while loading: the
+   loader shows on the full colour. */
+.bl-button[data-variant='filled']:disabled:not([data-bl-loading]),
+.bl-button[data-variant='filled'][data-disabled]:not([data-bl-loading]) {
+  background: var(--button-bg);
+  color: var(--button-color);
+  opacity: 0.45;
+}
+
 .bl-form-control {
   display: flex;
   flex-direction: column;
@@ -375,10 +385,15 @@
   padding: 16px 24px;
 }
 
+.bl-modal-body[data-no-padding='true'] {
+  padding: 0;
+}
+
 .bl-modal-actions,
+/* Centred under the dialog's centred title and description. */
 .bl-dialog-actions {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
   padding: 0 24px 24px;
 }

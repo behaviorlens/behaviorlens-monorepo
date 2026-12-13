@@ -27,15 +27,15 @@ test('an owner invites someone, who registers, joins, and loses access when remo
   const visitor = await context.newPage();
   try {
     await visitor.goto(invitationUrl);
-    // The link opens the register form, naming the project and who sent it.
+    // The link opens the register form, naming the project, who sent it and the role.
     await expect(visitor.getByRole('heading', { name: 'Join Demo Shop' })).toBeVisible();
-    await expect(visitor.getByRole('note')).toHaveText(/Demo Reviewer invited you to Demo Shop$/);
+    await expect(visitor.getByRole('note')).toHaveText(/Demo Reviewer invited you to Demo Shop as a member$/);
     await visitor.getByLabel('Name', { exact: true }).fill(invitee.name);
     await visitor.getByLabel('Username', { exact: true }).fill(invitee.username);
     await visitor.getByLabel('Email', { exact: true }).fill(invitee.email);
     await visitor.getByLabel('Password', { exact: true }).fill(invitee.password);
+    // Creating the account from the link is the choice to join: no second Join press.
     await visitor.getByRole('button', { name: 'Create account and join' }).click();
-    await visitor.getByRole('button', { name: 'Join Demo Shop' }).click();
     await expect(visitor).toHaveURL(/\/app\/p\/demo-shop$/);
     await expect(visitor.getByRole('heading', { name: 'Sessions', exact: true })).toBeVisible();
     await expect(visitor.locator('.standalone-user')).toHaveText(invitee.name);

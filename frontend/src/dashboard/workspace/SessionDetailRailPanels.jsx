@@ -35,10 +35,7 @@ import {
 import { EventTypeIcon } from '../shared/behaviorLensEvents';
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { HEATMAP_VIEW_HEATMAP } from '../page-insights/behaviorLensHeatmap';
-import {
-  SessionLabelsPanel,
-  SessionNotesPanel
-} from '../review/SessionReviewMetadataPanel';
+import { SessionNotesPanel } from '../review/SessionReviewMetadataPanel';
 import SessionReviewQueuePanel from '../review/SessionReviewQueuePanel';
 import CollapsibleInsightCard from './CollapsibleInsightCard';
 
@@ -52,8 +49,8 @@ const CATEGORY_OPTIONS = [
 ];
 
 // The right-rail tab panels shared by the full workspace page and the
-// embedded replay: Session Summary (full page only), Review, Session Tags,
-// Notes, and the Activity Timeline. Extracted from SessionDetailPage so both
+// embedded replay: Session Summary (full page only), Review, Notes, and the
+// Activity Timeline. Extracted from SessionDetailPage so both
 // layouts render one canonical panel set.
 // The Session tab shows only the most recent few events as a shortcut; the
 // Activity tab remains the full explorer.
@@ -180,14 +177,6 @@ const SessionDetailRailPanels = ({
         embedded={isEmbedded}
         expanded={activeInsightTab === 'review'}
         labelledBy={getInsightTabId('review')}
-        showHeader={false}
-      />
-
-      <SessionLabelsPanel
-        bodyId="behaviorlens-session-labels-body"
-        embedded={isEmbedded}
-        expanded={activeInsightTab === 'sessionLabels'}
-        labelledBy={getInsightTabId('sessionLabels')}
         showHeader={false}
       />
 

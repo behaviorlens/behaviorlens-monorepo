@@ -1,13 +1,6 @@
 import { describeSessionDevice } from './behaviorLensSessionRows';
 import { PRIORITY_LABELS, REVIEW_STATUS_LABELS } from '../review/behaviorLensReviewQueue';
 import { getReviewerFilterLabel } from '../review/behaviorLensSessionReviewers';
-import {
-  SESSION_TAG_FILTERS,
-  TAGS_PARAM,
-  normalizeTagFilterValue
-} from '../review/behaviorLensSessionTags';
-
-export { TAGS_PARAM } from '../review/behaviorLensSessionTags';
 
 export const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
@@ -105,18 +98,6 @@ export const FILTER_FIELDS = [
     placeholder: 'Select Duration'
   },
   {
-    // One condition, many tags: the URL keeps the comma list and a session
-    // must carry every selected tag (see matchesTagFilters).
-    key: TAGS_PARAM,
-    label: 'Tags',
-    section: 'session',
-    scope: 'insight',
-    control: 'multiselect',
-    operator: 'are',
-    options: SESSION_TAG_FILTERS,
-    placeholder: 'Select Tags'
-  },
-  {
     key: 'reviewStatus',
     label: 'Review Status',
     section: 'review',
@@ -171,15 +152,6 @@ export const FILTER_FIELDS = [
     control: 'text',
     operator: 'contains',
     placeholder: 'Enter OS'
-  },
-  {
-    key: 'ip',
-    label: 'IP',
-    section: 'custom',
-    scope: 'client',
-    control: 'text',
-    operator: 'is',
-    placeholder: 'Enter IP'
   }
 ];
 
@@ -194,7 +166,7 @@ export const hasClientSessionFilters = (values = {}, search = '') => (
   || CLIENT_CATALOG_FILTER_KEYS.some(key => Boolean(values[key]))
 );
 
-const LEGACY_FILTER_PARAMS = ['browser', 'rageClicks'];
+const LEGACY_FILTER_PARAMS = ['browser', 'rageClicks', 'ip'];
 
 export const SESSION_FIELD_KEYS = FILTER_FIELDS
   .filter(field => field.section === 'session').map(field => field.key);
@@ -224,9 +196,6 @@ export const getFilterFieldValue = (params, key) => {
     const parsed = Number(value);
     return Number.isInteger(parsed) && parsed > 0 ? String(parsed) : '';
   }
-  if (field.control === 'multiselect') {
-    return normalizeTagFilterValue(value);
-  }
   return isSelectableValue(field, value) ? value : '';
 };
 
@@ -246,11 +215,6 @@ export const countActiveFilters = values => Object.keys(values).length;
 // Select conditions show the option label; free-entry conditions use their
 // entered value.
 export const getFilterValueDisplay = (field, value) => {
-  if (field.control === 'multiselect') {
-    return String(value).split(',')
-      .map(part => field.options.find(item => item.value === part)?.label || part)
-      .join(', ');
-  }
   const option = field.options?.find(item => item.value === value);
   if (option) {
     return option.label;
@@ -262,8 +226,7 @@ export const getFilterValueDisplay = (field, value) => {
 };
 
 // One chip per applied Filters-popover condition, in FILTER_FIELDS order —
-// the same order the popup lists them. Tags collapse into one chip listing
-// every selected tag. Search, sort, bookmark and the saved-filter id are
+// the same order the popup lists them. Search, sort, bookmark and the saved-filter id are
 // represented elsewhere and never become chips.
 export const buildAppliedFilterChips = (values = {}) => FILTER_FIELDS.reduce((chips, field) => {
   const value = (values[field.key] || '').trim();
@@ -343,13 +306,13 @@ export const matchesSearchTerm = (session, sessionId, term) => {
     session.page_title,
     session.referrer,
     session.username,
-    session.ip_address,
+    session.country,
     session.user_agent,
     session.status
   ].some(value => includesTerm(value, term));
 };
 
-export const matchesClientFilters = (session, values, countryByUsername = new Map()) => {
+export const matchesClientFilters = (session, values) => {
   const minEvents = Number(values.minEvents || 0);
   if (minEvents > 0 && Number(session.event_count || 0) < minEvents) {
     return false;
@@ -360,12 +323,8 @@ export const matchesClientFilters = (session, values, countryByUsername = new Ma
     return false;
   }
 
-  if (values.ip && String(session.ip_address || '').trim() !== values.ip) {
-    return false;
-  }
-
   if (values.country) {
-    const country = countryByUsername.get(session.username) || '';
+    const country = session.country || '';
     if (!includesTerm(country, values.country.toLowerCase())) {
       return false;
     }

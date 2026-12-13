@@ -67,6 +67,7 @@ export const derivePageViews = (events, { fallbackUrl = null } = {}) => {
     if (event?.type === RRWEB_META) {
       pendingMeta = {
         href: typeof event.data?.href === 'string' ? event.data.href : null,
+        timestamp: Number(event.timestamp),
         viewport: readValidViewport(event.data)
       };
       return;
@@ -76,7 +77,15 @@ export const derivePageViews = (events, { fallbackUrl = null } = {}) => {
     }
     const documentNodeId = Number.isFinite(event.data?.node?.id) ? event.data.node.id : null;
     const startTimestamp = Number(event.timestamp);
+    // The new document begins at its Meta event, a few milliseconds before the
+    // snapshot. From that event on rrweb no longer draws the previous page, so
+    // the previous page view must end before it, not before the snapshot.
+    const boundaryTimestamp = Number.isFinite(pendingMeta?.timestamp)
+      && pendingMeta.timestamp <= startTimestamp
+      ? pendingMeta.timestamp
+      : startTimestamp;
     pageViews.push({
+      boundaryTimestamp,
       documentNodeId,
       eventIndex,
       href: pendingMeta?.href || (pageViews.length === 0 ? fallbackUrl : null),
@@ -91,10 +100,10 @@ export const derivePageViews = (events, { fallbackUrl = null } = {}) => {
 
   return pageViews
     .filter(pageView => Number.isFinite(pageView.startTimestamp))
-    .map((pageView, index, all) => {
+    .map(({ boundaryTimestamp, ...pageView }, index, all) => {
       const next = all[index + 1];
       const endTimestamp = next
-        ? next.startTimestamp - 1
+        ? next.boundaryTimestamp - 1
         : (Number.isFinite(lastTimestamp) ? lastTimestamp : pageView.startTimestamp);
       const clicks = list.filter(event => (
         isRrwebClickEvent(event)

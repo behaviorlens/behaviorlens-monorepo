@@ -27,7 +27,7 @@ UX recommendations. CS491/CS492 senior design project.
 | Backend (API and worker) | Python 3.12, FastAPI, Pydantic v2, SQLAlchemy 2, Alembic, Celery, boto3 |
 | Recorder | rrweb, bundled with Vite into a snippet (`bl.js`) and a Playwright init script (`bl-agent.js`) |
 | Demo shop | React 18, Vite, React Router |
-| Data | PostgreSQL 16 (metadata), Redis 7 (task queue and rate limits), SeaweedFS (S3-compatible store for recordings) |
+| Data | PostgreSQL 16 (metadata), Redis 7 (task queue and rate limits), SeaweedFS (S3-compatible store for recordings and profile pictures) |
 | Testing | Vitest, Testing Library, pytest, Playwright (end-to-end, agent runs and seeding) |
 | Tooling | npm workspaces, ESLint, Ruff, Pyright, openapi-typescript (API schema declarations) |
 | Infrastructure | Docker Compose for local development, GitHub Actions for CI |
@@ -58,7 +58,28 @@ The dashboard asks you to sign in. The local stack seeds a demo reviewer who own
 the demo projects: username `demo-reviewer`, password `behaviorlens-demo` (override
 with `BL_DEMO_USERNAME` and `BL_DEMO_PASSWORD`). That account is created in
 development only. Anyone can also create an account from the sign-in page, then
-create a project or join one through an owner's invitation link (Members page).
+create a project or join one through an invitation link (Members page).
+
+A project has one **owner**, whoever created it, plus **admins** and **members**. The
+owner changes settings and roles, removes anyone, and is the only one who can delete
+the project (Project Settings); the owner cannot leave. Admins invite members and remove
+members. Admins and members can leave, from Project Settings or the Members list.
+
+To try memberships and roles, development also seeds these accounts, with the same
+password, and a **Partner Site** project:
+
+| Username | Demo Shop | Partner Site | Other demo projects |
+| --- | --- | --- | --- |
+| `demo-reviewer` | owner | admin | owner |
+| `demo-owner` (Alex Kim) | admin | owner | none |
+| `demo-member` (Sam Lee) | member | member | none |
+| `demo-viewer` (Riley Park) | member | none | none |
+| `demo-outsider` (Jordan Diaz) | none | none | none |
+
+Every API start puts these memberships and roles back, so removing or promoting a
+seeded account lasts until the next restart. Each of these accounts also gets a profile
+photo, uploaded to the object store on every start (Unsplash portraits; credits in
+`backend/app/seed_avatars/CREDITS.md`).
 
 With the demo profile running, browse the demo shop: the visit appears in the dashboard
 as active within a few seconds, and is closed and processed after 10 minutes
@@ -150,7 +171,8 @@ failures.
 ### Project settings
 
 The local stack seeds Demo Shop, Agent Experiments, and Load Test
-(`backend/app/seed.py`). Demo Shop is used by the shop snippet:
+(`backend/app/seed.py`), plus Partner Site in development (see the accounts above).
+Demo Shop is used by the shop snippet:
 
 | Setting | Value |
 | --- | --- |
@@ -161,7 +183,8 @@ The local stack seeds Demo Shop, Agent Experiments, and Load Test
 
 Agent examples use **Agent Experiments** (`agent-experiments`) with the public
 ingest key `pk_agent_experiments_local`. This keeps experiment recordings separate
-from shop visits. The demo reviewer owns all three seeded projects in development.
+from shop visits. In development the demo reviewer owns these three projects and is an
+admin of Partner Site, which `demo-owner` owns.
 The experiments project's initial site URL is `http://localhost:9999` for the
 Reddit benchmark; the agent bridge can record runs on other sites too. Use run
 and task ids and persona labels to distinguish experiments within the project.
@@ -175,7 +198,9 @@ Members of a project share notes on sessions, mention each other with `@username
 and put sessions through review; [docs/api-contract.md](docs/api-contract.md)
 describes that API.
 
-Everything under `/api/v1` except health and sign-in needs a signed-in member of
-the project in the URL; recording (`/ingest/v1`) only needs the ingest key. The
+Everything under `/api/v1` except health, sign-in and profile pictures needs a
+signed-in member of the project in the URL; recording (`/ingest/v1`) only needs the
+ingest key. Profile pictures (`/api/v1/avatars/{user_id}`) are public to anyone with
+the link, like a profile picture on most sites. The
 scripts and end-to-end tests sign in as the demo reviewer, or as `BL_USERNAME` /
 `BL_PASSWORD` when those are set.

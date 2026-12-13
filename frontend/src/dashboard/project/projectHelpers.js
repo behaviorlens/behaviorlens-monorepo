@@ -61,14 +61,6 @@ export const parseOrigins = text => {
   return { origins, invalid };
 };
 
-export const copyText = async text => {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return true;
-  }
-  return false;
-};
-
 export const initialsOf = name => String(name || '')
   .trim()
   .split(/\s+/u)

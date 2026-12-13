@@ -115,13 +115,15 @@ export const ControlReplayGlyph = styled.span`
 
   && > svg {
     position: absolute;
-    fill: currentColor;
   }
 
+  /* The rotate arrow is an outline icon: filling it turns it into a blob. */
   && > svg:first-child {
     inset: 0;
     width: 18px;
     height: 18px;
+    fill: none;
+    stroke-width: 2.5;
   }
 
   && > svg:last-child {
@@ -129,6 +131,7 @@ export const ControlReplayGlyph = styled.span`
     left: 7px;
     width: 6px;
     height: 6px;
+    fill: currentColor;
   }
 `;
 
@@ -184,6 +187,7 @@ export const ControlSpeedSelect = styled(Dropdown).attrs({
     min-width: 0;
     height: 20px;
     min-height: 20px;
+    gap: 0;
     padding: 0;
     border: 0;
     background: transparent;
@@ -209,15 +213,29 @@ export const ControlSpeedSelect = styled(Dropdown).attrs({
     text-align: left;
   }
 
+  /* Value and arrow both fill the 20px trigger and centre their content, so
+     the chevron lines up with the text instead of its baseline. */
+  && > span:first-of-type,
+  && > :last-child {
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+    line-height: 20px;
+  }
+
   && > :last-child {
     flex: 0 0 auto;
-    margin-inline-start: 4px;
+    margin-inline-start: 2px;
     padding: 0;
   }
 
+  /* Optical nudge: centred geometrically, the chevron still reads high beside
+     "1x", whose glyphs have no descenders. */
   && svg {
+    display: block;
     width: 14px;
     height: 14px;
+    transform: translateY(1px);
   }
 
   &&:disabled,
@@ -246,7 +264,11 @@ export const ControlSkipToggle = styled.div`
   label:hover {
     color: #0a1551;
   }
-`;
+
+  /* Mantine's default label offset (spacing-sm, 12px) is too loose here. */
+  && .mantine-Checkbox-label {
+    padding-inline-start: 6px;
+  }`;
 
 // ---------------------------------------------------------------------------
 // Right rail

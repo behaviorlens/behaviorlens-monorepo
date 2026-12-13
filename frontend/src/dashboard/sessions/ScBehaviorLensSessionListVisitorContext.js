@@ -1,39 +1,53 @@
-import styled from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 
-const VISITOR_CONTEXT_COLORS = {
-  'New visitor': '#4276ff',
-  'Returning visitor': '#7c49d8',
-  Organic: '#16a34a',
-  Referral: '#4f46e5'
+const livePulse = keyframes`
+  0%, 100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.4;
+  }
+`;
+
+const SOURCE_PILL_STYLES = {
+  'AI Persona': { background: '#e6f4ff', color: '#0075e3' },
+  Human: { background: '#f1f3fa', color: '#343c6a' },
+  Live: { background: '#ecfdf5', color: '#15803d' }
 };
 
 export const VisitorContextLabels = styled.div`
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   min-width: 0;
 `;
 
 export const VisitorContextLabel = styled.span`
   display: inline-flex;
   align-items: center;
+  gap: 5px;
   min-width: 0;
-  height: 16px;
-  color: ${({ children }) => VISITOR_CONTEXT_COLORS[children] || '#4276ff'};
-  font-size: 14px;
-  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: ${({ children }) => SOURCE_PILL_STYLES[children]?.background || '#f1f3fa'};
+  color: ${({ children }) => SOURCE_PILL_STYLES[children]?.color || '#343c6a'};
+  font-size: 11px;
+  font-weight: 600;
   line-height: 16px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 
-  & + &::before {
-    width: 1px;
-    height: 12px;
-    margin-right: 4px;
-    border-radius: 999px;
-    background: #9ca3b3;
-    content: '';
-    flex: 0 0 auto;
-  }
+  ${({ children }) => children === 'Live' && css`
+    &::before {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #16a34a;
+      content: '';
+      flex: 0 0 auto;
+      animation: ${livePulse} 1.8s ease-in-out infinite;
+    }
+  `}
 `;

@@ -24,20 +24,33 @@ body {
   align-items: center;
   justify-content: space-between;
   box-sizing: border-box;
-  height: 72px;
+  height: 56px;
   padding: 0 24px;
   color: #ffffff;
   background: #0a1551;
 }
 
+/* Logo and name share a 28px line, so the name's baseline still lines up with
+   the project switcher beside it. */
 .standalone-brand {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 10px;
   color: inherit;
   font-size: 20px;
   font-weight: 700;
   text-decoration: none;
+}
+
+.standalone-brand > span {
+  line-height: 28px;
+}
+
+.standalone-brand-logo {
+  flex: none;
+  align-self: center;
+  width: 28px;
+  height: 28px;
 }
 
 .standalone-account {
@@ -49,6 +62,162 @@ body {
 .standalone-user {
   font-size: 14px;
   font-weight: 500;
+}
+
+/* Beside the list shell's sidebar, which carries the logo: the project name
+   lines up with the page content (37px in, less the trigger's 10px padding)
+   and reads as the page's title. The logo returns when the sidebar stacks. */
+.standalone-header-shell {
+  padding-left: 27px;
+}
+
+.standalone-header-shell .standalone-brand,
+.standalone-header-shell .project-switcher-separator {
+  display: none;
+}
+
+.standalone-header-shell .project-switcher-trigger {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+@media (max-width: 860px) {
+  .standalone-header-shell {
+    padding-left: 24px;
+  }
+
+  .standalone-header-shell .standalone-brand {
+    display: inline-flex;
+  }
+
+  .standalone-header-shell .project-switcher-separator {
+    display: inline;
+  }
+
+  .standalone-header-shell .project-switcher-trigger {
+    font-size: 15px;
+  }
+}
+
+/* Account pill: initials, name and chevron on a see-through white pill. */
+.account-menu-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: 260px;
+  padding: 4px 14px 4px 4px;
+  border: 0;
+  border-radius: 999px;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.account-menu-trigger:hover,
+.account-menu-trigger[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.account-menu-trigger:focus-visible {
+  outline: 2px solid #8ab8ff;
+  outline-offset: 2px;
+}
+
+.account-menu-avatar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #0075e3;
+  background: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  overflow: hidden;
+}
+
+.account-menu-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.account-menu-trigger .standalone-user {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-chevron {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  opacity: 0.9;
+  transition: transform 120ms ease;
+}
+
+.account-menu-trigger[aria-expanded='true'] .account-menu-chevron {
+  transform: rotate(180deg);
+}
+
+.account-menu.bl-menu {
+  border: 0;
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(10, 21, 81, 0.16);
+}
+
+.account-menu .bl-menu-list {
+  width: 220px;
+  padding: 8px 0;
+  border-radius: 16px;
+}
+
+.account-menu-header {
+  margin-bottom: 4px;
+  padding: 6px 16px 10px;
+  border-bottom: 1px solid #e8eaef;
+}
+
+.account-menu-name,
+.account-menu-details {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu-name {
+  color: #0a1551;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.account-menu-details {
+  margin-top: 2px;
+  color: #6f76a7;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.account-menu-sign-out.bl-menu-item-button {
+  gap: 10px;
+  padding: 8px 16px;
+  border-radius: 0;
+  color: #0075e3;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.account-menu-sign-out.bl-menu-item-button:hover,
+.account-menu-sign-out.bl-menu-item-button:focus-visible {
+  background: #e6f4ff;
 }
 
 /* Sign-in and the other screens shown before the dashboard opens: a pale blue
@@ -65,7 +234,7 @@ body {
 }
 
 .standalone-header + .auth-page {
-  min-height: calc(100% - 72px);
+  min-height: calc(100% - 56px);
 }
 
 .auth-page-branded {
@@ -182,8 +351,9 @@ body {
   font-weight: 600;
 }
 
+/* The dashboard Button's primary hover. */
 .auth-card .bl-button.auth-submit:hover {
-  background: #0068cc;
+  background: #0062c0;
 }
 
 .auth-card .bl-button.auth-submit:active {
@@ -359,13 +529,30 @@ body {
   background: #eef5fe;
 }
 
-.project-switcher-option-name {
+.project-switcher-option-text {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 1px;
   min-width: 0;
+}
+
+.project-switcher-option-name {
   overflow: hidden;
   color: #0a1551;
   font-size: 14px;
   font-weight: 500;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.project-switcher-option-slug {
+  overflow: hidden;
+  color: #6c73a8;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.25;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

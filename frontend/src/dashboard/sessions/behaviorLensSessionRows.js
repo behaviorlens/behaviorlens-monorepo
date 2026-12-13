@@ -1,22 +1,3 @@
-import { getUserVisitorCategories } from './behaviorLensVisitors';
-
-// Playlist context: visitor type first, then traffic source. Type and source
-// both fit because a user can carry one of each.
-const VISITOR_ROW_LABELS = {
-  first_visits: 'New visitor',
-  returnings: 'Returning visitor',
-  organic: 'Organic',
-  referrals: 'Referral'
-};
-const VISITOR_ROW_LABEL_ORDER = ['first_visits', 'returnings', 'organic', 'referrals'];
-
-export const formatVisitorRowLabel = categories => (
-  VISITOR_ROW_LABEL_ORDER
-    .filter(category => categories.includes(category))
-    .map(category => VISITOR_ROW_LABELS[category])
-    .join(' · ')
-);
-
 export const formatSessionDuration = seconds => {
   if (seconds === null || seconds === undefined) {
     return '-';
@@ -74,17 +55,6 @@ export const getSessionIdentity = (session, sessionId) => (
   || String(sessionId || '').trim()
   || 'Unknown visitor'
 );
-
-// First host label only: "user@gmail.com" → "gmail". Skip empty or host-less values.
-export const getMailProviderLabel = email => {
-  const value = String(email || '').trim();
-  const at = value.lastIndexOf('@');
-  if (at <= 0 || at === value.length - 1) {
-    return '';
-  }
-
-  return value.slice(at + 1).trim().split('.')[0].trim().toLowerCase();
-};
 
 const getBrowserName = ua => {
   if (/edg\//i.test(ua)) {
@@ -158,71 +128,24 @@ export const getSessionDeviceLabel = userAgent => {
   return [category, operatingSystem].filter(Boolean).join(' ');
 };
 
-export const buildSessionMatchCounts = sessions => {
-  const counts = new Map();
-  (Array.isArray(sessions) ? sessions : []).forEach(session => {
-    const username = String(session?.username || '').trim();
-    if (username) {
-      counts.set(username, (counts.get(username) || 0) + 1);
-    }
-  });
-  return counts;
-};
-
-export const buildVisitorCountries = (users = []) => {
-  const countryByUsername = new Map();
-  (Array.isArray(users) ? users : []).forEach(user => {
-    const name = String(user?.name || '').trim();
-    const country = String(user?.country || '').trim();
-    if (name && country && !countryByUsername.has(name)) {
-      countryByUsername.set(name, country);
-    }
-  });
-  return countryByUsername;
-};
-
-export const buildVisitorMailProviders = (users = []) => {
-  const providerByUsername = new Map();
-  (Array.isArray(users) ? users : []).forEach(user => {
-    const name = String(user?.name || '').trim();
-    const provider = getMailProviderLabel(user?.email);
-    if (name && provider && !providerByUsername.has(name)) {
-      providerByUsername.set(name, provider);
-    }
-  });
-  return providerByUsername;
-};
-
 // Every part is optional so a session without a country or a recognizable user
 // agent renders a shorter line instead of placeholder text.
 export const buildSessionMetaLine = ({ country, session }) => [
   formatSessionStartedAt(session?.started_at),
+  country || session?.country || '',
   formatSessionEventCount(session?.event_count),
-  country,
   getSessionDeviceLabel(session?.user_agent)
 ].filter(Boolean).join(' · ');
 
-export const buildVisitorCategories = (users = []) => {
-  const labelByUsername = new Map();
-  (Array.isArray(users) ? users : []).forEach(user => {
-    const name = String(user?.name || '').trim();
-    const label = formatVisitorRowLabel(getUserVisitorCategories(user));
-    if (name && label && !labelByUsername.has(name)) {
-      labelByUsername.set(name, label);
-    }
-  });
-  return labelByUsername;
-};
-
-// Sessions from the same visitor are surfaced first because they are the more
-// actionable context; otherwise the row falls back to the visitor category.
-export const getSessionContext = ({ matchCount, username, visitorCategories }) => {
-  if (Number(matchCount) > 1) {
-    return { label: `${matchCount} matching sessions`, variant: 'matches' };
+// Right-hand row pills: session source ("AI Persona" or "Human"), plus "Live"
+// while a recording is still active.
+export const getSessionContext = ({ session } = {}) => {
+  const labels = [session?.source === 'persona' ? 'AI Persona' : 'Human'];
+  if (session?.status === 'active') {
+    labels.push('Live');
   }
-
   return {
-    label: visitorCategories?.get(String(username || '').trim()) || '',
-    variant: 'visitor'
+    label: labels.join(' · '),
+    variant: 'source'
   };
 };

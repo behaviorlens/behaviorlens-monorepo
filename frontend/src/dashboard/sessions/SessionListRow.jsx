@@ -5,13 +5,11 @@ import { IconPlayFilled } from '../../ui/icons';
 import {
   BookmarkBlock,
   ContextBlock,
-  ContextLabel,
   IdentityBlock,
   IdentityName,
   PathUrlContainer,
   PathUrlTooltipTrigger,
   PlayPill,
-  RowMetaSlot,
   RowSubText,
   SessionRow,
   SkeletonBlock
@@ -24,7 +22,6 @@ import { SessionRowLink } from './ScBehaviorLensSessionNavigation';
 import {
   SessionListBookmarkIndicator,
   SessionListReviewStatus,
-  SessionListTagsSummary,
   useSessionListReviewMetadataContext
 } from '../review/SessionListReviewMetadataSummary';
 import {
@@ -62,21 +59,18 @@ PathUrlTooltip.propTypes = {
 
 const SessionListRow = ({
   contextLabel = '',
-  contextVariant = 'matches',
+  contextVariant = 'source',
   country = '',
   detailLocation,
   entered = false,
   session,
   sessionId,
-  showBookmark = true,
-  showTags = true
+  showBookmark = true
 }) => {
   const duration = formatSessionDuration(session.duration_s);
-  const visitorContextLabels = contextVariant === 'visitor'
-    ? contextLabel.split(' · ').filter(Boolean)
-    : [];
+  const contextLabels = contextLabel.split(' · ').filter(Boolean);
   // The row itself is the visibility anchor so review metadata still loads
-  // lazily when both the tags and the bookmark indicator are hidden.
+  // lazily when the bookmark indicator is hidden.
   const { observeRef } = useSessionListReviewMetadataContext();
 
   return (
@@ -96,22 +90,15 @@ const SessionListRow = ({
           <SessionListReviewStatus />
         </IdentityName>
         <RowSubText>{buildSessionMetaLine({ country, session })}</RowSubText>
-        {showTags && (
-          <RowMetaSlot>
-            <SessionListTagsSummary />
-          </RowMetaSlot>
-        )}
       </IdentityBlock>
 
       <ContextBlock $variant={contextVariant}>
-        {visitorContextLabels.length > 0 ? (
+        {contextLabels.length > 0 && (
           <VisitorContextLabels>
-            {visitorContextLabels.map(label => (
+            {contextLabels.map(label => (
               <VisitorContextLabel key={label}>{label}</VisitorContextLabel>
             ))}
           </VisitorContextLabels>
-        ) : (
-          contextLabel && <ContextLabel $variant={contextVariant}>{contextLabel}</ContextLabel>
         )}
         <PathUrlTooltip url={session.url || '-'} />
       </ContextBlock>
@@ -131,11 +118,10 @@ SessionListRow.propTypes = {
   entered: PropTypes.bool,
   session: PropTypes.object.isRequired,
   sessionId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
-  showBookmark: PropTypes.bool,
-  showTags: PropTypes.bool
+  showBookmark: PropTypes.bool
 };
 
-export const SessionListRowSkeleton = ({ showTags = true }) => (
+export const SessionListRowSkeleton = () => (
   <SessionRow $skeleton>
     <PlayPill aria-hidden="true">
       <SkeletonBlock $width={40} $height={12} />
@@ -143,7 +129,6 @@ export const SessionListRowSkeleton = ({ showTags = true }) => (
     <IdentityBlock>
       <SkeletonBlock $width="45%" $height={15} />
       <SkeletonBlock $width="75%" $height={13} />
-      {showTags && <SkeletonBlock $width={110} $height={18} />}
     </IdentityBlock>
     <ContextBlock>
       <SkeletonBlock $width="60%" $height={14} />
@@ -154,9 +139,5 @@ export const SessionListRowSkeleton = ({ showTags = true }) => (
     </BookmarkBlock>
   </SessionRow>
 );
-
-SessionListRowSkeleton.propTypes = {
-  showTags: PropTypes.bool
-};
 
 export default SessionListRow;

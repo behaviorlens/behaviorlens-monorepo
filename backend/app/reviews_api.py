@@ -4,7 +4,7 @@ GET  .../reviews                              review records, optionally filtere
 POST .../reviews                              put a session in review
 GET  .../reviews/{session_id}                 one session's review record
 PUT  .../reviews/{session_id}                 change status, priority or reviewer
-GET  .../sessions/{session_id}/metadata       the session's tags and your bookmark
+GET  .../sessions/{session_id}/metadata       your bookmark on the session
 PUT  .../sessions/{session_id}/metadata       set or clear your bookmark
 GET  .../entered-sessions                     the sessions you have opened
 PUT  .../sessions/{session_id}/entered        mark a session as opened by you
@@ -12,8 +12,7 @@ PUT  .../sessions/{session_id}/entered        mark a session as opened by you
 (All under /api/v1/projects/{project_ref}.)
 
 A review record is shared by the project: one per session. A session with no record
-is "unreviewed". Bookmarks and entered marks are per member. A session's tags are the
-union of its notes' tags; nothing sets them directly.
+is "unreviewed". Bookmarks and entered marks are per member.
 """
 
 import uuid
@@ -35,8 +34,7 @@ from app.collab import (
     username_of,
     users_by_id,
 )
-from app.models import Bookmark, EnteredSession, Note, Project, Review, User
-from app.notes_api import SESSION_TAGS
+from app.models import Bookmark, EnteredSession, Project, Review, User
 
 router = APIRouter(prefix="/api/v1/projects/{project_ref}", tags=["reviews"])
 
@@ -75,7 +73,6 @@ class ReviewList(BaseModel):
 
 class SessionMetadata(BaseModel):
     session_id: str
-    tags: list[str]
     bookmarked: bool
 
 
@@ -237,17 +234,8 @@ def update_session_review(
 
 
 def _metadata(db: Session, session_id: str, user: User) -> SessionMetadata:
-    used = {
-        tag
-        for tags in db.scalars(select(Note.tags).where(Note.session_id == session_id))
-        for tag in tags
-    }
     bookmark = db.get(Bookmark, (session_id, user.id))
-    return SessionMetadata(
-        session_id=session_id,
-        tags=[tag for tag in SESSION_TAGS if tag in used],
-        bookmarked=bookmark is not None,
-    )
+    return SessionMetadata(session_id=session_id, bookmarked=bookmark is not None)
 
 
 @router.get(
@@ -297,5 +285,12 @@ def set_session_entered(
         db.add(EnteredSession(session_id=session.id, user_id=user.id, project_id=project.id))
     elif not body.entered and entered is not None:
         db.delete(entered)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Opening a session can send this twice at once; the other request
+        # already stored the mark, which is all this one asked for.
+        db.rollback()
+        if not body.entered or db.get(EnteredSession, (session.id, user.id)) is None:
+            raise
     return EnteredOut(session_id=session.id, entered=body.entered)

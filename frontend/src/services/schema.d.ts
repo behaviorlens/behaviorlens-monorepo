@@ -92,6 +92,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/avatars/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Avatar
+         * @description A user's profile picture. Needs no sign-in.
+         */
+        get: operations["getAvatar"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -155,7 +175,12 @@ export interface paths {
         /** Update Project */
         put: operations["updateProject"];
         post?: never;
-        delete?: never;
+        /**
+         * Delete Project
+         * @description Deletes the project, its members' access, its sessions and recordings, notes,
+         *     reviews, Saved Filters and invitations. It cannot be undone.
+         */
+        delete: operations["deleteProject"];
         options?: never;
         head?: never;
         patch?: never;
@@ -207,7 +232,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Create Invitation */
+        /**
+         * Create Invitation
+         * @description The owner invites admins and members; admins invite members.
+         */
         post: operations["createInvitation"];
         delete?: never;
         options?: never;
@@ -364,8 +392,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Replace Saved Filter */
-        put: operations["replaceSavedFilter"];
+        put?: never;
         post?: never;
         /** Delete Saved Filter */
         delete: operations["deleteSavedFilter"];
@@ -540,9 +567,19 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /**
+         * Set Project User Role
+         * @description Makes someone an admin or a member. The owner's own role never changes.
+         */
+        put: operations["setProjectUserRole"];
         post?: never;
-        /** Remove Project User */
+        /**
+         * Remove Project User
+         * @description Removes someone, or, with your own username, leaves the project.
+         *
+         *     The owner removes anyone else; admins remove members. Admins and members can
+         *     leave; the owner cannot, and deletes the project instead.
+         */
         delete: operations["removeProjectUser"];
         options?: never;
         head?: never;
@@ -700,8 +737,6 @@ export interface components {
             reply_id: string | null;
             /** Session Id */
             session_id: string;
-            /** Tags */
-            tags: string[];
             /** Text */
             text: string;
             /** Updated At */
@@ -739,7 +774,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "owner" | "member";
+            role: "admin" | "member";
             /** Token */
             token: string;
         };
@@ -747,13 +782,15 @@ export interface components {
         InvitationPreview: {
             /** Invited By */
             invited_by?: string | null;
+            /** Invited By Avatar Url */
+            invited_by_avatar_url?: string | null;
             /** Project Name */
             project_name: string;
             /**
              * Role
              * @enum {string}
              */
-            role: "owner" | "member";
+            role: "admin" | "member";
         };
         /** InvitationRequest */
         InvitationRequest: {
@@ -762,7 +799,7 @@ export interface components {
              * @default member
              * @enum {string}
              */
-            role: "owner" | "member";
+            role: "admin" | "member";
         };
         /** LoginRequest */
         LoginRequest: {
@@ -783,8 +820,6 @@ export interface components {
         NoteCreate: {
             /** Replay Time Ms */
             replay_time_ms: number;
-            /** Tags */
-            tags?: string[];
             /**
              * Text
              * @default
@@ -805,8 +840,6 @@ export interface components {
             reply_count: number;
             /** Session Id */
             session_id: string;
-            /** Tags */
-            tags: string[];
             /** Text */
             text: string;
             /** Updated At */
@@ -820,6 +853,11 @@ export interface components {
             site_url: string;
             /** Slug */
             slug?: string | null;
+        };
+        /** ProjectDeletion */
+        ProjectDeletion: {
+            /** Name */
+            name: string;
         };
         /** ProjectInfo */
         ProjectInfo: {
@@ -854,7 +892,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "owner" | "member";
+            role: "owner" | "admin" | "member";
             /** Slug */
             slug: string;
         };
@@ -881,9 +919,17 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "owner" | "member";
+            role: "owner" | "admin" | "member";
             /** Username */
             username: string;
+        };
+        /** ProjectUserRole */
+        ProjectUserRole: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "member";
         };
         /** ProjectUsers */
         ProjectUsers: {
@@ -1050,19 +1096,17 @@ export interface components {
             bookmarked: boolean;
             /** Session Id */
             session_id: string;
-            /** Tags */
-            tags: string[];
         };
         /** SessionRow */
         SessionRow: {
+            /** Country */
+            country?: string | null;
             /** Duration S */
             duration_s: number;
             /** Event Count */
             event_count: number;
             /** Id */
             id: string;
-            /** Ip Address */
-            ip_address: string | null;
             /** Page Title */
             page_title: string | null;
             /** Persona Run Id */
@@ -1319,6 +1363,39 @@ export interface operations {
             };
         };
     };
+    getAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/jpeg": unknown;
+                    "image/png": unknown;
+                    "image/webp": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getHealth: {
         parameters: {
             query?: never;
@@ -1446,6 +1523,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectInfo"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteProject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectDeletion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2005,42 +2115,6 @@ export interface operations {
             };
         };
     };
-    replaceSavedFilter: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                filter_id: string;
-                project_ref: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SavedFilterBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SavedFilterOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     deleteSavedFilter: {
         parameters: {
             query?: never;
@@ -2540,6 +2614,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectUsers"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    setProjectUserRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                username: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUserRole"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectUser"];
                 };
             };
             /** @description Validation Error */

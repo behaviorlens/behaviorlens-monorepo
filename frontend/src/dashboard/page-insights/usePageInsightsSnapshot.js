@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import RrwebPlayer from 'rrweb-player';
-import { clampPageInsightsOffset } from './behaviorLensPageInsightsScope';
+import { getPageInsightsFrameOffset } from './behaviorLensPageInsightsScope';
 
 // Shared, paused rrweb surface for Page Insights. Every mode receives the
 // same privacy-masked reconstructed DOM and owns no second replay contract.
@@ -57,7 +57,7 @@ export const usePageInsightsSnapshot = ({
       const replayer = typeof player.getReplayer === 'function' ? player.getReplayer() : null;
       const totalTime = replayer?.getMetaData?.()?.totalTime;
       const duration = Number.isFinite(totalTime) ? totalTime : replayDurationMs;
-      const target = clampPageInsightsOffset(targetOffsetRef.current, duration);
+      const target = getPageInsightsFrameOffset(targetOffsetRef.current, duration);
       if (typeof player.goto === 'function') {
         player.goto(target, false);
       }
@@ -82,7 +82,7 @@ export const usePageInsightsSnapshot = ({
         const latestDuration = Number.isFinite(latestTotalTime)
           ? latestTotalTime
           : replayDurationMs;
-        const confirmedTarget = clampPageInsightsOffset(
+        const confirmedTarget = getPageInsightsFrameOffset(
           targetOffsetRef.current,
           latestDuration
         );
@@ -126,7 +126,7 @@ export const usePageInsightsSnapshot = ({
     const replayer = typeof player.getReplayer === 'function' ? player.getReplayer() : null;
     const totalTime = replayer?.getMetaData?.()?.totalTime;
     const duration = Number.isFinite(totalTime) ? totalTime : replayDurationMs;
-    const target = clampPageInsightsOffset(targetOffset, duration);
+    const target = getPageInsightsFrameOffset(targetOffset, duration);
     if (lastTargetOffsetRef.current === target) {
       return;
     }

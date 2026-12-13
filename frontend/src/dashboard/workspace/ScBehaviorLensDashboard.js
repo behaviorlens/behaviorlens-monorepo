@@ -8,7 +8,7 @@ export const Layout = styled.div`
   display: grid;
   /* Embedded: one definite row that fills the iframe (an auto row collapses and the flex player measures 0). */
   grid-template-rows: ${({ $embedded }) => ($embedded ? 'minmax(0, 1fr)' : 'auto 1fr auto')};
-  height: ${({ $embedded }) => ($embedded ? '100vh' : 'calc(100vh - 72px)')};
+  height: ${({ $embedded }) => ($embedded ? '100vh' : 'calc(100vh - 56px)')};
   background: #f5f6f8;
 `;
 

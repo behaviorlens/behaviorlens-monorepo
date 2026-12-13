@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { Button } from '../../ui';
 
 /* ------------------------------------------------------------------------ *
  * The mention strip inside the expanded workspace
@@ -36,6 +37,14 @@ export const MentionBannerAvatar = styled.span`
   color: #6b21a8;
   font-size: 11px;
   font-weight: 750;
+  flex: 0 0 auto;
+  overflow: hidden;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
 `;
 
 export const MentionBannerLead = styled.div`
@@ -279,6 +288,31 @@ export const MentionBannerReplyAction = styled.button`
   &:focus-visible {
     outline: 2px solid #2e6fdb;
     outline-offset: 1px;
+  }
+`;
+
+// Cancel uses the dashboard's secondary outline Button, like every other Cancel,
+// at the size of the strip's own buttons beside it.
+export const MentionCancelButton = styled(Button)`
+  && {
+    height: auto;
+    min-height: 34px;
+    padding: 0 13px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+`;
+
+export const MentionBannerReplyCancel = styled(Button)`
+  && {
+    height: auto;
+    min-height: 0;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: normal;
   }
 `;
 

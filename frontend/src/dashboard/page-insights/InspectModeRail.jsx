@@ -28,6 +28,7 @@ import {
   SelectorTextSlot
 } from './ScBehaviorLensPageInsights';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import { copyToClipboard } from '../../lib/clipboard';
 
 const SELECTOR_MODES = [
   { id: 'optimized', label: 'Optimized' },
@@ -135,25 +136,6 @@ SelectorOverflowText.propTypes = {
   text: PropTypes.string.isRequired
 };
 
-const writeClipboard = async text => {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return;
-  }
-  const textarea = document.createElement('textarea');
-  textarea.value = text;
-  textarea.setAttribute('readonly', '');
-  textarea.style.position = 'fixed';
-  textarea.style.opacity = '0';
-  document.body.appendChild(textarea);
-  textarea.select();
-  const copied = document.execCommand?.('copy');
-  document.body.removeChild(textarea);
-  if (copied === false) {
-    throw new Error('Clipboard unavailable');
-  }
-};
-
 const InspectModeRail = ({
   clickCountsByNode,
   hoveredNodeId = null,
@@ -198,12 +180,7 @@ const InspectModeRail = ({
 
   const copySelector = async () => {
     if (!selector) return;
-    try {
-      await writeClipboard(selector);
-      setCopyState('copied');
-    } catch (error) {
-      setCopyState('idle');
-    }
+    setCopyState(await copyToClipboard(selector) ? 'copied' : 'failed');
   };
 
   return (
@@ -287,7 +264,6 @@ const InspectModeRail = ({
               variant="ghost"
               size="small"
               startIcon={copyState === 'copied' ? IconCheck : IconCopyFilled}
-              srOnlyText={copyState === 'copied' ? 'Selector copied' : 'Copy selector'}
               disabled={!selector}
               aria-label={copyState === 'copied' ? 'Selector copied' : 'Copy selector'}
               onMouseDown={event => event.preventDefault()}
@@ -298,6 +274,11 @@ const InspectModeRail = ({
         ) : (
           <InsightsStateBody data-testid="behaviorlens-inspect-empty" style={{ marginTop: 12 }}>
             Select a captured element or click one on the page.
+          </InsightsStateBody>
+        )}
+        {selectedElement && copyState === 'failed' && (
+          <InsightsStateBody role="status" style={{ marginTop: 8 }}>
+            Your browser blocked copying. Select the selector and copy it yourself.
           </InsightsStateBody>
         )}
       </InspectSelectorCard>

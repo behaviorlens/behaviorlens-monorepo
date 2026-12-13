@@ -87,7 +87,7 @@ const PageViewPicker = ({ onPageViewChange, pageView = null, pageViews }) => {
                 closeMenuOnClick
               >
                 <MenuItemTitle>
-                  {`${item.rank}. ${item.label} · ${formatCount(item.clickCount)} clicks`}
+                  {`${item.rank}. ${item.label} · ${formatCount(item.clickCount)} ${item.clickCount === 1 ? 'click' : 'clicks'}`}
                 </MenuItemTitle>
               </MenuItemButton>
             </MenuItem>
@@ -218,9 +218,9 @@ const ClickListPanel = ({
                       ))}
                       {selected && (
                       <ClickListSelectionSummary>
-                        {`${formatCount(row.count)} clicks${share ? ` · ${share}` : ''}${
+                        {`${formatCount(row.count)} ${row.count === 1 ? 'click' : 'clicks'}${share ? ` · ${share}` : ''}${
                           row.rageClickCount > 0
-                            ? ` · ${formatCount(row.rageClickCount)} rage clicks`
+                            ? ` · ${formatCount(row.rageClickCount)} rage ${row.rageClickCount === 1 ? 'click' : 'clicks'}`
                             : ''}`}
                       </ClickListSelectionSummary>
                       )}

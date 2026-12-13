@@ -5,9 +5,11 @@ import {
   ReplayUpNextActions,
   ReplayUpNextButton,
   ReplayUpNextCard,
+  ReplayUpNextIdentity,
   ReplayUpNextKicker,
   ReplayUpNextMeta,
   ReplayUpNextOverlay,
+  ReplayUpNextStats,
   ReplayUpNextTitle
 } from '../workspace/ScBehaviorLensWorkspace';
 import {
@@ -17,7 +19,7 @@ import {
 } from '../sessions/behaviorLensSessionRows';
 
 const ReplayUpNext = ({
-  countdown, onCancel, onPlayNow, session = null, sessionId
+  countdown, onCancel, onDismiss = null, onPlayNow, session = null, sessionId
 }) => {
   useEffect(() => {
     const handleEscape = event => {
@@ -39,6 +41,10 @@ const ReplayUpNext = ({
       role="dialog"
       aria-label="Up next"
       data-testid="behaviorlens-replay-up-next"
+      onClick={event => {
+        // Only the dimmed area around the card, not the card itself.
+        if (event.target === event.currentTarget) (onDismiss || onCancel)();
+      }}
     >
       <ReplayUpNextCard>
         <ReplayUpNextKicker aria-live="polite">
@@ -46,12 +52,13 @@ const ReplayUpNext = ({
         </ReplayUpNextKicker>
         <ReplayUpNextTitle>{title}</ReplayUpNextTitle>
         <ReplayUpNextMeta>
-          {`${identity} · ${duration} · ${eventCount}`}
+          <ReplayUpNextIdentity title={identity}>{identity}</ReplayUpNextIdentity>
+          <ReplayUpNextStats>{`\u00a0· ${duration} · ${eventCount}`}</ReplayUpNextStats>
         </ReplayUpNextMeta>
         <ReplayUpNextActions>
           <ReplayUpNextButton
             type="button"
-            colorStyle="primary"
+            colorStyle="secondary"
             variant="outline"
             size="small"
             onClick={onCancel}
@@ -77,6 +84,7 @@ const ReplayUpNext = ({
 ReplayUpNext.propTypes = {
   countdown: PropTypes.number.isRequired,
   onCancel: PropTypes.func.isRequired,
+  onDismiss: PropTypes.func,
   onPlayNow: PropTypes.func.isRequired,
   session: PropTypes.object,
   sessionId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired

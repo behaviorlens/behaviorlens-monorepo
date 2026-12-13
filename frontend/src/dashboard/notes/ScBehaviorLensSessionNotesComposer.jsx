@@ -17,11 +17,14 @@ export const railComposerActions = css`
     padding: 6px 10px;
     font-size: 12px;
     font-weight: 700;
+    /* Mantine's line-height: 1 plus its overflow-hidden label clips descenders. */
+    line-height: 16px;
   }
 
   .bl-button > span {
     padding: 0;
     font-size: 12px;
+    line-height: inherit;
   }
 `;
 
@@ -330,10 +333,6 @@ export const SessionNotesRailListFrame = styled.div`
     color: #343c6a;
     font-size: 13px;
     line-height: normal;
-  }
-
-  [aria-label='Moment tags'] {
-    margin-top: 6px;
   }
 
   ${({ $focused }) => $focused && css`

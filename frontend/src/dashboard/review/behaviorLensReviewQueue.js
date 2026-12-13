@@ -6,8 +6,6 @@ export const REVIEW_STATUS_LABELS = {
   unreviewed: 'Unreviewed'
 };
 
-export const REVIEW_QUEUE_NOTIFICATION_ID = 'behaviorlens-review-queue-notification';
-
 export const PRIORITY_LABELS = {
   low: 'Low',
   medium: 'Medium',
@@ -26,6 +24,17 @@ export const isSupportedSessionReviewStatus = status => (
 export const getSessionReviewStatusLabel = status => (
   REVIEW_STATUS_LABELS[status] || 'Unknown status'
 );
+
+// The review status on a session list row, naming the reviewer both while the
+// review is in progress and once it is done.
+export const getSessionListReviewLabel = review => {
+  const status = review?.review_status || 'unreviewed';
+  const reviewerName = typeof review?.reviewer_name === 'string' ? review.reviewer_name.trim() : '';
+  if (status === 'in_review') return reviewerName ? `in review by ${reviewerName}` : 'in review';
+  if (status === 'resolved') return reviewerName ? `reviewed by ${reviewerName}` : 'Reviewed';
+  if (status === 'unreviewed') return 'unreviewed';
+  return '';
+};
 
 export const mergeSessionReviewUpdate = (current, updated, changes) => {
   if (!current || !updated) {

@@ -45,7 +45,10 @@ are part of the broader project, not a promise that every endpoint exists.
   automatically while running.
 - Dashboard: http://localhost:5173/app. It needs a sign-in: `python -m app.seed` (run by
   the API container on start) creates the demo reviewer in development, `demo-reviewer`
-  with the password in `demo_password` in `backend/app/config.py`.
+  with the password in `demo_password` in `backend/app/config.py`. It also creates
+  teammates with the same password for membership testing (`DEMO_TEAM` in
+  `backend/app/seed.py`) and the Partner Site project, and restores their seeded
+  memberships and roles on every run.
 - API health: http://localhost:8000/health; interactive API docs: http://localhost:8000/docs.
 - Demo shop (demo profile only): http://localhost:5174; SeaweedFS S3 gateway: http://localhost:8333.
 - Postgres and Redis expose local ports 5432 and 6379 respectively.
@@ -128,8 +131,9 @@ are part of the broader project, not a promise that every endpoint exists.
   `/app/...` path by hand. The project in the URL is the active project: `ProjectScope` in
   `App.jsx` sets it on the service before any page renders, and the header's project menu
   switches with a full page load so nothing cached about one project shows in another.
-- Read the project and the user's role from `contexts/ProjectContext.js`. Hide owner-only
-  controls from members, but rely on the API to refuse them.
+- Read the project and the user's role from `contexts/ProjectContext.js`. A project has one
+  owner plus admins and members; hide controls the user's role lacks (`isOwner`,
+  `canManageMembers`), but rely on the API to refuse them.
 - Keep list filters in the URL via `useSessionListSearchParams.js`; preserve `returnTo`
   when opening a session. Keep layout preferences out of the query string.
 - Keep dashboard metrics and pagination based on the same complete filtered catalog,
@@ -156,7 +160,7 @@ Paths are relative to `frontend/src`.
     sorting (`useSessionListSearchParams.js`, `behaviorLensSessionFilters.js`,
     `behaviorLensSessionListCatalog.js`).
   - `workspace/`: `SessionDetailPage.jsx`, `useWorkspaceChrome.js`, `sessionDetailHooks.js`,
-    mode tabs, rail and Dev Tools splitters, the activity rail `SessionEventRail.jsx`.
+    mode tabs, the rail splitter, the activity rail `SessionEventRail.jsx`.
   - `replay/`: `SessionReplayPlayerStack.jsx`, `ReplayControlBar.jsx`, `SessionTimeline.jsx`,
     `useReplayTransport.js`.
   - `page-insights/`: `PageInsightsWorkspace.jsx`, `PageInsightsPlaybackStage.jsx`, click and
@@ -166,8 +170,9 @@ Paths are relative to `frontend/src`.
   - `saved-filters/`: `BehaviorLensSavedFiltersContext.jsx`, `SavedFiltersNavigation.jsx`,
     `behaviorLensSavedFilters.js`, `useBehaviorLensSavedFilters.js`.
   - `ai-summary/`: `SessionAiSummaryFeature.jsx`, `useSessionAiSummary.js`.
-  - `review/`: tags, bookmarks, reviewers and review queue (`SessionReviewMetadataPanel.jsx`,
-    `ReviewInlineControls.jsx`, `useSessionReviewQueue.js`).
+  - `review/`: bookmarks, reviewers and review queue (`SessionReviewMetadataPanel.jsx`,
+    `ReviewInlineControls.jsx`, `useSessionReviewQueue.js`), the Review popover's form
+    `SessionReviewQueuePanel.jsx` and its In review / Reviewed switch `MarkReviewedControl.jsx`.
   - `project/`: `ProjectSettingsPage.jsx` (recorder snippet, ingest key, settings),
     `ProjectMembersPage.jsx` (members and invitation links), `NewProjectPage.jsx`,
     `ProjectSwitcher.jsx`, `projectHelpers.js`.
@@ -208,9 +213,12 @@ Paths are relative to `frontend/src`.
   inbox rows are per member. Another member's row answers 404, never 403.
 - Sign-in lives in `backend/app/auth.py`. Put every dashboard route under
   `/api/v1/projects/{project_ref}` and take its project from `MemberProject` (or
-  `OwnerProject`), which answers 404 to non-members; never look a project up directly in a
+  `AdminProject` / `OwnerProject`), which answers 404 to non-members; never look a project up directly in a
   route. `backend/tests/test_authorization.py` checks every declared route for this, so a
   route outside that prefix fails the suite unless it is a sign-in route listed there.
+- Profile pictures are the one public read: `backend/app/avatars.py` serves them from object
+  storage at `/api/v1/avatars/{user_id}` with no sign-in. The seed uploads the demo
+  accounts' photos from `backend/app/seed_avatars` (credits in `CREDITS.md` there).
 - Requests that change something need the session's CSRF token in `X-BL-CSRF`; the
   dashboard's HTTP client sends it from the `bl_csrf` cookie. Session cookies are stored
   hashed, in Postgres (`auth_sessions`).

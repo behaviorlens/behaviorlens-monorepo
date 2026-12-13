@@ -378,10 +378,13 @@ export const CompactTrack = styled.div`
   &:focus-visible { outline: 2px solid #1463ff; outline-offset: 4px; }
 `;
 
-export const CompactPlayed = styled.span`
+// The playhead and played bar move every animation frame, so their position
+// is an inline style: as a styled prop each frame would generate a new class.
+export const CompactPlayed = styled.span.attrs(({ $percent }) => ({
+  style: { width: `${$percent}%` }
+}))`
   position: absolute;
   inset: 0 auto 0 0;
-  width: ${({ $percent }) => `${$percent}%`};
   border-radius: inherit;
   background: #4276ff;
   pointer-events: none;
@@ -423,10 +426,11 @@ export const CompactFlag = styled.button`
   &:focus-visible { outline: 2px solid #1463ff; outline-offset: 2px; }
 `;
 
-export const CompactPlayhead = styled.span`
+export const CompactPlayhead = styled.span.attrs(({ $percent }) => ({
+  style: { left: `${$percent}%` }
+}))`
   position: absolute;
   z-index: 3;
-  left: ${({ $percent }) => `${$percent}%`};
   top: 50%;
   box-sizing: border-box;
   width: 15px;

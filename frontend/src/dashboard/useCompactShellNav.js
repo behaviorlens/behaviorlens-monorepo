@@ -8,11 +8,6 @@ import {
 export const SHELL_COMPACT_MAX_WIDTH = 860;
 export const SHELL_COMPACT_MEDIA_QUERY = `(max-width: ${SHELL_COMPACT_MAX_WIDTH}px)`;
 export const BEHAVIORLENS_SHELL_COLUMN_GAP = 37;
-// Desktop shell inset on every side: sidebar left/top/bottom and page right.
-export const BEHAVIORLENS_SHELL_PADDING_X = 24;
-// Same inset as Sessions hover top → panel top, used under the last Saved
-// Filter row hover so the list fills leftover height before it scrolls.
-export const BEHAVIORLENS_SHELL_SIDEBAR_INSET = 24;
 
 const getCompactMediaQueryList = () => {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {

@@ -8,7 +8,6 @@ import {
   matchesSearchTerm
 } from './behaviorLensSessionFilters';
 import { getSortOption, sortSessionsClientSide } from './behaviorLensSessionSort';
-import { matchesTagFilters } from '../review/behaviorLensSessionTags';
 
 export const SESSION_LIST_CATALOG_CHUNK = 100;
 
@@ -28,41 +27,29 @@ export const sliceSessionPage = (sessions, page, pageSize) => {
 };
 
 export const filterSessionsByReviewMetadata = ({
-  activeTags,
   bookmarkedOnly,
   metadataBySessionId,
   sessions
-}) => sessions.filter(session => {
-  const sessionId = getSessionListItemId(session);
-  const metadata = metadataBySessionId.get(sessionId);
-  if (activeTags.length > 0 && !matchesTagFilters(metadata?.tags || [], activeTags)) {
-    return false;
-  }
-  if (bookmarkedOnly && metadata?.bookmarked !== true) {
-    return false;
-  }
-  return true;
-});
+}) => sessions.filter(session => (
+  !bookmarkedOnly
+  || metadataBySessionId.get(getSessionListItemId(session))?.bookmarked === true
+));
 
 export const requiresSessionListCatalog = ({
-  activeTags = [],
   bookmarkedOnly = false,
   filterValues = {},
   search = '',
   sortBy
 } = {}) => (
-  activeTags.length > 0
-  || Boolean(bookmarkedOnly)
+  Boolean(bookmarkedOnly)
   || hasClientSessionFilters(filterValues, search)
   || getSortOption(sortBy).scope !== 'server'
 );
 
-// Search, Filters popup conditions, tags, bookmarks and client-side sorts all
+// Search, Filters popup conditions, bookmarks and client-side sorts all
 // walk the current server result set, then that matching playlist is paged.
 export const filterCatalogSessions = ({
-  activeTags = [],
   bookmarkedOnly = false,
-  countryByUsername = new Map(),
   filterValues = {},
   metadataBySessionId = new Map(),
   priorityBySessionId = new Map(),
@@ -77,7 +64,6 @@ export const filterCatalogSessions = ({
   const applyReviewerFilter = Boolean(filterValues.reviewer);
   const applyReviewStatusFilter = Boolean(filterValues.reviewStatus);
   const entries = filterSessionsByReviewMetadata({
-    activeTags,
     bookmarkedOnly,
     metadataBySessionId,
     sessions
@@ -93,7 +79,7 @@ export const filterCatalogSessions = ({
       };
     })
     .filter(entry => matchesSearchTerm(entry.session, entry.sessionId, term))
-    .filter(entry => matchesClientFilters(entry.session, filterValues, countryByUsername))
+    .filter(entry => matchesClientFilters(entry.session, filterValues))
     .filter(entry => (
       applyReviewStatusFilter
         ? matchesReviewStatusFilter(entry.reviewStatus, filterValues.reviewStatus)

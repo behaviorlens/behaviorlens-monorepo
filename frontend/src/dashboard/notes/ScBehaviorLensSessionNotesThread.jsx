@@ -214,9 +214,13 @@ export const NoteHeader = styled.div`
   gap: 8px;
   margin-bottom: 7px;
 
+  /* Rail headers sit beside a 32px avatar: match its height and centre on it.
+     The smaller margin keeps the text below where it was. */
   ${({ $rail }) => $rail && css`
+    align-items: center;
     justify-content: flex-start;
-    margin-bottom: 16px;
+    min-height: 32px;
+    margin-bottom: 8px;
   `}
 `;
 
@@ -300,23 +304,35 @@ export const railQuietReply = css`
     min-height: 0;
     margin: 0;
     padding: 0;
-    gap: 4px;
+    gap: 8px;
     background: transparent;
     box-shadow: none;
     color: #6c73a8;
     font-size: 12px;
     font-weight: 700;
+    /* Mantine's line-height: 1 plus its overflow-hidden label clips descenders. */
+    line-height: 16px;
 
     > span {
       padding: 0;
       color: inherit;
       font-size: 12px;
+      line-height: inherit;
     }
 
+    /* A 12px icon at the default 2px stroke reads faint beside the bold label. */
     svg {
       flex: 0 0 auto;
-      width: 12px;
-      height: 12px;
+      width: 14px;
+      height: 14px;
+      stroke-width: 2.5;
+    }
+
+    /* The icon and label sit in Mantine's inner wrapper, not the button, so
+       the space between them is the icon section's margin: 8px, not 10px. */
+    .mantine-Button-section {
+      margin: 0;
+      margin-inline-end: 8px;
     }
 
     &:hover:not(:disabled),
@@ -405,7 +421,7 @@ export const ReplyThread = styled.div`
     flex: 1 1 auto;
     min-height: 0;
     margin-top: 0;
-    padding: 10px 0;
+    padding: 10px 2px 10px 0;
     overflow-y: auto;
     overscroll-behavior: contain;
   `}
@@ -578,20 +594,6 @@ export const ReplyRow = styled.div`
   ${({ $activityChild }) => $activityChild && css`
     margin-left: 56px;
   `}
-
-  ${({ $lastActivityChild }) => $lastActivityChild && css`
-    &::after {
-      position: absolute;
-      z-index: -1;
-      top: 14px;
-      bottom: -32px;
-      left: -42px;
-      width: 5px;
-      background: #fff;
-      content: '';
-      pointer-events: none;
-    }
-  `}
 `;
 
 export const ReplyAvatar = styled(Avatar)`
@@ -629,10 +631,12 @@ export const ReplyHeader = styled.div`
   gap: 6px;
   margin-bottom: 2px;
 
-  ${({ $activityOnly, $rail }) => $rail && css`
-    align-items: ${$activityOnly ? 'baseline' : 'center'};
+  /* Centred on the 32px avatar, like NoteHeader in the rail. */
+  ${({ $rail }) => $rail && css`
+    align-items: center;
     gap: 8px;
-    margin-bottom: 16px;
+    min-height: 32px;
+    margin-bottom: 8px;
   `}
 `;
 
@@ -816,58 +820,3 @@ export const ComposerFooter = styled.div`
   }
 `;
 
-export const MomentTagsField = styled.fieldset`
-  display: grid;
-  gap: 8px;
-  margin: 0 0 16px;
-  border: 0;
-  padding: 0;
-`;
-
-export const MomentTagsRow = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  height: 62px;
-  align-content: flex-start;
-`;
-
-export const MomentTimeLabel = styled.span`
-  color: #0a1551;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: normal;
-`;
-
-export const MomentTagChip = styled.button`
-  display: inline-flex;
-  margin: 0;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  cursor: pointer;
-
-  &:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
-
-  &:focus-visible {
-    border-radius: 999px;
-    outline: 2px solid #4276ff;
-    outline-offset: 2px;
-  }
-`;
-
-export const NoteTagList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 6px;
-  row-gap: 6px;
-  width: 100%;
-  margin-top: 6px;
-  line-height: normal;
-  white-space: normal;
-`;

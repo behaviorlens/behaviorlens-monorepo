@@ -1,19 +1,27 @@
 import React, {
-  useCallback, useContext, useEffect, useState
+  useCallback, useContext, useEffect, useRef, useState
 } from 'react';
 import {
   Alert, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, InputNumber,
-  InputText, Loader, Notification, Textarea
+  InputText, Loader, Textarea
 } from '../../ui';
-import { IconCopyFilled } from '../../ui/icons';
+import { IconCheck, IconCopyFilled } from '../../ui/icons';
 import { ProjectContext } from '../../contexts/ProjectContext';
+import { UserContext } from '../../contexts/UserContext';
 import { getProject, rotateIngestKey, updateProject } from '../../services/BehaviorLensService';
 import {
-  CodeBlock, ProjectActions, ProjectCard, ProjectCardTitle, ProjectCopy, ProjectForm, ProjectPage
+  CodeBlock, CopyFailedNote, ProjectActions, ProjectCard, ProjectCardTitle, ProjectCopy, ProjectForm,
+  ProjectPage
 } from './ScBehaviorLensProject';
 import {
-  apiErrorMessage, copyText, parseOrigins, PROJECT_NAME_MIN_LENGTH, toOrigin
+  apiErrorMessage, parseOrigins, PROJECT_NAME_MIN_LENGTH, toOrigin
 } from './projectHelpers';
+import { copyToClipboard } from '../../lib/clipboard';
+import DeleteProjectDialog from './DeleteProjectDialog';
+import LeaveProjectDialog from './LeaveProjectDialog';
+
+const COPY_FEEDBACK_MS = 1800;
+const MIN_SAVING_MS = 500;
 
 const toForm = project => ({
   name: project.name,
@@ -35,9 +43,14 @@ const validate = form => {
 };
 
 // The project's recorder snippet and settings. Every member can read them and
-// copy the snippet; only owners can change them or issue a new ingest key.
+// copy the snippet; only the owner can change them, issue a new ingest key or
+// delete the project. Admins and members can leave it here.
 const ProjectSettingsPage = () => {
   const { isOwner, reloadProjects } = useContext(ProjectContext);
+  const { state: userState } = useContext(UserContext);
+  const currentUsername = userState?.user?.username || '';
+  const [deleting, setDeleting] = useState(false);
+  const [leaving, setLeaving] = useState(false);
   const [project, setProject] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState(null);
@@ -45,6 +58,10 @@ const ProjectSettingsPage = () => {
   const [formError, setFormError] = useState('');
   const [confirmingKey, setConfirmingKey] = useState(false);
   const [rotating, setRotating] = useState(false);
+  const [copiedField, setCopiedField] = useState(null);
+  const [copyFailedField, setCopyFailedField] = useState(null);
+  const copyTimerRef = useRef(null);
+  const saveTimerRef = useRef(null);
 
   const load = useCallback(() => {
     setLoadError('');
@@ -60,16 +77,26 @@ const ProjectSettingsPage = () => {
     load();
   }, [load]);
 
+  useEffect(() => () => {
+    clearTimeout(copyTimerRef.current);
+    clearTimeout(saveTimerRef.current);
+  }, []);
+
   const setField = field => event => {
     const { value } = event.target;
     setForm(current => ({ ...current, [field]: value }));
   };
 
-  const copy = (text, what) => copyText(text)
-    .then(copied => Notification.show(copied
-      ? { description: `${what} copied.`, colorStyle: 'success' }
-      : { description: 'Copying is not available in this browser. Select the text instead.', colorStyle: 'error' }))
-    .catch(() => Notification.show({ description: `${what} could not be copied.`, colorStyle: 'error' }));
+  const copy = (field, text) => {
+    copyToClipboard(text)
+      .then(copied => {
+        setCopyFailedField(copied ? null : field);
+        if (!copied) return;
+        setCopiedField(field);
+        clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = setTimeout(() => setCopiedField(null), COPY_FEEDBACK_MS);
+      });
+  };
 
   const save = event => {
     event.preventDefault();
@@ -79,8 +106,10 @@ const ProjectSettingsPage = () => {
       setFormError(problem);
       return;
     }
+    const startedAt = Date.now();
     setSaving(true);
     setFormError('');
+    clearTimeout(saveTimerRef.current);
     updateProject({
       name: form.name.trim(),
       siteUrl: form.siteUrl.trim(),
@@ -90,12 +119,18 @@ const ProjectSettingsPage = () => {
       .then(saved => {
         setProject(saved);
         setForm(toForm(saved));
-        Notification.show({ description: 'Project settings saved.', colorStyle: 'success' });
         // The header and project list show the name.
         return reloadProjects();
       })
       .catch(error => setFormError(apiErrorMessage(error, 'The settings could not be saved. Try again.')))
-      .then(() => setSaving(false));
+      .then(() => {
+        const remaining = MIN_SAVING_MS - (Date.now() - startedAt);
+        if (remaining > 0) {
+          saveTimerRef.current = setTimeout(() => setSaving(false), remaining);
+        } else {
+          setSaving(false);
+        }
+      });
   };
 
   const rotate = () => {
@@ -103,15 +138,8 @@ const ProjectSettingsPage = () => {
     rotateIngestKey()
       .then(updated => {
         setProject(updated);
-        Notification.show({
-          description: 'New ingest key issued. Update the snippet on your site.',
-          colorStyle: 'success'
-        });
       })
-      .catch(error => Notification.show({
-        description: apiErrorMessage(error, 'A new key could not be issued. Try again.'),
-        colorStyle: 'error'
-      }))
+      .catch(() => {})
       .then(() => {
         setRotating(false);
         setConfirmingKey(false);
@@ -147,11 +175,16 @@ const ProjectSettingsPage = () => {
             size="small"
             variant="outline"
             colorStyle="secondary"
-            startIcon={IconCopyFilled}
-            onClick={() => copy(project.snippet, 'Snippet')}
+            startIcon={copiedField === 'snippet' ? IconCheck : IconCopyFilled}
+            onClick={() => copy('snippet', project.snippet)}
           >
             Copy snippet
           </Button>
+          {copyFailedField === 'snippet' && (
+            <CopyFailedNote role="status">
+              Your browser blocked copying. Select the snippet and copy it yourself.
+            </CopyFailedNote>
+          )}
         </ProjectActions>
       </ProjectCard>
 
@@ -167,11 +200,16 @@ const ProjectSettingsPage = () => {
             size="small"
             variant="outline"
             colorStyle="secondary"
-            startIcon={IconCopyFilled}
-            onClick={() => copy(project.ingest_key, 'Ingest key')}
+            startIcon={copiedField === 'key' ? IconCheck : IconCopyFilled}
+            onClick={() => copy('key', project.ingest_key)}
           >
             Copy key
           </Button>
+          {copyFailedField === 'key' && (
+            <CopyFailedNote role="status">
+              Your browser blocked copying. Select the key and copy it yourself.
+            </CopyFailedNote>
+          )}
           {isOwner && (
             <Button size="small" variant="outline" colorStyle="error" onClick={() => setConfirmingKey(true)}>
               Issue a new key
@@ -182,7 +220,7 @@ const ProjectSettingsPage = () => {
 
       <ProjectCard aria-labelledby="project-settings-title">
         <ProjectCardTitle id="project-settings-title">Project Settings</ProjectCardTitle>
-        {!isOwner && <ProjectCopy>Only project owners can change these settings.</ProjectCopy>}
+        {!isOwner && <ProjectCopy>Only the project owner can change these settings.</ProjectCopy>}
         <ProjectForm onSubmit={save} noValidate>
           {formError && <Alert colorStyle="error" compact role="alert" description={formError} />}
           <FormControl id="project-name" required>
@@ -226,12 +264,58 @@ const ProjectSettingsPage = () => {
           </FormControl>
           {isOwner && (
             <ProjectActions>
-              <Button type="submit" loader={saving} loaderText="Saving">Save settings</Button>
+              <Button
+                type="submit"
+                loader={saving}
+                loaderText="Saving"
+                style={{ minWidth: 124 }}
+              >
+                Save settings
+              </Button>
             </ProjectActions>
           )}
         </ProjectForm>
       </ProjectCard>
 
+      {isOwner ? (
+        <ProjectCard aria-labelledby="project-delete-title">
+          <ProjectCardTitle id="project-delete-title">Delete project</ProjectCardTitle>
+          <ProjectCopy>
+            Deletes this project for everyone, with its sessions and recordings, notes, reviews,
+            Saved Filters and invitations. It cannot be undone. As the owner, this is how you
+            leave the project.
+          </ProjectCopy>
+          <ProjectActions>
+            <Button variant="outline" colorStyle="error" onClick={() => setDeleting(true)}>
+              Delete project
+            </Button>
+          </ProjectActions>
+        </ProjectCard>
+      ) : (
+        <ProjectCard aria-labelledby="project-leave-title">
+          <ProjectCardTitle id="project-leave-title">Leave project</ProjectCardTitle>
+          <ProjectCopy>
+            You lose access to this project until someone invites you again. Your notes stay.
+          </ProjectCopy>
+          <ProjectActions>
+            <Button variant="outline" colorStyle="error" onClick={() => setLeaving(true)}>
+              Leave project
+            </Button>
+          </ProjectActions>
+        </ProjectCard>
+      )}
+
+      <DeleteProjectDialog
+        isOpen={deleting}
+        onCancel={() => setDeleting(false)}
+        projectName={project.name}
+      />
+      <LeaveProjectDialog
+        isOpen={leaving}
+        onCancel={() => setLeaving(false)}
+        projectName={project.name}
+        username={currentUsername}
+      />
       <ConfirmationDialog
         isOpen={confirmingKey}
         title="Issue a new ingest key?"

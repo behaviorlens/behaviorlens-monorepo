@@ -1,8 +1,7 @@
 import {
   useCallback, useEffect, useMemo, useRef, useState
 } from 'react';
-import { Notification } from '../../ui';
-import { createSavedFilter, deleteSavedFilter, listSavedFilters, replaceSavedFilter } from '../../services/BehaviorLensService';
+import { createSavedFilter, deleteSavedFilter, listSavedFilters } from '../../services/BehaviorLensService';
 import {
   SAVED_FILTER_ID_PARAM,
   applySavedFilterToSearch,
@@ -18,7 +17,6 @@ import {
   savedFilterIdsMatch
 } from './behaviorLensSavedFilters';
 
-export const SAVED_FILTERS_NOTIFICATION_ID = 'behaviorlens-saved-filters-notification';
 
 const useBehaviorLensSavedFilters = ({
   enabled = true, syncUrl = true, urlSearch, replaceSearchParams
@@ -36,8 +34,6 @@ const useBehaviorLensSavedFilters = ({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [deleting, setDeleting] = useState(false);
-  const [replaceError, setReplaceError] = useState('');
-  const [replacingSavedFilterId, setReplacingSavedFilterId] = useState(null);
   const [pendingDeleteSavedFilter, setPendingDeleteSavedFilter] = useState(null);
   const [pendingSelectedFilter, setPendingSelectedFilter] = useState(null);
   const filterParams = useMemo(() => new URLSearchParams(urlSearch), [urlSearch]);
@@ -130,51 +126,9 @@ const useBehaviorLensSavedFilters = ({
     }
   }, [replaceSearchParams, savedFilters, selectedSavedFilterId, urlSearch]);
 
-  const handleReplaceSavedFilter = useCallback(async item => {
-    const itemId = normalizeSavedFilterId(item?.id);
-    if (itemId === null || replacingSavedFilterId !== null) {
-      return;
-    }
-
-    setReplacingSavedFilterId(itemId);
-    setReplaceError('');
-    try {
-      const updatedFilter = await replaceSavedFilter(itemId, {
-        name: item.name,
-        filters: buildSavedFilterFilters(urlSearch)
-      });
-      if (!savedFilterIdsMatch(updatedFilter?.id, itemId)) {
-        throw new Error('The Saved Filter response was invalid.');
-      }
-
-      setSavedFilters(previous => previous.map(savedFilter => (
-        savedFilterIdsMatch(savedFilter.id, itemId) ? updatedFilter : savedFilter
-      )));
-      if (savedFilterIdsMatch(selectedSavedFilter?.id, itemId)) {
-        replaceSearchParams(applySavedFilterToSearch(urlSearch, updatedFilter));
-      }
-      Notification.show({
-        description: `Saved Filter "${updatedFilter.name}" updated.`,
-        colorStyle: 'success',
-        containerId: SAVED_FILTERS_NOTIFICATION_ID
-      });
-    } catch (error) {
-      setReplaceError(getSavedFilterErrorMessage(error, 'The Saved Filter could not be updated.'));
-    } finally {
-      setReplacingSavedFilterId(null);
-    }
-  }, [replaceSearchParams, replacingSavedFilterId, selectedSavedFilter, urlSearch]);
-
-  const reportSelectedFilterResults = useCallback(hasResults => {
+  const reportSelectedFilterResults = useCallback(() => {
     if (!pendingSelectedFilter) {
       return;
-    }
-    if (!hasResults) {
-      Notification.show({
-        description: `Saved Filter "${pendingSelectedFilter.name}" has no matching sessions.`,
-        colorStyle: 'warning',
-        containerId: SAVED_FILTERS_NOTIFICATION_ID
-      });
     }
     setPendingSelectedFilter(null);
   }, [pendingSelectedFilter]);
@@ -232,11 +186,6 @@ const useBehaviorLensSavedFilters = ({
       replaceSearchParams(applySavedFilterToSearch(urlSearch, createdFilter));
       setSaveDialogOpen(false);
       setPendingSaveFilters(null);
-      Notification.show({
-        description: `Saved Filter "${createdFilter.name}" created.`,
-        colorStyle: 'success',
-        containerId: SAVED_FILTERS_NOTIFICATION_ID
-      });
     } catch (error) {
       setSaveError(getSavedFilterErrorMessage(error, 'The Saved Filter could not be created.'));
     } finally {
@@ -293,22 +242,12 @@ const useBehaviorLensSavedFilters = ({
     try {
       await deleteSavedFilter(pendingDeleteSavedFilter.id);
       reconcileMissingSavedFilter(pendingDeleteSavedFilter);
-      Notification.show({
-        description: `Saved Filter "${pendingDeleteSavedFilter.name}" deleted.`,
-        colorStyle: 'success',
-        containerId: SAVED_FILTERS_NOTIFICATION_ID
-      });
     } catch (error) {
       const response = error?.response || error;
       const status = Number(response?.data?.responseCode || response?.status);
       const message = getSavedFilterErrorMessage(error, 'The Saved Filter could not be deleted.');
       if (status === 404) {
         reconcileMissingSavedFilter(pendingDeleteSavedFilter);
-        Notification.show({
-          description: message,
-          colorStyle: 'error',
-          containerId: SAVED_FILTERS_NOTIFICATION_ID
-        });
       } else {
         setDeleteError(message);
       }
@@ -324,7 +263,6 @@ const useBehaviorLensSavedFilters = ({
     deleteError,
     deleting,
     handleDeleteSavedFilter,
-    handleReplaceSavedFilter,
     handleSaveCurrentFilter,
     handleSavedFilterChange,
     hasReachedSavedFiltersLimit,
@@ -333,8 +271,6 @@ const useBehaviorLensSavedFilters = ({
     openSaveDialog,
     pendingDeleteSavedFilter,
     pendingSelectedFilter,
-    replaceError,
-    replacingSavedFilterId,
     reportSelectedFilterResults,
     saveDialogOpen,
     saveError,

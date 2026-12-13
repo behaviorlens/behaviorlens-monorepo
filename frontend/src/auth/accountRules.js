@@ -22,5 +22,6 @@ export const validateAccount = ({
 // An invitation link's preview as the signed-out pages use it.
 export const INVITATION_SHAPE = PropTypes.shape({
   projectName: PropTypes.string.isRequired,
-  invitedBy: PropTypes.string
+  invitedBy: PropTypes.string,
+  role: PropTypes.string
 });

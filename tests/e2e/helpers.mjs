@@ -10,7 +10,8 @@ export const signInToDashboard = async page => {
   await page.getByLabel('Username or email').fill(CREDENTIALS.username);
   await page.getByLabel('Password', { exact: true }).fill(CREDENTIALS.password);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).waitFor();
+  // Signed in once the header's account menu shows; Sign out sits inside it.
+  await page.getByRole('button', { name: /^Account: / }).waitFor();
 };
 
 // Runs code in the page against the dashboard's own service layer: the module the

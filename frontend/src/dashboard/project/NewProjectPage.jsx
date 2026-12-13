@@ -102,7 +102,7 @@ const NewProjectPage = ({ hasProjects, onCreated }) => {
           Create project
         </Button>
         {hasProjects && (
-          <Button variant="ghost" colorStyle="secondary" fullWidth onClick={() => history.goBack()}>
+          <Button variant="outline" colorStyle="secondary" fullWidth onClick={() => history.goBack()}>
             Cancel
           </Button>
         )}

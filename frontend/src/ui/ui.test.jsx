@@ -6,7 +6,8 @@ import {
   afterEach, beforeAll, describe, expect, it, vi
 } from 'vitest';
 import {
-  Button, Dropdown, DropdownOption, Menu, MenuItem, MenuItemButton, MenuItemTitle, MenuList, Textarea
+  AvatarImage, Button, Dropdown, DropdownOption, Menu, MenuItem, MenuItemButton, MenuItemTitle, MenuList,
+  Textarea
 } from './index';
 import { theme } from './theme';
 
@@ -60,13 +61,13 @@ describe('Dropdown', () => {
   it('returns every selected value in multiple mode', () => {
     const onChange = vi.fn();
     renderUi(
-      <Dropdown multiple value={['a']} onChange={onChange} aria-label="Tags">
+      <Dropdown multiple value={['a']} onChange={onChange} aria-label="Colors">
         <DropdownOption value="a">Alpha</DropdownOption>
         <DropdownOption value="b">Beta</DropdownOption>
       </Dropdown>
     );
     act(() => {
-      fireEvent.click(screen.getByRole('combobox', { name: 'Tags' }));
+      fireEvent.click(screen.getByRole('combobox', { name: 'Colors' }));
     });
     fireEvent.click(screen.getByRole('option', { name: 'Beta' }));
     expect(onChange).toHaveBeenCalledWith(['a', 'b']);
@@ -101,5 +102,21 @@ describe('Textarea', () => {
     const field = screen.getByRole('textbox', { name: 'Note' });
     expect(ref.current).toBe(field);
     expect(field.parentElement.className).toContain('custom');
+  });
+});
+
+describe('AvatarImage', () => {
+  it('shows the fallback instead of a broken picture', () => {
+    const view = render(<span><AvatarImage src="/missing.jpg" fallback="AK" /></span>);
+    const img = view.container.querySelector('img');
+    expect(img.getAttribute('src')).toBe('/missing.jpg');
+    fireEvent.error(img);
+    expect(view.container.querySelector('img')).toBeNull();
+    expect(view.container.textContent).toBe('AK');
+  });
+
+  it('shows the fallback when there is no picture', () => {
+    const view = render(<span><AvatarImage src="" fallback="AK" /></span>);
+    expect(view.container.textContent).toBe('AK');
   });
 });

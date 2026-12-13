@@ -204,7 +204,19 @@ const SessionNotesRail = ({
   const replyThreadsReady = !controller.notesLoading && notes.every(note => (
     Object.prototype.hasOwnProperty.call(replyCounts, String(note.id))
   ));
-  const railReady = listedCountReady && replyThreadsReady && !mentionUsersLoading;
+  const threadsReady = listedCountReady && replyThreadsReady && !mentionUsersLoading;
+  // Once the rail has shown its notes it stays shown: a note that arrives on the
+  // quiet 30-second refresh loads its replies in place instead of putting the
+  // whole rail back to "Loading notes...". Only a real reload resets it.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    if (controller.notesLoading) {
+      setHydrated(false);
+    } else if (threadsReady) {
+      setHydrated(true);
+    }
+  }, [controller.notesLoading, threadsReady]);
+  const railReady = threadsReady || (hydrated && !controller.notesLoading);
   const showEmptyState = railReady
     && !controller.notesError
     && notes.length === 0;

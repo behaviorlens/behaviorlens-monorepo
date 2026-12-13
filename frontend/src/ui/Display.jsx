@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useState } from 'react';
 import { Avatar as MantineAvatar } from '@mantine/core';
 import { X } from 'lucide-react';
 import { cx } from './cx';
@@ -29,6 +29,16 @@ export const Avatar = forwardRef(function Avatar({
     </MantineAvatar>
   );
 });
+
+// A picture inside a custom avatar shape, or the fallback (usually initials) when
+// there is no picture or it fails to load: never the browser's broken-image icon.
+export const AvatarImage = ({ fallback = null, src }) => {
+  const [failedSrc, setFailedSrc] = useState('');
+  if (!src || src === failedSrc) {
+    return fallback;
+  }
+  return <img src={src} alt="" onError={() => setFailedSrc(src)} />;
+};
 
 // span.bl-tag > span (label) [+ button (close)]
 export const Tag = forwardRef(function Tag({

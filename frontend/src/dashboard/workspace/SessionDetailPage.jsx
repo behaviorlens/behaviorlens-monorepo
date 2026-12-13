@@ -79,7 +79,6 @@ import { readShareMomentOffsetMs } from '../notes/behaviorLensShareMomentUrl';
 import WorkspaceRailSplitter, { useWorkspaceRailWidth } from './WorkspaceRailSplitter';
 import { CUSTOM_EVENT_TAG_COLORS, PLAYBACK_SPEED_OPTIONS } from './sessionDetailConstants';
 import { getListReturnPath } from '../shared/behaviorLensPaths';
-import useAssignedReviewerReviewCompletion from '../review/useAssignedReviewerReviewCompletion';
 
 import {
   REPLAY_UP_NEXT_COUNTDOWN_SECONDS,
@@ -92,7 +91,6 @@ import {
 } from './sessionDetailHooks';
 
 const EMPTY_ENRICHMENT = Object.freeze({
-  telemetry: { console: [], network: [] },
   timeline: { comments: [] }
 });
 
@@ -140,11 +138,6 @@ const SessionDetailPage = ({
     isAIReviewDashboardEmbed,
     showAgentUserActivityBar
   } = useBehaviorLensEmbedConfig(location.search);
-  useAssignedReviewerReviewCompletion({
-    currentReviewerUsername: currentUsername,
-    enabled: !isEmbedded,
-    sessionId
-  });
   const [loading, setLoading] = useState(true);
   const [replayWarming, setReplayWarming] = useState(false);
   const storedPlayback = readSessionReplayPlaybackPreference();
@@ -152,6 +145,15 @@ const SessionDetailPage = ({
   const replayHasPlayedRef = useRef(false);
   const [payload, setPayload] = useState(null);
   const [upNextState, setUpNextState] = useState(null);
+  // Up next waits while a popover is open (Add Reviewer, Notes & Share), so it
+  // never leaves the session in the middle of an edit.
+  const [actionsPopoverOpen, setActionsPopoverOpen] = useState(false);
+  const [notePopoverOpen, setNotePopoverOpen] = useState(false);
+  const upNextHeld = actionsPopoverOpen || notePopoverOpen;
+  // Opened at a moment (a note or a shared link), the replay plays on from there.
+  // Reaching the end that way is not watching the session, so it does not start
+  // Up next until the reviewer plays, pauses or seeks.
+  const openedAtMomentRef = useRef(false);
   const loadedSessionIdRef = useRef(null);
   const [activeInsightId, setActiveInsightId] = useState(null);
   const [replayReady, setReplayReady] = useState(false);
@@ -197,10 +199,8 @@ const SessionDetailPage = ({
     isPlayingRef, payload, playerInstanceRef, replayDurationMs, setActiveInsightId, viewModeRef
   });
   const {
-    devToolsOpen,
     scrollToReplayTop,
     setWorkspaceMode,
-    toggleDevTools,
     workspaceFullscreenRef,
     workspaceMode
   } = useWorkspaceChrome({
@@ -297,6 +297,21 @@ const SessionDetailPage = ({
   recentSessionsRef.current = recentSessions;
   navigateToSessionRef.current = navigateToSession;
   const cancelUpNext = useCallback(() => setUpNextState(null), []);
+  // Any seek the reviewer makes (timeline, activity, notes) leaves the end of
+  // the replay, so the Up next countdown no longer applies.
+  const seekReplayAndCloseUpNext = useCallback((offsetMs, shouldPlay) => {
+    setUpNextState(null);
+    openedAtMomentRef.current = false;
+    return seekReplay(offsetMs, shouldPlay);
+  }, [seekReplay]);
+  // A click outside the Up next card: stay on this session and watch it again.
+  const restartFromUpNext = useCallback(() => {
+    setUpNextState(null);
+    if (seekReplay(0, true)) {
+      isPlayingRef.current = true;
+      replayHasPlayedRef.current = true;
+    }
+  }, [isPlayingRef, seekReplay]);
   const openNoteShare = useCallback(() => {
     cancelUpNext();
     pauseReplayForNote();
@@ -310,6 +325,7 @@ const SessionDetailPage = ({
   }, []);
   const toggleReplayPlayback = useCallback(() => {
     cancelUpNext();
+    openedAtMomentRef.current = false;
     togglePlay();
   }, [cancelUpNext, togglePlay]);
   const playNextNow = useCallback(() => {
@@ -321,7 +337,7 @@ const SessionDetailPage = ({
     navigateToSessionRef.current(target);
   }, [upNextState]);
   useEffect(() => {
-    if (!upNextState) {
+    if (!upNextState || upNextHeld) {
       return undefined;
     }
     if (upNextState.countdown <= 0) {
@@ -337,7 +353,7 @@ const SessionDetailPage = ({
       } : null));
     }, 1000);
     return () => window.clearTimeout(timer);
-  }, [upNextState]);
+  }, [upNextHeld, upNextState]);
   useEffect(() => {
     let active = true;
     const loadReplay = async () => {
@@ -362,6 +378,7 @@ const SessionDetailPage = ({
       isPlayingRef.current = false;
       resumeTimeRef.current = shareMomentOffsetMs ?? 0;
       resumePlayingRef.current = shareMomentOffsetMs !== null;
+      openedAtMomentRef.current = shareMomentOffsetMs !== null;
       setInsightsEntry({ offsetMs: 0 });
       try {
         const response = await getReplay(sessionId, sessionSlug);
@@ -539,6 +556,12 @@ const SessionDetailPage = ({
           return;
         }
         const nextSession = recentSessionsRef.current.next;
+        if (openedAtMomentRef.current) {
+          openedAtMomentRef.current = false;
+          replayHasPlayedRef.current = false;
+          isPlayingRef.current = false;
+          return;
+        }
         if ((replayHasPlayedRef.current || isPlayingRef.current) && nextSession) {
           replayHasPlayedRef.current = false;
           isPlayingRef.current = false;
@@ -679,8 +702,7 @@ const SessionDetailPage = ({
     Number(payload?.events?.[0]?.timestamp || 0),
     playerMountRevision
   );
-  // Console and network capture is not implemented yet (Dev Tools shows that
-  // honestly), and timeline comments come from Session Notes.
+  // Timeline comments come from Session Notes.
   const enrichment = EMPTY_ENRICHMENT;
   const handleInsightsPlayingChange = useCallback(playing => {
     const next = Boolean(playing);
@@ -727,37 +749,36 @@ const SessionDetailPage = ({
   const replayPlayerProps = {
     // Keep this large page below the repository's max-lines guard.
     // eslint-disable-next-line object-property-newline
-    activitySparklineOptions, devToolsOpen, enrichment, getReplayCurrentTime,
+    activitySparklineOptions, getReplayCurrentTime,
     canFullscreen: !isWorkspaceOverlay,
     isEmbedded,
     noteShareOpenRequest,
     onFullscreenChange: refitReplayLayout,
     onNoteSaved: openSessionNotesAfterNoteSaved,
+    onNotePopoverChange: setNotePopoverOpen,
     onOpenNote: openNoteShare,
     onSelectNote: handleSelectTimelineNote,
-    onToggleDevTools: toggleDevTools,
 
     isPlayingRef,
-    onSeekActivity: replayReady ? seekReplay : undefined,
+    onSeekActivity: replayReady ? seekReplayAndCloseUpNext : undefined,
     payload,
     playerInstanceRef,
     playerMountRevision,
     replayDurationMs,
     replayReady,
     replayStageProps,
-    seekReplay,
+    seekReplay: seekReplayAndCloseUpNext,
     sessionId,
     showAgentUserActivityBar,
     skipInactivePreferenceRef,
     stageRef: workspaceFullscreenRef,
-    title: meta.page_title || null,
     togglePlay: toggleReplayPlayback,
-    url: meta.url || null,
     warming: replayWarming
   };
   replayPlayerProps.upNext = upNextState ? {
     countdown: upNextState.countdown,
     onCancel: cancelUpNext,
+    onDismiss: restartFromUpNext,
     onPlayNow: playNextNow,
     session: upNextState.target.session,
     sessionId: upNextState.target.sessionId
@@ -771,7 +792,7 @@ const SessionDetailPage = ({
     onHoverEvent: viewMode === HEATMAP_VIEW_HEATMAP ? jumpToEvent : undefined,
     onSeekToEvent: jumpToEvent,
     payload,
-    seekReplay,
+    seekReplay: seekReplayAndCloseUpNext,
     selectedInsightId: activeInsightId,
     sessionId,
     setEventFilter,
@@ -813,6 +834,7 @@ const SessionDetailPage = ({
                 ) : (
                   <WorkspaceSessionActions
                     onNavigateSession={navigateToSession}
+                    onPopoverOpenChange={setActionsPopoverOpen}
                     recentSessions={recentSessions}
                     sessionId={sessionId}
                   />
@@ -824,7 +846,6 @@ const SessionDetailPage = ({
               <PageInsightsWorkspace
                 {...{
                   active: workspaceMode === WORKSPACE_MODE_PAGE_INSIGHTS,
-                  devToolsOpen,
                   enrichment,
                   initialMode: rememberedInsightsModeRef.current,
                   meta,
@@ -836,10 +857,10 @@ const SessionDetailPage = ({
                 }}
                 onPlayingChange={handleInsightsPlayingChange}
                 onModeChange={handleInsightsModeChange}
+                onNoteSaved={openSessionNotesAfterNoteSaved}
                 onPlayInSessionReplay={handleInsightsPlayInSessionReplay}
                 onSelectNote={handleSelectTimelineNote}
                 onTimeChange={handleInsightsTimeChange}
-                onToggleDevTools={toggleDevTools}
               />
             ) : (
               <WorkspaceBody
@@ -863,7 +884,7 @@ const SessionDetailPage = ({
                       onAddNote={openNoteShareFromRail}
                       onReplyComposerOpen={pauseReplayForNote}
                       onScrollToReplay={scrollToReplayTop}
-                      onSeekReplay={seekReplay}
+                      onSeekReplay={seekReplayAndCloseUpNext}
                       replayDurationMs={replayDurationMs}
                       replayReady={replayReady}
                     />

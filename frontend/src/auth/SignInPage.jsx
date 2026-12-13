@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import PropTypes from 'prop-types';
 import {
   Alert, Button, FormControl, FormLabel, InputPassword, InputText, UnstyledButton
@@ -6,6 +6,8 @@ import {
 import AuthLayout from './AuthLayout';
 import InvitationBanner from './InvitationBanner';
 import { INVITATION_SHAPE } from './accountRules';
+
+const MIN_PENDING_MS = 450;
 
 const errorMessage = error => {
   const status = error?.response?.status;
@@ -21,6 +23,9 @@ const SignInPage = ({ invitation = null, onShowRegister, onSignIn }) => {
   const [password, setPassword] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const pendingTimerRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(pendingTimerRef.current), []);
 
   const submit = event => {
     event.preventDefault();
@@ -30,12 +35,23 @@ const SignInPage = ({ invitation = null, onShowRegister, onSignIn }) => {
       setError('Enter your username and password.');
       return;
     }
+    const startedAt = Date.now();
     setPending(true);
     setError('');
+    clearTimeout(pendingTimerRef.current);
     Promise.resolve(onSignIn({ username: username.trim(), password }))
       .catch(signInError => {
-        setError(errorMessage(signInError));
-        setPending(false);
+        const message = errorMessage(signInError);
+        const remaining = MIN_PENDING_MS - (Date.now() - startedAt);
+        const finish = () => {
+          setError(message);
+          setPending(false);
+        };
+        if (remaining > 0) {
+          pendingTimerRef.current = setTimeout(finish, remaining);
+        } else {
+          finish();
+        }
       });
   };
 
@@ -43,7 +59,12 @@ const SignInPage = ({ invitation = null, onShowRegister, onSignIn }) => {
     <AuthLayout>
       <form className="auth-card" onSubmit={submit} aria-labelledby="auth-title" noValidate>
         {invitation && (
-          <InvitationBanner projectName={invitation.projectName} invitedBy={invitation.invitedBy} />
+          <InvitationBanner
+            projectName={invitation.projectName}
+            invitedBy={invitation.invitedBy}
+            invitedByAvatar={invitation.invitedByAvatar}
+            role={invitation.role}
+          />
         )}
         <div className="auth-heading">
           <h1 id="auth-title" className="auth-title">

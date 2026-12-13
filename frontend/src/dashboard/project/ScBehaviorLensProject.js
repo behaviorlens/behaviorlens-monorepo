@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { Dropdown, Tag } from '../../ui';
 
 export const ProjectPage = styled.div`
   display: flex;
@@ -71,6 +72,12 @@ export const ProjectForm = styled.form`
   }
 `;
 
+// Beside a Copy button when the browser blocked copying.
+export const CopyFailedNote = styled.span`
+  color: #b42318;
+  font-size: 13px;
+`;
+
 export const ProjectActions = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -134,4 +141,45 @@ export const MemberIdentity = styled.div`
     color: #6c73a8;
     font-size: 13px;
   }
+`;
+
+// Owner, Admin and Member tags share one width, so the rows line up.
+export const MemberRoleTag = styled(Tag)`
+  flex: 0 0 auto;
+  justify-content: center;
+  width: 68px;
+`;
+
+// The role picker and the Remove and Leave buttons share this width.
+const MEMBER_CONTROL_WIDTH = '96px';
+
+// A fixed-width cell at the end of a member row: Remove or Leave, or the role (a tag,
+// centered, or the owner's dropdown), so every row lines up.
+export const MemberAction = styled.div`
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: center;
+  width: ${MEMBER_CONTROL_WIDTH};
+
+  > .bl-button {
+    width: 100%;
+  }
+`;
+
+// The owner's role picker on everyone else's row: the size of the Remove button beside it.
+export const MemberRoleSelect = styled(Dropdown)`
+  flex: 0 0 auto;
+  gap: 6px;
+  width: ${MEMBER_CONTROL_WIDTH};
+  height: 32px;
+  min-height: 32px;
+`;
+
+// The type-the-name field, and any error, in the Delete project dialog.
+export const DeleteConfirmField = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 4px;
+  text-align: left;
 `;

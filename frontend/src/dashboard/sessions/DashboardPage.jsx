@@ -119,7 +119,7 @@ ChartCardBody.propTypes = {
 };
 
 const DashboardPage = ({
-  error = false, loading = false, playlist = null, savedFilterMode = false, sessions = EMPTY_ARRAY
+  error = false, hasActiveFilters = false, loading = false, playlist = null, sessions = EMPTY_ARRAY
 }) => {
   const history = useHistory();
   const location = useLocation();
@@ -130,11 +130,9 @@ const DashboardPage = ({
     return {
       chart: {
         type: 'area',
-        height: savedFilterMode ? null : 225,
+        height: 225,
         backgroundColor: 'transparent',
-        spacing: savedFilterMode
-          ? [0, 0, 8, 0]
-          : [10, 10, 15, SESSIONS_CHART_Y_LABEL_INSET]
+        spacing: [10, 10, 15, SESSIONS_CHART_Y_LABEL_INSET]
       },
       title: { text: undefined },
       credits: { enabled: false },
@@ -168,7 +166,7 @@ const DashboardPage = ({
       },
       series: [{ name: 'Sessions', data: timeseries.map(point => point.total) }]
     };
-  }, [savedFilterMode, stats]);
+  }, [stats]);
 
   const topPages = stats?.topPages || [];
   const hasTimeseries = (stats?.timeseries || []).length > 0;
@@ -176,9 +174,9 @@ const DashboardPage = ({
   const topPagesOptions = useMemo(() => ({
     chart: {
       type: 'bar',
-      height: savedFilterMode ? null : 214,
+      height: 214,
       backgroundColor: 'transparent',
-      spacing: savedFilterMode ? [0, 0, 4, 0] : [4, 0, 2, 0]
+      spacing: [4, 0, 2, 0]
     },
     title: { text: undefined },
     credits: { enabled: false },
@@ -227,7 +225,7 @@ const DashboardPage = ({
       }
     },
     series: [{ name: 'Sessions', data: topPages.map(item => item.sessions) }]
-  }), [history, location.search, savedFilterMode, topPages]);
+  }), [history, location.search, topPages]);
 
   return (
     <>
@@ -272,10 +270,7 @@ const DashboardPage = ({
         <FilterStatus $error role="alert">Dashboard statistics could not be loaded.</FilterStatus>
       )}
 
-      <DashboardContent
-        $savedFilterMode={savedFilterMode}
-        data-behaviorlens-dashboard-content=""
-      >
+      <DashboardContent data-behaviorlens-dashboard-content="">
         <ContentRow>
           <PlaylistColumn>{playlist}</PlaylistColumn>
         </ContentRow>
@@ -285,39 +280,24 @@ const DashboardPage = ({
             <ChartCard
               $area="sessions"
               $empty={loading || !hasTimeseries}
-              $savedFilterMode={savedFilterMode}
             >
               <ChartCardTitle>
-                {savedFilterMode ? 'Sessions Overtime' : 'Sessions Over Time'}
+                Sessions Over Time
               </ChartCardTitle>
               <ChartCardBody
-                alignWithSessionsTitle={!savedFilterMode}
-                emptyText="No sessions match the current filters."
+                alignWithSessionsTitle
+                emptyText={hasActiveFilters
+                  ? 'No sessions match the current filters.'
+                  : 'No sessions have been recorded yet.'}
                 emptyTitle="No session activity"
-                fillHeight={savedFilterMode}
                 hasData={hasTimeseries}
                 loading={loading}
                 loadingLabel="Loading Sessions Over Time..."
                 options={timeseriesOptions}
               />
             </ChartCard>
-            {savedFilterMode && (
-              <ChartCard $area="pages" $empty={loading || !hasTopPages} $savedFilterMode>
-                <ChartCardTitle>Top Pages</ChartCardTitle>
-                <ChartCardBody
-                  emptyText="No recorded pages for the filtered sessions."
-                  emptyTitle="No page data"
-                  fillHeight
-                  hasData={hasTopPages}
-                  loading={loading}
-                  loadingLabel="Loading Top Pages..."
-                  options={topPagesOptions}
-                />
-              </ChartCard>
-            )}
           </AnalyticsGrid>
 
-          {!savedFilterMode && (
           <AnalyticsDetailsGrid>
             <ChartCard $area="pages" $empty={loading || !hasTopPages}>
               <ChartCardTitle>Top Pages</ChartCardTitle>
@@ -332,7 +312,6 @@ const DashboardPage = ({
             </ChartCard>
             <AudienceSnapshotCard loading={loading} sessions={sessions} />
           </AnalyticsDetailsGrid>
-          )}
         </OverviewSection>
       </DashboardContent>
     </>
@@ -341,9 +320,9 @@ const DashboardPage = ({
 
 DashboardPage.propTypes = {
   error: PropTypes.bool,
+  hasActiveFilters: PropTypes.bool,
   loading: PropTypes.bool,
   playlist: PropTypes.node,
-  savedFilterMode: PropTypes.bool,
   sessions: PropTypes.array
 };
 

@@ -229,13 +229,6 @@
             "title": "Session Id",
             "type": "string"
           },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array"
-          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -254,7 +247,6 @@
           "author",
           "mentioned_usernames",
           "text",
-          "tags",
           "replay_time_ms",
           "created_at",
           "updated_at",
@@ -338,7 +330,7 @@
           },
           "role": {
             "enum": [
-              "owner",
+              "admin",
               "member"
             ],
             "title": "Role",
@@ -371,13 +363,24 @@
             ],
             "title": "Invited By"
           },
+          "invited_by_avatar_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invited By Avatar Url"
+          },
           "project_name": {
             "title": "Project Name",
             "type": "string"
           },
           "role": {
             "enum": [
-              "owner",
+              "admin",
               "member"
             ],
             "title": "Role",
@@ -396,7 +399,7 @@
           "role": {
             "default": "member",
             "enum": [
-              "owner",
+              "admin",
               "member"
             ],
             "title": "Role",
@@ -461,14 +464,6 @@
             "title": "Replay Time Ms",
             "type": "integer"
           },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 20,
-            "title": "Tags",
-            "type": "array"
-          },
           "text": {
             "default": "",
             "title": "Text",
@@ -507,13 +502,6 @@
             "title": "Session Id",
             "type": "string"
           },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array"
-          },
           "text": {
             "title": "Text",
             "type": "string"
@@ -527,7 +515,6 @@
           "id",
           "session_id",
           "text",
-          "tags",
           "replay_time_ms",
           "created_by",
           "created_at",
@@ -569,6 +556,20 @@
           "site_url"
         ],
         "title": "ProjectCreate",
+        "type": "object"
+      },
+      "ProjectDeletion": {
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ProjectDeletion",
         "type": "object"
       },
       "ProjectInfo": {
@@ -645,6 +646,7 @@
           "role": {
             "enum": [
               "owner",
+              "admin",
               "member"
             ],
             "title": "Role",
@@ -726,6 +728,7 @@
           "role": {
             "enum": [
               "owner",
+              "admin",
               "member"
             ],
             "title": "Role",
@@ -744,6 +747,23 @@
           "role"
         ],
         "title": "ProjectUser",
+        "type": "object"
+      },
+      "ProjectUserRole": {
+        "properties": {
+          "role": {
+            "enum": [
+              "admin",
+              "member"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ProjectUserRole",
         "type": "object"
       },
       "ProjectUsers": {
@@ -1249,18 +1269,10 @@
           "session_id": {
             "title": "Session Id",
             "type": "string"
-          },
-          "tags": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Tags",
-            "type": "array"
           }
         },
         "required": [
           "session_id",
-          "tags",
           "bookmarked"
         ],
         "title": "SessionMetadata",
@@ -1268,6 +1280,17 @@
       },
       "SessionRow": {
         "properties": {
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "duration_s": {
             "title": "Duration S",
             "type": "integer"
@@ -1279,17 +1302,6 @@
           "id": {
             "title": "Id",
             "type": "string"
-          },
-          "ip_address": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Ip Address"
           },
           "page_title": {
             "anyOf": [
@@ -1407,7 +1419,6 @@
           "referrer",
           "page_title",
           "user_agent",
-          "ip_address",
           "started_at",
           "duration_s",
           "event_count",
@@ -1828,6 +1839,47 @@
         ]
       }
     },
+    "/api/v1/avatars/{user_id}": {
+      "get": {
+        "description": "A user's profile picture. Needs no sign-in.",
+        "operationId": "getAvatar",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {},
+              "image/png": {},
+              "image/webp": {}
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Avatar",
+        "tags": [
+          "avatars"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "getHealth",
@@ -1912,6 +1964,50 @@
       }
     },
     "/api/v1/projects/{project_ref}": {
+      "delete": {
+        "description": "Deletes the project, its members' access, its sessions and recordings, notes,\nreviews, Saved Filters and invitations. It cannot be undone.",
+        "operationId": "deleteProject",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectDeletion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Project",
+        "tags": [
+          "projects"
+        ]
+      },
       "get": {
         "operationId": "getProject",
         "parameters": [
@@ -2090,6 +2186,7 @@
     },
     "/api/v1/projects/{project_ref}/invitations": {
       "post": {
+        "description": "The owner invites admins and members; admins invite members.",
         "operationId": "createInvitation",
         "parameters": [
           {
@@ -2987,65 +3084,6 @@
           }
         },
         "summary": "Delete Saved Filter",
-        "tags": [
-          "saved-filters"
-        ]
-      },
-      "put": {
-        "operationId": "replaceSavedFilter",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "filter_id",
-            "required": true,
-            "schema": {
-              "title": "Filter Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "project_ref",
-            "required": true,
-            "schema": {
-              "title": "Project Ref",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SavedFilterBody"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SavedFilterOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Replace Saved Filter",
         "tags": [
           "saved-filters"
         ]
@@ -4088,6 +4126,7 @@
     },
     "/api/v1/projects/{project_ref}/users/{username}": {
       "delete": {
+        "description": "Removes someone, or, with your own username, leaves the project.\n\nThe owner removes anyone else; admins remove members. Admins and members can\nleave; the owner cannot, and deletes the project instead.",
         "operationId": "removeProjectUser",
         "parameters": [
           {
@@ -4126,6 +4165,67 @@
           }
         },
         "summary": "Remove Project User",
+        "tags": [
+          "projects"
+        ]
+      },
+      "put": {
+        "description": "Makes someone an admin or a member. The owner's own role never changes.",
+        "operationId": "setProjectUserRole",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "username",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Username",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUserRole"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectUser"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Project User Role",
         "tags": [
           "projects"
         ]

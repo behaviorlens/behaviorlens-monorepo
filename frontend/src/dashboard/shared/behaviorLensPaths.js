@@ -10,6 +10,8 @@ export const PROJECT_SETTINGS_ROUTE = `${PROJECT_ROUTE}/settings`;
 export const PROJECT_MEMBERS_ROUTE = `${PROJECT_ROUTE}/members`;
 export const SESSION_DETAIL_ROUTE = `${PROJECT_ROUTE}/:sessionId`;
 export const NEW_PROJECT_PATH = '/app/new-project';
+// Opens the project used last in this browser, else the user's first, else New project.
+export const DASHBOARD_HOME_PATH = '/app';
 export const INVITATION_ROUTE = '/app/invite/:token';
 
 export const projectPath = (projectRef = getActiveProject()) => (

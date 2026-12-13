@@ -254,8 +254,11 @@ const ReplayControlBar = ({
   const displayFinished = !playbackLocked && replayFinished;
   // Scroll Maps locks transport interactions, but the clock stays at the
   // position where playback was paused so the mode change does not look like
-  // an unexpected seek back to the beginning.
-  const displayTimeMs = currentTimeMs;
+  // an unexpected seek back to the beginning. rrweb's clock can run a little
+  // past the recording's end, so the shown time stops at the duration.
+  const displayTimeMs = replayDurationMs > 0
+    ? Math.min(currentTimeMs, replayDurationMs)
+    : currentTimeMs;
   const handleTogglePlay = useCallback(() => {
     if (replayFinished) {
       togglePlay();

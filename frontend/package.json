@@ -16,7 +16,6 @@
   "dependencies": {
     "@mantine/core": "8.3.18",
     "@mantine/hooks": "8.3.18",
-    "@mantine/notifications": "8.3.18",
     "axios": "0.24.0",
     "highcharts": "9.0.1",
     "highcharts-react-official": "3.0.0",

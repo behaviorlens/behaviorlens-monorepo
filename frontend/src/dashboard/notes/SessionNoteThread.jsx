@@ -174,6 +174,8 @@ const SessionNoteThread = ({
   const isRail = variant === 'rail';
   const noteIdRef = useRef(noteId);
   noteIdRef.current = noteId;
+  const connectorRef = useRef(null);
+  const [connectorHeight, setConnectorHeight] = useState(null);
   const displayedReplies = activityOnly
     ? getActivityReplies(replies, targetReplyId, originInboxItemId)
     : replies;
@@ -284,6 +286,50 @@ const SessionNoteThread = ({
     if (editingId == null) return;
     return focusTextareaAtEnd(editReplyTextareaRef.current);
   }, [editingId]);
+
+  useLayoutEffect(() => {
+    if (!activityOnly || !isRail || loading || !hasActivityReplies || !repliesExpanded) {
+      setConnectorHeight(null);
+      return undefined;
+    }
+    const measure = () => {
+      const connector = connectorRef.current;
+      const thread = replyThreadRef.current;
+      if (!connector || !thread) return;
+      const childRows = thread.querySelectorAll('[data-activity-child-reply="true"]');
+      const lastChildRow = childRows[childRows.length - 1];
+      if (!lastChildRow) {
+        setConnectorHeight(null);
+        return;
+      }
+      const nextHeight = Math.max(
+        0,
+        Math.round(lastChildRow.getBoundingClientRect().top + 4 - connector.getBoundingClientRect().top)
+      );
+      setConnectorHeight(current => (current === nextHeight ? current : nextHeight));
+    };
+    measure();
+    if (typeof window.ResizeObserver !== 'function') return undefined;
+    const observer = new window.ResizeObserver(measure);
+    if (connectorRef.current?.offsetParent) {
+      observer.observe(connectorRef.current.offsetParent);
+    }
+    if (replyThreadRef.current) {
+      observer.observe(replyThreadRef.current);
+    }
+    return () => observer.disconnect();
+  }, [
+    actionError,
+    activityOnly,
+    composing,
+    displayedReplies.length,
+    editingId,
+    hasActivityReplies,
+    isRail,
+    loading,
+    repliesExpanded,
+    replyingTo
+  ]);
 
   useEffect(() => {
     const currentId = getThreadComposerId(noteId, { composing, editingId, replyingTo });
@@ -519,7 +565,7 @@ const SessionNoteThread = ({
           type="button"
           size="small"
           colorStyle="secondary"
-          variant="ghost"
+          variant="outline"
           disabled={pending}
           onClick={closeReplyComposer}
         >
@@ -577,10 +623,13 @@ const SessionNoteThread = ({
       {!loading && isRail && (
         (!activityOnly && replies.length > 0)
         || hasActivityReplies
-        || (activityOnly && Boolean(replyingTo))
       ) && (
         <RepliesConnector
+          ref={connectorRef}
           $activityRoot={activityOnly && targetReplyId != null}
+          style={activityOnly && connectorHeight != null
+            ? { bottom: 'auto', height: `${connectorHeight}px` }
+            : undefined}
           aria-hidden="true"
         />
       )}
@@ -612,15 +661,12 @@ const SessionNoteThread = ({
           id={`behaviorlens-note-thread-${noteId}`}
           data-testid={`behaviorlens-note-thread-${noteId}`}
         >
-          {!loading && repliesExpanded && displayedReplies.map((reply, replyIndex) => {
+          {!loading && repliesExpanded && displayedReplies.map(reply => {
             const isTargetReply = highlightedReplyId != null
               && String(reply.id) === String(highlightedReplyId);
             const isActivityRoot = activityOnly
               && targetReplyId != null
               && String(reply.id) === String(targetReplyId);
-            const isLastActivityChild = activityOnly
-              && !isActivityRoot
-              && replyIndex === displayedReplies.length - 1;
             const owner = reply.created_by === currentUsername;
             const editing = editingId === reply.id;
             const replyAuthor = owner ? 'You' : displayName(reply.created_by);
@@ -637,8 +683,8 @@ const SessionNoteThread = ({
                   $activityChild={activityOnly && targetReplyId != null && !isActivityRoot}
                   $editing={editing}
                   $highlighted={isTargetReply}
-                  $lastActivityChild={isLastActivityChild}
                   $rail={isRail}
+                  data-activity-child-reply={activityOnly && !isActivityRoot ? 'true' : undefined}
                   data-session-reply-id={reply.id}
                   data-session-reply-highlighted={isTargetReply ? 'true' : undefined}
                   onPointerEnter={() => onActionsRowEnter(replyActionsMenuId(noteId, reply.id))}
@@ -766,7 +812,7 @@ const SessionNoteThread = ({
                               type="button"
                               size="small"
                               colorStyle="secondary"
-                              variant={isRail ? 'ghost' : 'outline'}
+                              variant="outline"
                               disabled={pending}
                               onClick={closeReplyEditor}
                             >
@@ -828,7 +874,7 @@ const SessionNoteThread = ({
                           type="button"
                           size="small"
                           colorStyle="secondary"
-                          variant="ghost"
+                          variant="outline"
                           disabled={pending}
                           onClick={() => setConfirmingReplyId(null)}
                         >

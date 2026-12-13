@@ -29,7 +29,7 @@ test('a mention reaches a teammate, who opens the replay at that moment and answ
     // A leaves a note at 0:05 that names B.
     const text = `@${account.username} the cart button looks dead here`;
     const note = await withService(page, (service, attempt, session, moment, body) => (
-      service.createSessionNote(session, { offsetMs: moment, tags: ['bug'], text: body })
+      service.createSessionNote(session, { offsetMs: moment, text: body })
     ), sessionId, NOTE_MOMENT_MS, text);
     noteId = note.id;
 
@@ -90,11 +90,11 @@ test('a mention reaches a teammate, who opens the replay at that moment and answ
     await member.page.goto(`${member.origin}/app/p/demo-shop/mentions-and-notes`);
     await expect(member.page.getByText('the cart button looks dead here').first()).toBeVisible();
     const later = await withService(page, (service, attempt, session, body) => (
-      service.createSessionNote(session, { offsetMs: 9000, tags: [], text: body })
+      service.createSessionNote(session, { offsetMs: 9000, text: body })
     ), sessionId, `@${account.username} one more thing, the total looks wrong`);
     laterNoteId = later.id;
     const memberNote = await member.api('POST', `/sessions/${sessionId}/notes`, {
-      text: 'second look: the badge never updates', tags: [], replay_time_ms: 12000
+      text: 'second look: the badge never updates', replay_time_ms: 12000
     });
     expect(memberNote.status()).toBe(201);
     memberNoteId = (await memberNote.json()).id;

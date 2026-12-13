@@ -6,24 +6,21 @@ import styled from 'styled-components';
 import {
   Alert,
   Button,
-  Loader,
-  Notification,
-  NotificationContainer
+  Loader
 } from '../../ui';
 import { UserContext } from '../../contexts/UserContext';
 import CollapsibleInsightCard from '../workspace/CollapsibleInsightCard';
 import {
   formatReviewQueueDate,
   isSupportedSessionReviewStatus,
-  isTerminalSessionReview,
-  REVIEW_QUEUE_NOTIFICATION_ID
+  isTerminalSessionReview
 } from './behaviorLensReviewQueue';
 import {
   InlinePriorityControl,
   InlineReviewerControl
 } from './ReviewInlineControls';
+import MarkReviewedControl, { showsReviewStatus } from './MarkReviewedControl';
 import useSessionReviewQueue from './useSessionReviewQueue';
-import { REVIEW_METADATA_NOTIFICATION_ID } from './useSessionReviewMetadata';
 
 const PanelContent = styled.div`
   min-width: 0;
@@ -71,10 +68,6 @@ const AddReviewerFieldValue = styled.div`
 
   button > span:first-of-type {
     padding-inline-start: 0;
-  }
-
-  .bl-avatar {
-    margin-inline-start: -4px;
   }
 `;
 
@@ -129,6 +122,19 @@ const SaveAction = styled.div`
   display: flex;
   justify-content: flex-end;
   margin-top: 12px;
+
+  /* In the Add Reviewer card, Save sits in the card's bottom-right corner. */
+  ${({ $addReviewerMode }) => $addReviewerMode && `
+    position: absolute;
+    right: 16px;
+    bottom: 16px;
+    margin-top: 0;
+  `}
+`;
+
+// Keeps room under the fields for the Save button pinned to the card's corner.
+const AddReviewerForm = styled.form`
+  padding-bottom: 44px;
 `;
 
 const SaveButton = styled(Button)`
@@ -173,7 +179,7 @@ const CompactReviewSummary = styled.div`
 
 const SessionReviewQueuePanel = ({
   addReviewerMode = false, bodyId = 'behaviorlens-review-body', compact = false, embedded = false, expanded, frameless = false, labelledBy, onSave, onToggle,
-  sessionId, showHeader = true
+  reviewController = null, sessionId, showHeader = true
 }) => {
   const { state: userState } = useContext(UserContext);
   const currentUsername = typeof userState?.user?.username === 'string'
@@ -183,8 +189,13 @@ const SessionReviewQueuePanel = ({
   const [reviewerPickerOpen, setReviewerPickerOpen] = useState(false);
   const panelOpen = expanded === undefined ? uncontrolledOpen : expanded;
   const togglePanel = onToggle || (() => setUncontrolledOpen(open => !open));
-  const controller = useSessionReviewQueue({ currentUsername, sessionId });
+  const internalController = useSessionReviewQueue({
+    enabled: !reviewController,
+    sessionId
+  });
+  const controller = reviewController || internalController;
   const {
+    create,
     error,
     load,
     loading,
@@ -195,21 +206,42 @@ const SessionReviewQueuePanel = ({
   } = controller;
   const [draftPriority, setDraftPriority] = useState('');
   const [draftReviewer, setDraftReviewer] = useState('');
+  const [draftStatus, setDraftStatus] = useState('in_review');
   const [savePending, setSavePending] = useState(false);
+  // Add Reviewer can be filled in before the session is in Review; Save then
+  // puts it there.
+  const addingToReview = addReviewerMode && !compact && !record;
   const fieldsDisabled = !currentUsername
-    || !isSupportedSessionReviewStatus(record?.review_status);
+    || (addingToReview ? false : !isSupportedSessionReviewStatus(record?.review_status));
   const handleSave = async event => {
     event?.preventDefault?.();
     if (savePending) {
       return;
     }
-    if (addReviewerMode && record) {
+    if (addingToReview) {
+      setSavePending(true);
+      try {
+        const created = await create({
+          priority: draftPriority || 'medium',
+          reviewer: draftReviewer || null,
+          review_status: draftStatus
+        });
+        if (!created) {
+          return;
+        }
+      } finally {
+        setSavePending(false);
+      }
+    } else if (addReviewerMode && record) {
       const changes = {};
       if ((draftPriority || '') !== (record.priority || '')) {
         changes.priority = draftPriority;
       }
       if ((draftReviewer || '') !== (record.reviewer || '')) {
         changes.reviewer = draftReviewer || null;
+      }
+      if (draftStatus !== record.review_status && showsReviewStatus({ draftReviewer, record })) {
+        changes.review_status = draftStatus;
       }
       if (Object.keys(changes).length > 0) {
         setSavePending(true);
@@ -223,18 +255,19 @@ const SessionReviewQueuePanel = ({
         }
       }
     }
-    Notification.show({
-      description: 'Review saved.',
-      colorStyle: 'success',
-      containerId: REVIEW_METADATA_NOTIFICATION_ID
-    });
     onSave();
   };
 
+  const hasRecord = Boolean(record);
+  const recordPriority = record?.priority || '';
+  const recordReviewer = record?.reviewer || '';
+  const recordStatus = record?.review_status || '';
   useEffect(() => {
-    setDraftPriority(record?.priority || '');
-    setDraftReviewer(record?.reviewer || '');
-  }, [record?.priority, record?.reviewer, sessionId]);
+    // A session not yet in Review starts at the priority the API would give it.
+    setDraftPriority(hasRecord ? recordPriority : 'medium');
+    setDraftReviewer(recordReviewer);
+    setDraftStatus(recordStatus === 'resolved' ? 'resolved' : 'in_review');
+  }, [hasRecord, recordPriority, recordReviewer, recordStatus, sessionId]);
 
   useEffect(() => {
     setReviewerPickerOpen(false);
@@ -242,15 +275,6 @@ const SessionReviewQueuePanel = ({
 
   return (
     <>
-      <NotificationContainer
-        containerId={REVIEW_QUEUE_NOTIFICATION_ID}
-        position="top-right"
-        autoClose={5000}
-        draggable
-        limit={3}
-        offset="1rem"
-        theme="light"
-      />
       <CollapsibleInsightCard
         bodyId={bodyId}
         expanded={panelOpen}
@@ -296,12 +320,12 @@ const SessionReviewQueuePanel = ({
             )}
           </>
           )}
-          {!loading && !error && !record && (
+          {!loading && !error && !record && !addingToReview && (
           <>
             <PanelState>This session is not in Review.</PanelState>
           </>
           )}
-          {!loading && !error && record && (
+          {!loading && !error && (record || addingToReview) && (
           <>
             {compact ? (
               <CompactReviewSummary data-testid="behaviorlens-review-compact-summary">
@@ -319,7 +343,7 @@ const SessionReviewQueuePanel = ({
                 </div>
               </CompactReviewSummary>
             ) : addReviewerMode ? (
-              <form
+              <AddReviewerForm
                 onSubmit={event => {
                   event.preventDefault();
                 }}
@@ -355,6 +379,16 @@ const SessionReviewQueuePanel = ({
                       />
                     </AddReviewerFieldValue>
                   </AddReviewerField>
+                  {showsReviewStatus({ draftReviewer, record }) && (
+                    <AddReviewerField>
+                      <AddReviewerFieldLabel>Status</AddReviewerFieldLabel>
+                      <MarkReviewedControl
+                        value={draftStatus}
+                        onChange={setDraftStatus}
+                        disabled={fieldsDisabled}
+                      />
+                    </AddReviewerField>
+                  )}
                 </AddReviewerFields>
                 {onSave && (
                   <SaveAction $addReviewerMode>
@@ -371,7 +405,7 @@ const SessionReviewQueuePanel = ({
                     </SaveButton>
                   </SaveAction>
                 )}
-              </form>
+              </AddReviewerForm>
             ) : reviewerPickerOpen ? (
               <InlineReviewerControl
                 controlId={`review-reviewer-${sessionId}`}
@@ -451,6 +485,16 @@ SessionReviewQueuePanel.propTypes = {
   labelledBy: PropTypes.string,
   onSave: PropTypes.func,
   onToggle: PropTypes.func,
+  reviewController: PropTypes.shape({
+    create: PropTypes.func,
+    error: PropTypes.string,
+    load: PropTypes.func,
+    loading: PropTypes.bool,
+    mutationError: PropTypes.string,
+    record: PropTypes.object,
+    saving: PropTypes.bool,
+    update: PropTypes.func
+  }),
   sessionId: PropTypes.string.isRequired,
   showHeader: PropTypes.bool
 };

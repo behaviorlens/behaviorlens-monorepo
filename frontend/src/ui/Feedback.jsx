@@ -1,6 +1,5 @@
 import { forwardRef } from 'react';
 import { Alert as MantineAlert, Loader as MantineLoader } from '@mantine/core';
-import { notifications } from '@mantine/notifications';
 import { cx } from './cx';
 
 const LOADER_SIZE = { small: 20, medium: 28, large: 40 };
@@ -46,25 +45,3 @@ export const Alert = forwardRef(function Alert({
     </MantineAlert>
   );
 });
-
-// Magnet's Notification.show({ title, description, colorStyle }) on top of
-// Mantine notifications. The <Notifications /> host is mounted once in main.jsx.
-export const Notification = {
-  show({
-    title, description, message, colorStyle, autoClose, id
-  } = {}) {
-    return notifications.show({
-      id,
-      title,
-      message: description ?? message ?? '',
-      color: COLOR_BY_STYLE[colorStyle] || 'brand',
-      autoClose: autoClose ?? 4000
-    });
-  },
-  hide(id) {
-    notifications.hide(id);
-  }
-};
-
-// Kept so existing pages can stay unchanged; the single host lives in main.jsx.
-export const NotificationContainer = () => null;

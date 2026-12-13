@@ -7,7 +7,7 @@ from sqlalchemy import select, update
 from app import seed as seed_module
 from app.auth import CSRF_HEADER
 from app.config import get_settings
-from app.models import AuthSession, Invitation, Membership, User
+from app.models import AuthSession, Invitation, Membership, Project, User
 from tests.conftest import Harness
 
 ACCOUNT = {
@@ -201,20 +201,28 @@ def test_invitation_adds_a_member_once(harness: Harness) -> None:
     assert second.get("/api/v1/projects/shop/sessions").status_code == 404
 
 
-def test_invitation_can_grant_ownership(harness: Harness) -> None:
-    token = harness.client.post("/api/v1/projects/shop/invitations", json={"role": "owner"}).json()[
-        "token"
-    ]
-    co_owner = harness.signed_in("co-owner")
-    assert co_owner.post(f"/api/v1/auth/invitations/{token}/accept").status_code == 200
-    assert co_owner.post("/api/v1/projects/shop/invitations", json={}).status_code == 201
+def test_the_owner_invites_admins_who_invite_members(harness: Harness) -> None:
+    invitations = "/api/v1/projects/shop/invitations"
+    created = harness.client.post(invitations, json={"role": "admin"}).json()
+    assert created["role"] == "admin"
+    preview = harness.anonymous().get(f"/api/v1/auth/invitations/{created['token']}").json()
+    assert preview["role"] == "admin"
+    admin = harness.signed_in("new-admin")
+    accepted = admin.post(f"/api/v1/auth/invitations/{created['token']}/accept")
+    assert accepted.json()["project"]["role"] == "admin"
+    assert admin.post(invitations, json={}).json()["role"] == "member"
+    refused = admin.post(invitations, json={"role": "admin"})
+    assert refused.status_code == 403
+    assert refused.json()["errorCode"] == "OWNER_REQUIRED"
+    # Nobody can invite an owner: a project has only its creator.
+    assert harness.client.post(invitations, json={"role": "owner"}).status_code == 422
 
 
-def test_only_owners_create_invitations(harness: Harness) -> None:
+def test_members_create_no_invitations(harness: Harness) -> None:
     member = harness.signed_in("member", "shop")
     response = member.post("/api/v1/projects/shop/invitations", json={})
     assert response.status_code == 403
-    assert response.json()["errorCode"] == "OWNER_REQUIRED"
+    assert response.json()["errorCode"] == "ADMIN_REQUIRED"
     outsider = harness.signed_in("outsider")
     assert outsider.post("/api/v1/projects/shop/invitations", json={}).status_code == 404
     assert harness.anonymous().post("/api/v1/projects/shop/invitations", json={}).status_code == 401
@@ -246,14 +254,95 @@ def test_seed_creates_a_demo_reviewer_who_can_sign_in(
     assert response.status_code == 200
     assert sorted(
         (project["slug"], project["role"]) for project in response.json()["projects"]
-    ) == [("agent-experiments", "owner"), ("demo-shop", "owner"), ("load-test", "owner")]
+    ) == [
+        ("agent-experiments", "owner"),
+        ("demo-shop", "owner"),
+        ("load-test", "owner"),
+        ("partner-site", "admin"),
+    ]
     assert client.get("/api/v1/projects/demo-shop/sessions").status_code == 200
     assert client.get("/api/v1/projects/agent-experiments/sessions").status_code == 200
     experiments = client.get("/api/v1/projects/agent-experiments").json()
     assert experiments["name"] == "Agent Experiments"
     assert experiments["ingest_key"] == seed_module.AGENT_EXPERIMENTS_KEY
     with harness.make_session() as db:
-        assert len(db.scalars(select(Membership)).all()) == 4  # the harness reviewer + three
+        # The harness reviewer + the demo reviewer's 4 + its teammates' 5.
+        assert len(db.scalars(select(Membership)).all()) == 10
+
+
+def _seeded_roles(harness: Harness, username: str) -> list[tuple[str, str]]:
+    response = harness.anonymous().post(
+        "/api/v1/auth/login",
+        json={"username": username, "password": get_settings().demo_password},
+    )
+    assert response.status_code == 200
+    return sorted((project["slug"], project["role"]) for project in response.json()["projects"])
+
+
+def test_seed_creates_demo_teammates_with_their_roles(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seed_module, "get_sessionmaker", lambda: harness.make_session)
+    assert seed_module.seed() is True
+    expected = {
+        "demo-owner": [("demo-shop", "admin"), ("partner-site", "owner")],
+        "demo-member": [("demo-shop", "member"), ("partner-site", "member")],
+        "demo-viewer": [("demo-shop", "member")],
+        "demo-outsider": [],
+    }
+    assert {username: _seeded_roles(harness, username) for username in expected} == expected
+
+    # Running it again puts removed and changed seeded memberships back.
+    with harness.make_session() as db:
+        member = db.scalar(select(User).where(User.username == "demo-member"))
+        viewer = db.scalar(select(User).where(User.username == "demo-viewer"))
+        for membership in db.scalars(select(Membership).where(Membership.user_id == member.id)):
+            db.delete(membership)
+        db.execute(update(Membership).where(Membership.user_id == viewer.id).values(role="owner"))
+        db.commit()
+    assert seed_module.seed() is True
+    assert _seeded_roles(harness, "demo-member") == expected["demo-member"]
+    assert _seeded_roles(harness, "demo-viewer") == expected["demo-viewer"]
+
+
+def test_seed_stores_each_demo_account_picture_for_the_api_to_serve(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(seed_module, "get_sessionmaker", lambda: harness.make_session)
+    assert seed_module.seed() is True
+    team = [username for username, _, _ in seed_module.DEMO_TEAM]
+    usernames = [get_settings().demo_username, *team]
+
+    def avatars() -> dict[str, tuple[str, str | None]]:
+        with harness.make_session() as db:
+            users = db.scalars(select(User).where(User.username.in_(usernames))).all()
+            return {user.username: (str(user.id), user.avatar_url) for user in users}
+
+    seeded = avatars()
+    assert set(seeded) == set(usernames)
+    for user_id, url in seeded.values():
+        assert url == f"/api/v1/avatars/{user_id}"
+        stored = harness.store.keys()
+        assert f"avatars/{user_id}" in stored
+        # Anyone with the link loads it, signed in or not.
+        picture = harness.anonymous().get(url)
+        assert picture.status_code == 200
+        assert picture.headers["content-type"] == "image/jpeg"
+
+    # Running it again puts a cleared avatar back.
+    with harness.make_session() as db:
+        db.execute(update(User).where(User.username == "demo-owner").values(avatar_url=None))
+        db.commit()
+    assert seed_module.seed() is True
+    assert avatars()["demo-owner"] == seeded["demo-owner"]
+
+
+def test_a_missing_picture_is_not_found(harness: Harness) -> None:
+    anonymous = harness.anonymous()
+    for user_id in ["00000000-0000-0000-0000-000000000000", "not-an-id"]:
+        response = anonymous.get(f"/api/v1/avatars/{user_id}")
+        assert response.status_code == 404
+        assert response.json()["errorCode"] == "AVATAR_NOT_FOUND"
 
 
 def test_seed_creates_no_demo_reviewer_outside_development(
@@ -265,3 +354,6 @@ def test_seed_creates_no_demo_reviewer_outside_development(
     with harness.make_session() as db:
         usernames = db.scalars(select(User.username)).all()
     assert get_settings().demo_username not in usernames
+    assert not {username for username, _, _ in seed_module.DEMO_TEAM} & set(usernames)
+    with harness.make_session() as db:
+        assert db.scalar(select(Project).where(Project.slug == "partner-site")) is None

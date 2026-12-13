@@ -1,19 +1,35 @@
-"""Create the demo organization, its projects and the demo reviewer if they do not exist.
+"""Create the demo organization, its projects and the demo accounts if they do not exist.
 
 Run with: python -m app.seed
 
 The demo reviewer signs in to the dashboard with BL_DEMO_USERNAME and BL_DEMO_PASSWORD
-(see app/config.py for the defaults). That account has a published password, so it is
-created in development only.
+(see app/config.py for the defaults). In development the seed also adds the accounts in
+DEMO_TEAM, which share that password, and the Partner Site project, so memberships and
+roles can be tried without setting them up by hand. These accounts have a published
+password, so they are created in development only.
+
+Running it again creates only what is missing, and puts every seeded membership back
+with its seeded role: removing or promoting a seeded account lasts until the next run.
+It never changes an existing account's password or name, but puts each demo account's
+picture back: it uploads the photo in app/seed_avatars to object storage, where the
+API serves it (app/avatars.py). If storage is not reachable yet, the account keeps
+whatever picture it had.
 """
+
+import logging
+from pathlib import Path
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.auth import hash_password
+from app.avatars import avatar_key, avatar_url
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.models import Membership, Organization, Project, User
+from app.storage import get_object_store
+
+logger = logging.getLogger(__name__)
 
 DEMO_ORG_SLUG = "demo"
 DEMO_PROJECT_SLUG = "demo-shop"
@@ -27,6 +43,22 @@ LOAD_TEST_KEY = "pk_load_test_local"
 # Shared destination for local agent experiments, separate from demo-shop visits.
 AGENT_EXPERIMENTS_SLUG = "agent-experiments"
 AGENT_EXPERIMENTS_KEY = "pk_agent_experiments_local"
+# Development only: a second project, owned by demo-owner, where the demo reviewer is an admin.
+PARTNER_SITE_SLUG = "partner-site"
+PARTNER_SITE_KEY = "pk_partner_site_local"
+
+# Development only: the demo reviewer's teammates, as (username, display name,
+# {project slug: role}). The demo reviewer owns every project but Partner Site, where it
+# is an admin; a project has exactly one owner.
+# Each demo account's picture: <username>.jpg here, an Unsplash portrait (see CREDITS.md).
+DEMO_AVATAR_DIR = Path(__file__).parent / "seed_avatars"
+
+DEMO_TEAM = [
+    ("demo-owner", "Alex Kim", {DEMO_PROJECT_SLUG: "admin", PARTNER_SITE_SLUG: "owner"}),
+    ("demo-member", "Sam Lee", {DEMO_PROJECT_SLUG: "member", PARTNER_SITE_SLUG: "member"}),
+    ("demo-viewer", "Riley Park", {DEMO_PROJECT_SLUG: "member"}),
+    ("demo-outsider", "Jordan Diaz", {}),
+]
 
 
 def seed_agent_experiments(session: Session, organization: Organization) -> Project:
@@ -50,29 +82,76 @@ def seed_agent_experiments(session: Session, organization: Organization) -> Proj
     return project
 
 
-def _seed_demo_user(session: Session, projects: list[Project]) -> bool:
-    """Adds the demo reviewer as an owner of the demo projects. Development only."""
-    settings = get_settings()
-    if settings.environment != "development":
-        return False
-    user = session.scalar(select(User).where(User.username == settings.demo_username))
+def _seed_partner_site(session: Session, organization: Organization) -> Project:
+    project = session.scalar(select(Project).where(Project.slug == PARTNER_SITE_SLUG))
+    if project is None:
+        project = Project(
+            organization_id=organization.id,
+            name="Partner Site",
+            slug=PARTNER_SITE_SLUG,
+            site_url="http://localhost:5174",
+            ingest_key=PARTNER_SITE_KEY,
+            allowed_origins=DEMO_ORIGINS,
+        )
+        session.add(project)
+        session.flush()
+    return project
+
+
+def _seed_account(session: Session, username: str, display_name: str, password_hash: str) -> User:
+    user = session.scalar(select(User).where(User.username == username))
     if user is None:
         user = User(
-            username=settings.demo_username,
-            email=f"{settings.demo_username}@behaviorlens.test",
-            display_name="Demo Reviewer",
-            password_hash=hash_password(settings.demo_password),
+            username=username,
+            email=f"{username}@behaviorlens.test",
+            display_name=display_name,
+            password_hash=password_hash,
         )
         session.add(user)
         session.flush()
+    _seed_avatar(user)
+    return user
+
+
+def _seed_avatar(user: User) -> None:
+    """Stores the account's demo photo and points its avatar_url at the API's copy."""
+    photo = DEMO_AVATAR_DIR / f"{user.username}.jpg"
+    if not photo.is_file():
+        return
+    try:
+        get_object_store().put(avatar_key(user.id), photo.read_bytes())
+    except Exception:
+        logger.warning("Could not store the picture for %s", user.username, exc_info=True)
+        return
+    user.avatar_url = avatar_url(user.id)
+
+
+def _seed_membership(session: Session, project: Project, user: User, role: str) -> None:
+    membership = session.scalar(
+        select(Membership).where(Membership.project_id == project.id, Membership.user_id == user.id)
+    )
+    if membership is None:
+        session.add(Membership(project_id=project.id, user_id=user.id, role=role))
+    else:
+        membership.role = role
+
+
+def _seed_demo_users(session: Session, organization: Organization, projects: list[Project]) -> bool:
+    """Adds the demo reviewer, its teammates and Partner Site. Development only."""
+    settings = get_settings()
+    if settings.environment != "development":
+        return False
+    password_hash = hash_password(settings.demo_password)
+    reviewer = _seed_account(session, settings.demo_username, "Demo Reviewer", password_hash)
     for project in projects:
-        membership = session.scalar(
-            select(Membership).where(
-                Membership.project_id == project.id, Membership.user_id == user.id
-            )
-        )
-        if membership is None:
-            session.add(Membership(project_id=project.id, user_id=user.id, role="owner"))
+        _seed_membership(session, project, reviewer, "owner")
+    partner_site = _seed_partner_site(session, organization)
+    _seed_membership(session, partner_site, reviewer, "admin")
+    by_slug = {project.slug: project for project in [*projects, partner_site]}
+    for username, display_name, roles in DEMO_TEAM:
+        user = _seed_account(session, username, display_name, password_hash)
+        for slug, role in roles.items():
+            _seed_membership(session, by_slug[slug], user, role)
     return True
 
 
@@ -124,7 +203,9 @@ def seed() -> bool:
             session.add(load_test)
         session.flush()
         agent_experiments = seed_agent_experiments(session, organization)
-        seeded_user = _seed_demo_user(session, [project, load_test, agent_experiments])
+        seeded_user = _seed_demo_users(
+            session, organization, [project, load_test, agent_experiments]
+        )
         session.commit()
         return seeded_user
 
@@ -133,6 +214,7 @@ if __name__ == "__main__":
     with_user = seed()
     print("Seeded demo organization and projects.")
     if with_user:
-        print(f"Demo reviewer: {get_settings().demo_username} (password: BL_DEMO_PASSWORD).")
+        usernames = [get_settings().demo_username, *(username for username, _, _ in DEMO_TEAM)]
+        print(f"Demo accounts: {', '.join(usernames)} (password: BL_DEMO_PASSWORD).")
     else:
-        print("Not in development: no demo reviewer was created.")
+        print("Not in development: no demo accounts were created.")

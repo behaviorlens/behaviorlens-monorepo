@@ -5,6 +5,7 @@ export const SESSION_DETAIL_TAB_STORAGE_KEY = 'behaviorlens:session-detail-tab:v
 export const SESSION_LIST_DETAILS_STORAGE_KEY = 'behaviorlens:session-list-details:v1';
 export const SESSION_LIST_PAGE_SIZE_STORAGE_KEY = 'behaviorlens:session-list-page-size:v1';
 export const SAVED_FILTERS_EXPANDED_STORAGE_KEY = 'behaviorlens:saved-filters-expanded:v1';
+export const SIDEBAR_COLLAPSED_STORAGE_KEY = 'behaviorlens:sidebar-collapsed:v1';
 export const SESSION_REPLAY_PLAYBACK_STORAGE_KEY = 'behaviorlens:session-replay-playback:v1';
 export const DEFAULT_SAVED_FILTERS_EXPANDED = true;
 export const SESSION_REPLAY_PLAYBACK_KEYS = ['autoplay', 'skipInactive'];
@@ -16,13 +17,11 @@ export const DEFAULT_SESSION_REPLAY_PLAYBACK = {
 export const SESSION_DETAIL_SECTION_KEYS = [
   'sessionSummary',
   'review',
-  'sessionLabels',
   'timeline'
 ];
 export const SESSION_DETAIL_TAB_KEYS = [
   'sessionSummary',
   'review',
-  'sessionLabels',
   'notes',
   'timeline'
 ];
@@ -44,7 +43,6 @@ export const DEFAULT_SESSION_REPLAY_RAIL_VIEW = SESSION_REPLAY_RAIL_VIEW_KEYS.ac
 
 export const SESSION_LIST_DETAIL_KEYS = [
   'device',
-  'tags',
   'bookmark'
 ];
 
@@ -133,7 +131,6 @@ export const readSessionDetailTab = () => {
       SESSION_DETAIL_SECTIONS_STORAGE_KEY,
       {
         review: false,
-        sessionLabels: false,
         sessionSummary: false,
         timeline: false
       },
@@ -208,6 +205,34 @@ export const writeSavedFiltersExpanded = expanded => {
     storage.setItem(SAVED_FILTERS_EXPANDED_STORAGE_KEY, String(expanded));
   } catch (error) {
     // Preference storage is optional; keep the current in-memory toggle usable.
+  }
+};
+
+// Whether the list pages' sidebar is collapsed to its icon rail. Remembered so
+// it stays as the reviewer left it across pages, sessions and reloads.
+export const readSidebarCollapsed = () => {
+  const storage = getLocalStorage();
+  if (!storage) {
+    return false;
+  }
+
+  try {
+    return storage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+  } catch (error) {
+    return false;
+  }
+};
+
+export const writeSidebarCollapsed = collapsed => {
+  const storage = getLocalStorage();
+  if (!storage || typeof collapsed !== 'boolean') {
+    return;
+  }
+
+  try {
+    storage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(collapsed));
+  } catch (error) {
+    // Preference storage is optional; keep the current in-memory state usable.
   }
 };
 

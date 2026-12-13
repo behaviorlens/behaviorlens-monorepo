@@ -63,9 +63,9 @@ describe('ProjectSwitcher', () => {
     const menu = openMenu();
     const options = within(menu).getAllByRole('menuitem');
     expect(options.map(option => option.textContent)).toEqual([
-      'Agent ExperimentsOwner',
-      'Demo Shop',
-      'Load TestMember',
+      'Agent Experimentsagent-experimentsOwner',
+      'Demo Shopdemo-shop',
+      'Load Testload-testMember',
       'New project'
     ]);
     expect(options[1].getAttribute('aria-current')).toBe('page');

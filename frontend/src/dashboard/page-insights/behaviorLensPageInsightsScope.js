@@ -17,6 +17,18 @@ export const clampPageInsightsOffset = (offsetMs, replayDurationMs) => {
   return Math.min(duration, Math.max(0, offset));
 };
 
+// The offset to freeze the Page Insights frame at. rrweb draws only events
+// strictly before a seek target, so a frame at the very end of the recording
+// would leave out its last events, such as the render of a page view that
+// ends the session. Past the end, rrweb draws everything.
+export const getPageInsightsFrameOffset = (offsetMs, replayDurationMs) => {
+  const offset = clampPageInsightsOffset(offsetMs, replayDurationMs);
+  const duration = Number(replayDurationMs);
+  return Number.isFinite(duration) && duration >= 0 && offset >= duration
+    ? duration + 1
+    : offset;
+};
+
 export const getReplayOffsetForTimestamp = (timestamp, firstTimestamp) => (
   Math.max(0, Number(timestamp) - Number(firstTimestamp || 0))
 );

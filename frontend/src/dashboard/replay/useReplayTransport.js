@@ -76,7 +76,11 @@ export const useReplayTransport = ({
     const firstTimestamp = Number(events[0]?.timestamp || 0);
     const targetOffset = Math.max(0, insight.timestamp - firstTimestamp);
 
-    if (seekReplay(targetOffset, false)) {
+    // A jump keeps the replay in the state it was in: playing stays playing,
+    // paused stays paused. The heatmap view always shows a still frame.
+    const keepPlaying = Boolean(isPlayingRef.current)
+      && viewModeRef.current !== HEATMAP_VIEW_HEATMAP;
+    if (seekReplay(targetOffset, keepPlaying)) {
       if (viewModeRef.current === HEATMAP_VIEW_HEATMAP) {
         pauseReplayPlayer(playerInstanceRef.current);
         isPlayingRef.current = false;

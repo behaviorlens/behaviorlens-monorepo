@@ -1,23 +1,20 @@
 import {
   useCallback, useEffect, useRef, useState
 } from 'react';
-import { Notification } from '../../ui';
 import {
   createSessionNote,
   deleteSessionNote,
   getSessionMetadata,
   listSessionNotes,
-  normalizeSessionTags,
   replaceSessionNote,
   setSessionBookmark
 } from '../../services/BehaviorLensService';
 import { NOTES_REFRESH_MS, sameNoteData } from '../notes/sessionNoteThreadHelpers';
 import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
-export const REVIEW_METADATA_NOTIFICATION_ID = 'behaviorlens-review-metadata-notification';
 export const MAX_SESSION_NOTE_LENGTH = 5000;
 
-const emptyMetadata = () => ({ tags: [], bookmarked: false });
+const emptyMetadata = () => ({ bookmarked: false });
 
 export const getSessionReviewErrorMessage = (error, fallback) => {
   const response = error?.response || error;
@@ -32,7 +29,7 @@ export const getSessionReviewErrorStatus = error => {
   return Number(response?.data?.responseCode || response?.status || 0);
 };
 
-export const prepareSessionNoteText = (text, tags = []) => {
+export const prepareSessionNoteText = text => {
   if (typeof text !== 'string') {
     return { error: 'Note text must be a string.', text: '' };
   }
@@ -41,8 +38,8 @@ export const prepareSessionNoteText = (text, tags = []) => {
   }
 
   const trimmedText = text.trim();
-  if (!trimmedText && normalizeSessionTags(tags).length === 0) {
-    return { error: 'Enter a note or select at least one tag before saving.', text: trimmedText };
+  if (!trimmedText) {
+    return { error: 'Enter a note before saving.', text: trimmedText };
   }
   if (Array.from(trimmedText).length > MAX_SESSION_NOTE_LENGTH) {
     return {
@@ -77,18 +74,6 @@ export const isSessionNoteOwner = (note, currentUsername) => (
 const sortSessionNotes = notes => [...notes].sort((left, right) => {
   const byCreatedAt = String(right?.created_at || '').localeCompare(String(left?.created_at || ''));
   return byCreatedAt || String(right?.id || '').localeCompare(String(left?.id || ''));
-});
-
-export const collectSessionNoteTags = notes => normalizeSessionTags(
-  (Array.isArray(notes) ? notes : []).flatMap(note => (
-    Array.isArray(note?.tags) ? note.tags : []
-  ))
-);
-
-const showNotification = (description, colorStyle) => Notification.show({
-  description,
-  colorStyle,
-  containerId: REVIEW_METADATA_NOTIFICATION_ID
 });
 
 const useReviewRequestRefs = () => ({
@@ -148,11 +133,7 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       if (metadataRequestRef.current !== requestId) {
         return;
       }
-      const tags = normalizeSessionTags(response?.tags);
-      setMetadata({
-        tags,
-        bookmarked: response?.bookmarked === true
-      });
+      setMetadata({ bookmarked: response?.bookmarked === true });
     } catch (error) {
       if (metadataRequestRef.current === requestId) {
         setMetadataError(getSessionReviewErrorMessage(
@@ -210,10 +191,6 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       }
       const nextNotes = sortSessionNotes(response);
       setNotes(current => (sameNoteData(current, nextNotes) ? current : nextNotes));
-      const nextTags = collectSessionNoteTags(nextNotes);
-      setMetadata(previous => (
-        sameNoteData(previous.tags, nextTags) ? previous : { ...previous, tags: nextTags }
-      ));
     } catch (error) {
       // The notes on screen stay; the next refresh tries again.
     }
@@ -281,7 +258,6 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
         const message = getSessionReviewErrorMessage(error, 'The bookmark could not be updated.');
         setMetadata(previous => ({ ...previous, bookmarked: previousBookmarked }));
         setMetadataActionError(message);
-        showNotification(message, 'error');
       }
     } finally {
       if (bookmarkRequestRef.current === requestId) {
@@ -291,16 +267,15 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
     }
   }, [metadata.bookmarked, metadataError, metadataLoading, sessionId]);
 
-  // Creates note text, moment tags, and replay offset in one request.
+  // Creates the note's text and replay offset in one request.
   const createNote = useCallback(async (event, moment = {}) => {
     event?.preventDefault();
     if (creatingRef.current || notesLoading || notesError) {
       return false;
     }
 
-    const tags = normalizeSessionTags(moment.tags);
     const offsetMs = Number(moment.offsetMs);
-    const prepared = prepareSessionNoteText(newNoteText, tags);
+    const prepared = prepareSessionNoteText(newNoteText);
     if (prepared.error) {
       setCreateError(prepared.error);
       return false;
@@ -319,7 +294,6 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
     try {
       const createdNote = await createSessionNote(sessionId, {
         offsetMs,
-        tags,
         text: prepared.text
       });
       if (createRequestRef.current !== requestId) {
@@ -328,11 +302,8 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       if (!createdNote || typeof createdNote !== 'object') {
         throw new Error('The created note response was invalid.');
       }
-      const nextNotes = sortSessionNotes([...notes, createdNote]);
-      setNotes(nextNotes);
-      setMetadata(previous => ({ ...previous, tags: collectSessionNoteTags(nextNotes) }));
+      setNotes(sortSessionNotes([...notes, createdNote]));
       setNewNoteText('');
-      showNotification('Note added.', 'success');
       return true;
     } catch (error) {
       if (createRequestRef.current === requestId) {
@@ -376,7 +347,7 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       setEditError('Only the note creator may modify this note.');
       return;
     }
-    const prepared = prepareSessionNoteText(editText, note.tags);
+    const prepared = prepareSessionNoteText(editText);
     if (prepared.error) {
       setEditError(prepared.error);
       return;
@@ -398,19 +369,15 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       )));
       setEditingNoteId(null);
       setEditText('');
-      showNotification('Note updated.', 'success');
     } catch (error) {
       if (editRequestRef.current !== requestId) {
         return;
       }
       const message = getSessionReviewErrorMessage(error, 'The note could not be updated.');
       if (getSessionReviewErrorStatus(error) === 404) {
-        const nextNotes = notes.filter(item => item.id !== editingNoteId);
-        setNotes(nextNotes);
-        setMetadata(previous => ({ ...previous, tags: collectSessionNoteTags(nextNotes) }));
+        setNotes(notes.filter(item => item.id !== editingNoteId));
         setEditingNoteId(null);
         setEditText('');
-        showNotification(message, 'error');
       } else {
         setEditError(message);
       }
@@ -455,22 +422,16 @@ const useSessionReviewMetadata = ({ currentUsername, sessionId }) => {
       if (deleteRequestRef.current !== requestId) {
         return;
       }
-      const nextNotes = notes.filter(note => note.id !== noteId);
-      setNotes(nextNotes);
-      setMetadata(previous => ({ ...previous, tags: collectSessionNoteTags(nextNotes) }));
+      setNotes(notes.filter(note => note.id !== noteId));
       setNotePendingDelete(null);
-      showNotification('Note deleted.', 'success');
     } catch (error) {
       if (deleteRequestRef.current !== requestId) {
         return;
       }
       const message = getSessionReviewErrorMessage(error, 'The note could not be deleted.');
       if (getSessionReviewErrorStatus(error) === 404) {
-        const nextNotes = notes.filter(note => note.id !== noteId);
-        setNotes(nextNotes);
-        setMetadata(previous => ({ ...previous, tags: collectSessionNoteTags(nextNotes) }));
+        setNotes(notes.filter(note => note.id !== noteId));
         setNotePendingDelete(null);
-        showNotification(message, 'error');
       } else {
         setDeleteError(message);
       }

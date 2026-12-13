@@ -1,5 +1,4 @@
 import { PRIORITY_FILTER_OPTIONS, REVIEW_STATUS_FILTER_OPTIONS } from '../sessions/behaviorLensSessionFilters';
-import { TAGS_PARAM, normalizeTagFilterValue } from '../review/behaviorLensSessionTags';
 
 export const SAVED_FILTER_ID_PARAM = 'savedFilterId';
 export const PAGE_PARAM = 'page';
@@ -16,13 +15,11 @@ export const SAVED_FILTER_FILTER_KEYS = [
   'minEvents',
   'duration',
   'reviewStatus',
-  TAGS_PARAM,
   'reviewer',
   'priority',
   'device',
   'country',
   'os',
-  'ip',
   'bookmarked'
 ];
 
@@ -104,11 +101,6 @@ export const normalizeSavedFilterFilters = filters => {
     normalized.reviewStatus = reviewStatus;
   }
 
-  const tags = normalizeTagFilterValue(source.tags);
-  if (tags) {
-    normalized.tags = tags;
-  }
-
   const reviewer = normalizeOptionalString(source.reviewer);
   if (reviewer) {
     normalized.reviewer = reviewer;
@@ -119,7 +111,7 @@ export const normalizeSavedFilterFilters = filters => {
     normalized.priority = priority;
   }
 
-  ['device', 'country', 'os', 'ip'].forEach(key => {
+  ['device', 'country', 'os'].forEach(key => {
     const value = normalizeOptionalString(source[key]);
     if (value) {
       normalized[key] = value;

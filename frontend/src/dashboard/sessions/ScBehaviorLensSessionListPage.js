@@ -232,6 +232,14 @@ export const AppliedFilterChipEdit = styled(UnstyledButton)`
   }
 `;
 
+// The label of a chip with nothing to edit, such as Bookmarked.
+export const AppliedFilterChipText = styled.span`
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  line-height: 16px;
+`;
+
 export const AppliedFilterChipRemove = styled(UnstyledButton)`
   display: inline-flex;
   align-items: center;
@@ -253,20 +261,20 @@ export const AppliedFilterChipRemove = styled(UnstyledButton)`
     ${focusRing}
   }
 
+  transition: color 0.12s ease;
+
+  /* Optical nudge: centred geometrically, the x still reads high beside the
+     cap-heavy chip label. */
   svg {
+    display: block;
     width: 12px;
     height: 12px;
-    transform-origin: center;
-    transition: transform 0.12s ease, color 0.12s ease;
+    transform: translateY(1px);
   }
 
   &:hover,
   &:focus-visible {
     color: #0a1551;
-
-    svg {
-      transform: scale(1.17);
-    }
   }
 `;
 
@@ -347,9 +355,7 @@ export const PlaylistCard = styled.section.attrs({
   box-sizing: border-box;
   overflow: hidden;
   padding: 24px 16px;
-  border: 1px solid ${({ $savedFilterMode }) => (
-    $savedFilterMode ? '#eaebf0' : '#e5eaf5'
-  )};
+  border: 1px solid #e5eaf5;
   border-radius: 8px;
   background: #ffffff;
   box-shadow: 0 4px 16px rgba(13, 20, 51, 0.06);
@@ -647,6 +653,22 @@ export const ContextBlock = styled(RowBlock).attrs({
   grid-area: context;
   gap: ${({ $variant }) => ($variant === 'visitor' ? '6px' : '4px')};
 
+  /* Under a source pill, start the URL where the pill's text starts (its 8px
+     padding), so the two read as one left-aligned column. */
+  ${({ $variant }) => ($variant === 'source' || $variant === 'visitor') && css`
+    /* Line the pill up with the session title and the URL with the meta line
+       below it. Both columns are centred in the row; this one (37.5px) is a
+       little taller than the identity column (35.8px), so it is raised 0.8px,
+       and the 2.5px gap keeps the 15px URL centred on the 15px meta line. */
+    align-self: center;
+    transform: translateY(-0.8px);
+    gap: 2.5px;
+
+    & > :last-child {
+      padding-left: 8px;
+    }
+  `}
+
   @media (max-width: ${SESSION_ROW_CONTEXT_COLLAPSE_MAX_WIDTH}px) {
     display: none;
   }
@@ -680,16 +702,6 @@ export const RowSubText = styled.span`
   white-space: nowrap;
 `;
 
-export const ContextLabel = styled.span`
-  color: ${({ $variant }) => ($variant === 'visitor' ? '#8b5cf6' : '#4276ff')};
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-`;
-
 export const PathUrlContainer = styled.div`
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -707,7 +719,9 @@ export const PathUrlTooltipTrigger = styled.span`
   font: inherit;
   font-size: 12px;
   font-weight: 400;
-  line-height: 14px;
+  /* Same line as the meta line (12px × 1.25): a shorter one clips the
+     descenders of g, q, p and y, since overflow is hidden for the ellipsis. */
+  line-height: 15px;
   text-align: left;
   cursor: default;
   overflow: hidden;
@@ -717,14 +731,6 @@ export const PathUrlTooltipTrigger = styled.span`
   &:focus-visible {
     ${focusRing}
   }
-`;
-
-export const RowMetaSlot = styled.div`
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  min-width: 0;
 `;
 
 export const Pager = styled.nav.attrs({

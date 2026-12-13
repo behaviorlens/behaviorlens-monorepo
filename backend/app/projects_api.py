@@ -2,14 +2,19 @@
 
 POST   /api/v1/projects                                create a project; the creator owns it
 GET    /api/v1/projects/{project_ref}                  settings and the recorder snippet
-PUT    /api/v1/projects/{project_ref}                  replace the settings (owners)
-POST   /api/v1/projects/{project_ref}/ingest-key       issue a new ingest key (owners)
+PUT    /api/v1/projects/{project_ref}                  replace the settings (owner)
+DELETE /api/v1/projects/{project_ref}                  delete it and everything in it (owner)
+POST   /api/v1/projects/{project_ref}/ingest-key       issue a new ingest key (owner)
 GET    /api/v1/projects/{project_ref}/users            the project's members
-DELETE /api/v1/projects/{project_ref}/users/{username} remove a member (owners)
+PUT    /api/v1/projects/{project_ref}/users/{username} make someone an admin or a member (owner)
+DELETE /api/v1/projects/{project_ref}/users/{username} remove someone, or leave
 
-Members join through invitations, which live in app/auth.py.
+Roles: the project's one owner (its creator) does everything and cannot leave or be
+removed: deleting the project is the way out. Admins invite people and remove members.
+Members take part. Admins and members can leave. Invitations live in app/auth.py.
 """
 
+import logging
 import re
 import secrets
 import unicodedata
@@ -17,15 +22,28 @@ import uuid
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Depends, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.auth import AuthError, CurrentUser, Db, MemberProject, OwnerProject, Role
+from app.auth import (
+    AuthError,
+    CurrentUser,
+    Db,
+    InvitationRole,
+    MemberProject,
+    MyMembership,
+    OwnerProject,
+    Role,
+    role_of,
+)
 from app.config import get_settings
-from app.models import Membership, Organization, Project, User
+from app.models import Base, Membership, Organization, Project, RecordedSession, User
+from app.storage import ObjectStore, get_object_store
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
 
@@ -63,6 +81,15 @@ class ProjectUser(BaseModel):
 class ProjectUsers(BaseModel):
     total: int
     items: list[ProjectUser]
+
+
+class ProjectUserRole(BaseModel):
+    role: InvitationRole
+
+
+class ProjectDeletion(BaseModel):
+    # The project's name, typed by the owner to confirm: deleting cannot be undone.
+    name: str = Field(max_length=200)
 
 
 def _origin(value: str) -> str:
@@ -237,6 +264,41 @@ def update_project(body: ProjectUpdate, project: OwnerProject, db: Db) -> Projec
     return project_info(project)
 
 
+@router.delete("/{project_ref}", status_code=204, operation_id="deleteProject")
+def delete_project(
+    body: ProjectDeletion,
+    project: OwnerProject,
+    db: Db,
+    store: Annotated[ObjectStore, Depends(get_object_store)],
+) -> Response:
+    """Deletes the project, its members' access, its sessions and recordings, notes,
+    reviews, Saved Filters and invitations. It cannot be undone."""
+    if body.name.strip() != project.name:
+        raise AuthError(
+            422, "PROJECT_NAME_MISMATCH", "Type the project's name exactly to delete it."
+        )
+    project_id = project.id
+    session_ids = select(RecordedSession.id).where(RecordedSession.project_id == project_id)
+    # Children first. Rows are deleted here rather than left to ON DELETE CASCADE,
+    # which SQLite (used by the tests) does not apply unless asked to.
+    for table in reversed(Base.metadata.sorted_tables):
+        if table.name == Project.__tablename__:
+            continue
+        if "project_id" in table.c:
+            db.execute(delete(table).where(table.c.project_id == project_id))
+        elif "session_id" in table.c:
+            db.execute(delete(table).where(table.c.session_id.in_(session_ids)))
+    db.execute(delete(Project).where(Project.id == project_id))
+    db.commit()
+    # Recordings go after the rows, so a storage failure leaves unreachable files
+    # rather than sessions without their recordings.
+    try:
+        store.delete_prefix(f"projects/{project_id}/")
+    except Exception:
+        logger.exception("Deleting the recordings of project %s failed", project_id)
+    return Response(status_code=204)
+
+
 @router.post(
     "/{project_ref}/ingest-key", response_model=ProjectInfo, operation_id="rotateIngestKey"
 )
@@ -261,32 +323,82 @@ def list_project_users(project: MemberProject, db: Db) -> ProjectUsers:
             display_name=user.display_name,
             email=user.email,
             avatar_url=user.avatar_url,
-            role="owner" if role == "owner" else "member",
+            role=role_of(role),
         )
         for user, role in rows
     ]
     return ProjectUsers(total=len(items), items=items)
 
 
+def _member(db: Session, project: Project, username: str) -> tuple[User, Membership]:
+    row = db.execute(
+        select(User, Membership)
+        .join(Membership, Membership.user_id == User.id)
+        .where(Membership.project_id == project.id, User.username == username.lower())
+    ).first()
+    if row is None:
+        raise AuthError(404, "MEMBER_NOT_FOUND", "No such member in this project.")
+    return row[0], row[1]
+
+
+@router.put(
+    "/{project_ref}/users/{username}",
+    response_model=ProjectUser,
+    operation_id="setProjectUserRole",
+)
+def set_project_user_role(
+    username: Annotated[str, Field(max_length=32)],
+    body: ProjectUserRole,
+    project: OwnerProject,
+    db: Db,
+) -> ProjectUser:
+    """Makes someone an admin or a member. The owner's own role never changes."""
+    user, membership = _member(db, project, username)
+    if role_of(membership.role) == "owner":
+        raise AuthError(409, "OWNER_ROLE_FIXED", "The project owner's role cannot change.")
+    membership.role = body.role
+    db.commit()
+    return ProjectUser(
+        username=user.username,
+        display_name=user.display_name,
+        email=user.email,
+        avatar_url=user.avatar_url,
+        role=body.role,
+    )
+
+
 @router.delete("/{project_ref}/users/{username}", status_code=204, operation_id="removeProjectUser")
 def remove_project_user(
-    username: Annotated[str, Field(max_length=32)], project: OwnerProject, db: Db
+    username: Annotated[str, Field(max_length=32)],
+    project: MemberProject,
+    mine: MyMembership,
+    user: CurrentUser,
+    db: Db,
 ) -> Response:
-    membership = db.scalar(
-        select(Membership)
-        .join(User, User.id == Membership.user_id)
-        .where(Membership.project_id == project.id, User.username == username.lower())
-    )
-    if membership is None:
-        raise AuthError(404, "MEMBER_NOT_FOUND", "No such member in this project.")
-    if membership.role == "owner":
-        owners = db.scalar(
-            select(func.count())
-            .select_from(Membership)
-            .where(Membership.project_id == project.id, Membership.role == "owner")
+    """Removes someone, or, with your own username, leaves the project.
+
+    The owner removes anyone else; admins remove members. Admins and members can
+    leave; the owner cannot, and deletes the project instead.
+    """
+    my_role = role_of(mine.role)
+    if username.lower() == user.username:
+        if my_role == "owner":
+            raise AuthError(
+                409, "OWNER_CANNOT_LEAVE", "The owner cannot leave. Delete the project instead."
+            )
+        db.delete(mine)
+        db.commit()
+        return Response(status_code=204)
+    if my_role == "member":
+        raise AuthError(
+            403, "ADMIN_REQUIRED", "Only the project owner or an admin can remove people."
         )
-        if (owners or 0) <= 1:
-            raise AuthError(409, "LAST_OWNER", "A project needs at least one owner.")
+    _, membership = _member(db, project, username)
+    their_role = role_of(membership.role)
+    if their_role == "owner":
+        raise AuthError(403, "OWNER_CANNOT_BE_REMOVED", "The project owner cannot be removed.")
+    if their_role == "admin" and my_role != "owner":
+        raise AuthError(403, "OWNER_REQUIRED", "Only the project owner can remove an admin.")
     db.delete(membership)
     db.commit()
     return Response(status_code=204)

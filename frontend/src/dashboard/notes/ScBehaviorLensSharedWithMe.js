@@ -249,7 +249,7 @@ export const PreviewNoteSlot = styled.div`
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  overflow: hidden;
+  overflow: visible;
 `;
 
 export const PaneNoteThread = styled.div`
@@ -258,12 +258,15 @@ export const PaneNoteThread = styled.div`
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  margin: 0 -3px;
   overflow: hidden;
 `;
 
 export const PaneNoteScroller = styled.div`
   flex: 1 1 auto;
+  box-sizing: border-box;
   min-height: 0;
+  padding: 2px 3px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -310,7 +313,7 @@ export const PanePlayerShell = styled.div`
     background: ${PREVIEW_PLAYER_CARD_BACKGROUND};
 
     > [data-shared-player-frame] {
-      flex: 1 1 auto;
+      flex: 1 1 0;
       align-self: center;
       width: calc(100% - 40px);
       min-height: 0;
@@ -465,10 +468,21 @@ export const PanePlayerTime = styled.span`
    this sizing only gives the existing workspace enough room to be useful. */
 export const SharedWorkspaceModal = styled(Modal)`
   && {
+    display: flex;
+    flex-direction: column;
     width: calc(100vw - 48px);
     max-width: none;
     height: calc(100vh - 64px);
     max-height: none;
+    overflow: hidden;
+  }
+
+  && > .mantine-Modal-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
     overflow: hidden;
   }
 
@@ -497,12 +511,16 @@ export const SharedPlayerPreviewModal = styled(SharedWorkspaceModal)`
 
 export const SharedWorkspaceModalBody = styled(ModalBody)`
   && {
-    /* Magnet's desktop xs:grow-0 utility otherwise collapses this body to
-       its zero-height child. The panel has an explicit height, so the body
-       must own all space left below ModalHeader. */
+    /* Mantine's modal body wrapper does not stretch children vertically on its
+       own; own the full panel height with zero padding so the player stage
+       shrinks above the fullscreen controls instead of pushing them offscreen. */
+    display: flex;
     flex: 1 1 0 !important;
+    flex-direction: column;
     width: 100%;
+    height: 100%;
     min-height: 0;
+    padding: 0;
     overflow: hidden;
   }
 `;
@@ -555,8 +573,9 @@ export const PanePrimary = styled(Link)`
   font-weight: 600;
   text-decoration: none;
 
+  /* The dashboard Button's primary hover. */
   &:hover {
-    background: #0066c3;
+    background: #0062c0;
   }
 
   &:focus-visible {

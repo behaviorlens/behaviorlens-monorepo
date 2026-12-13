@@ -69,7 +69,8 @@ const ReviewerTrigger = styled(Button)`
     line-height: 20px;
   }
 
-  && span {
+  /* The avatar keeps its own initials size and colour. */
+  && span:not(.mantine-Avatar-placeholder) {
     color: inherit;
     font-size: inherit;
     font-weight: inherit;
@@ -78,6 +79,17 @@ const ReviewerTrigger = styled(Button)`
 
   > span {
     width: 100%;
+  }
+
+  /* Mantine centres the label and arrow; keep the name at the left and the
+     arrow at the right, like the Priority dropdown. */
+  && .mantine-Button-inner {
+    justify-content: space-between;
+  }
+
+  && .mantine-Button-label {
+    flex: 1 1 auto;
+    min-width: 0;
   }
 `;
 
@@ -98,7 +110,6 @@ const ReviewerName = styled.span`
   font-size: inherit;
   font-weight: inherit;
   line-height: inherit;
-  transform: ${({ $visuallyCentered }) => ($visuallyCentered ? 'translateY(1px)' : 'none')};
 `;
 
 const ReviewerPickerShell = styled.div`
@@ -203,6 +214,9 @@ const ReviewerPickerState = styled.div`
   text-align: center;
 `;
 
+// The menu is the Dropdown's floating panel (.bl-dropdown-list), positioned by
+// Mantine, so it must keep its own position; the list is its scrolling options.
+// The top fade starts where the options do, below the search field.
 const ReviewerDropdownGlobalStyle = createGlobalStyle`
   .behaviorlens-reviewer-dropdown-menu {
     overflow: hidden;
@@ -210,7 +224,6 @@ const ReviewerDropdownGlobalStyle = createGlobalStyle`
   }
 
   .behaviorlens-reviewer-dropdown-list {
-    position: relative;
     border-radius: 0 0 12px 12px;
   }
 
@@ -230,7 +243,7 @@ const ReviewerDropdownGlobalStyle = createGlobalStyle`
   }
 
   .behaviorlens-reviewer-dropdown-menu::before {
-    top: 32px;
+    top: var(--behaviorlens-reviewer-fade-offset, 0px);
     opacity: var(--behaviorlens-reviewer-fade-top, 0);
     mask-image: linear-gradient(to bottom, #000 30%, transparent);
     -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
@@ -269,7 +282,7 @@ export const ReviewerDisplay = ({
         variant="subtle"
       />
     )}
-    <ReviewerName $visuallyCentered={avatarSize === '3x-small'}>{name}</ReviewerName>
+    <ReviewerName>{name}</ReviewerName>
   </ReviewerContent>
 );
 
@@ -395,14 +408,15 @@ export const InlineReviewerControl = ({
 
   const enhanceOpenMenu = () => {
     const openMenus = Array.from(document.querySelectorAll('.bl-dropdown-list'));
-    const list = openMenus[openMenus.length - 1];
-    if (!list) return;
-
-    const menu = list.parentElement;
+    const menu = openMenus[openMenus.length - 1];
     if (!menu) return;
+
+    const list = menu.querySelector('.bl-dropdown-options');
+    if (!list) return;
 
     list.classList.add('behaviorlens-reviewer-dropdown-list');
     menu.classList.add('behaviorlens-reviewer-dropdown-menu');
+    menu.style.setProperty('--behaviorlens-reviewer-fade-offset', `${list.offsetTop}px`);
 
     const updateFades = () => {
       const remaining = Math.max(0, list.scrollHeight - list.scrollTop - list.clientHeight);
@@ -429,6 +443,7 @@ export const InlineReviewerControl = ({
       menu.classList.remove('behaviorlens-reviewer-dropdown-menu');
       menu.style.removeProperty('--behaviorlens-reviewer-fade-top');
       menu.style.removeProperty('--behaviorlens-reviewer-fade-bottom');
+      menu.style.removeProperty('--behaviorlens-reviewer-fade-offset');
     };
   };
 

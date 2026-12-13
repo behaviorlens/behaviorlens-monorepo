@@ -5,6 +5,10 @@ import { createTheme } from '@mantine/core';
 export const theme = createTheme({
   primaryColor: 'brand',
   primaryShade: 6,
+  // Hand cursor on checkboxes, radios, switches and other Mantine controls.
+  cursorType: 'pointer',
+  // Disable Mantine's default 1px downward nudge on :active button presses.
+  activeClassName: '',
   fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   defaultRadius: 'sm',
   colors: {

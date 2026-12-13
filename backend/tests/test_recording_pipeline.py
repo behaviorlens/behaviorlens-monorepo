@@ -179,7 +179,7 @@ def test_list_filters_sort_and_stats(harness: Harness) -> None:
     assert [row["event_count"] for row in listing["sessions"]] == [6, 2]
     assert [row["raw_event_count"] for row in listing["sessions"]] == [15, 5]
     assert [row["id"] for row in listing["sessions"]] == ["t" * 36, "s" * 36]  # newest first
-    assert listing["sessions"][0]["ip_address"] is None
+    assert "ip_address" not in listing["sessions"][0]  # IP addresses are never stored or sent
     # Start times are UTC with an explicit zone, e.g. 2026-10-26T08:53:20Z.
     assert listing["sessions"][0]["started_at"].endswith("Z")
     assert "T" in listing["sessions"][0]["started_at"]

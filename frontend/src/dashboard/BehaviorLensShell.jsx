@@ -1,28 +1,35 @@
-import React from 'react';
+import React, { useContext, useState } from 'react';
 import PropTypes from 'prop-types';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import styled from 'styled-components';
 import { Button } from '../ui';
 import {
+  IconAngleLeft,
+  IconAngleRight,
   IconChevronDown,
   IconHouseFilled,
   IconNotificationTextFilled,
   IconSliders,
   IconUsersFilled
 } from '../ui/icons';
+import BrandMark from '../auth/BrandMark';
+import { AppHeaderContext } from '../contexts/AppHeaderContext';
 import SavedFiltersNavigation from './saved-filters/SavedFiltersNavigation';
 import SavedFiltersDialogs from './saved-filters/SavedFiltersDialogs';
 import { useBehaviorLensSavedFiltersContext } from './saved-filters/BehaviorLensSavedFiltersContext';
 import {
   mentionsAndNotesPath, projectMembersPath, projectSettingsPath, sessionListPath
 } from './shared/behaviorLensPaths';
+import { readSidebarCollapsed, writeSidebarCollapsed } from './shared/behaviorLensLayoutPreferences';
+import { SHELL_COMPACT_MAX_WIDTH, useCompactShellNav } from './useCompactShellNav';
 import {
-  SHELL_COMPACT_MAX_WIDTH,
-  BEHAVIORLENS_SHELL_COLUMN_GAP,
-  BEHAVIORLENS_SHELL_PADDING_X,
-  BEHAVIORLENS_SHELL_SIDEBAR_INSET,
-  useCompactShellNav
-} from './useCompactShellNav';
+  SIDEBAR_RAIL_WIDTH,
+  SIDEBAR_TRANSITION,
+  SIDEBAR_WIDTH,
+  sidebarRailRow,
+  sidebarRow,
+  sidebarRowActive
+} from './shellSidebarRail';
 
 // Paths are read when the shell renders: they carry the active project.
 const getPrimaryNavigation = () => [
@@ -53,11 +60,14 @@ const findNavigationIcon = label => [
   ...[].concat(...getSecondaryNavigationGroups())
 ].find(item => item.label === label)?.icon;
 
+// The list pages' frame: the full-height sidebar on the left, the navy header
+// across the top of the page column, the page below it. On a narrow window
+// they stack: header, then the sidebar as a collapsible card, then the page.
 const ShellViewport = styled.div`
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  height: calc(100vh - 72px);
+  height: 100vh;
   max-height: 100%;
   min-height: 0;
   overflow: hidden;
@@ -65,7 +75,7 @@ const ShellViewport = styled.div`
   ${COMPACT_MEDIA} {
     height: auto;
     max-height: none;
-    min-height: calc(100vh - 72px);
+    min-height: 100vh;
     overflow: visible;
   }
 `;
@@ -79,51 +89,157 @@ const Shell = styled.div.attrs({
   height: 100%;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   display: grid;
-  grid-template-columns: 243px minmax(0, 1fr);
+  grid-template-columns: ${({ $collapsed }) => ($collapsed ? SIDEBAR_RAIL_WIDTH : SIDEBAR_WIDTH)}px minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "sidebar header"
+    "sidebar page";
   align-items: stretch;
-  gap: ${BEHAVIORLENS_SHELL_COLUMN_GAP}px;
-  padding: ${BEHAVIORLENS_SHELL_PADDING_X}px;
-  background: rgba(248, 250, 251, 0.98);
+  transition: grid-template-columns ${SIDEBAR_TRANSITION};
+  background: #f8fafb;
   overflow: hidden;
 
   ${COMPACT_MEDIA} {
     height: auto;
-    min-height: calc(100vh - 72px);
-    grid-template-columns: 1fr;
-    gap: 16px;
-    padding: 12px;
+    min-height: 100vh;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+    grid-template-areas:
+      "header"
+      "sidebar"
+      "page";
     overflow: visible;
   }
 `;
 
-const getCompactSidebarPadding = ({ $compact, $expanded }) => {
-  if (!$compact) {
-    return `${BEHAVIORLENS_SHELL_SIDEBAR_INSET}px 16px`;
+const ShellHeader = styled.div`
+  grid-area: header;
+  min-width: 0;
+`;
+
+const getCompactSidebarPadding = ({ $expanded }) => ($expanded ? '8px 8px 16px' : '8px');
+
+// Holds the sidebar and its collapse toggle, which sits on the sidebar's edge
+// and so must live outside the sidebar's overflow clipping.
+const SidebarFrame = styled.div`
+  position: relative;
+  z-index: 2;
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+
+  ${COMPACT_MEDIA} {
+    height: auto;
+    margin: 12px 12px 0;
+  }
+`;
+
+// 8px under the 56px header and 8px above the first tab, half over the page column.
+const SidebarToggle = styled.button`
+  position: absolute;
+  z-index: 2;
+  top: 64px;
+  right: -12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #ffffff;
+  background: #0075e3;
+  box-shadow: 0 2px 6px rgba(13, 20, 51, 0.2);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 2.5;
   }
 
-  return $expanded ? '8px 8px 16px' : '8px';
-};
+  &:hover {
+    background: #0062c0;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+
+  ${COMPACT_MEDIA} {
+    display: none;
+  }
+`;
 
 const Sidebar = styled.aside`
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
   height: 100%;
   box-sizing: border-box;
-  padding: ${BEHAVIORLENS_SHELL_SIDEBAR_INSET}px 16px;
+  padding: 0 0 24px;
   overflow: hidden;
-  border: 1px solid rgba(232, 232, 232, 0.8);
-  border-radius: 16px;
-  background: #fefeff;
-  box-shadow: 0 2px 4px rgba(84, 95, 111, 0.16), 0 0 1px rgba(37, 45, 91, 0.04);
+  border-radius: 0 28px 28px 0;
+  background: #ffffff;
+  box-shadow: 4px 0 26px rgba(10, 21, 81, 0.08);
 
   ${COMPACT_MEDIA} {
     height: auto;
-    /* Stacked above the page the card is a header bar, so it keeps the nav
-       padding only while the collapsible navigation is open. The bar itself
-       never scrolls: Saved Filters sits last and its list absorbs extra rows. */
+    /* Stacked above the page the card keeps the nav padding only while the
+       collapsible navigation is open. It never scrolls: Saved Filters sits
+       last and its list absorbs extra rows. */
     padding: ${getCompactSidebarPadding};
     overflow: visible;
+    border: 1px solid rgba(232, 232, 232, 0.8);
+    border-radius: 16px;
+    box-shadow: 0 2px 4px rgba(84, 95, 111, 0.16), 0 0 1px rgba(37, 45, 91, 0.04);
+  }
+`;
+
+// The logo row, a little taller than the 56px header so the collapse toggle,
+// which hangs just under the header, clears the first row. On the rail only the mark
+// stays, centred over the icons below.
+const SidebarBrand = styled(Link)`
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 72px;
+  padding-left: 20px;
+  color: #0a1551;
+  text-decoration: none;
+  white-space: nowrap;
+
+  .auth-brand {
+    gap: 10px;
+  }
+
+  .auth-brand-mark {
+    flex: 0 0 auto;
+    width: 28px;
+    height: 28px;
+  }
+
+  .auth-brand-name {
+    font-size: 20px;
+    opacity: ${({ $collapsed }) => ($collapsed ? 0 : 1)};
+    transition: opacity 150ms ease;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: -2px;
+  }
+
+  ${COMPACT_MEDIA} {
+    display: none;
   }
 `;
 
@@ -148,6 +264,7 @@ const NavigationRegion = styled.div`
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
+  padding-top: 24px;
 
   &[hidden] {
     display: none;
@@ -156,6 +273,7 @@ const NavigationRegion = styled.div`
   ${COMPACT_MEDIA} {
     flex: 0 0 auto;
     margin-top: 8px;
+    padding-top: 0;
   }
 `;
 
@@ -164,54 +282,27 @@ const Navigation = styled.nav`
   flex-direction: column;
   flex: 1 1 auto;
   min-height: 0;
-  gap: 12px;
+  gap: 6px;
 `;
 
 const NavigationGroup = styled.div`
   display: flex;
   flex-direction: column;
   flex: 0 0 auto;
-  gap: 12px;
+  gap: 6px;
 `;
 
 const NavigationLink = styled(NavLink)`
-  height: 40px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
-  border-radius: 8px;
-  color: #0a1551;
-  font-size: 16px;
-  font-weight: 400;
-  line-height: normal;
-  text-decoration: none;
-  transition: background-color 120ms ease, color 120ms ease;
+  ${sidebarRow}
+  ${({ $collapsed }) => $collapsed && sidebarRailRow}
 
-  svg {
-    flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    color: currentColor;
-  }
-
-  &:hover {
-    background: #f2f5fb;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #0075e3;
-    outline-offset: 2px;
-  }
-
-  &.behaviorlens-navigation-active,
-  &.behaviorlens-navigation-active:hover {
-    color: #ffffff;
-    background: #0075e3;
+  &.behaviorlens-navigation-active {
+    ${sidebarRowActive}
   }
 `;
 
 const Page = styled.main`
+  grid-area: page;
   display: flex;
   flex-direction: column;
   width: 100%;
@@ -219,13 +310,13 @@ const Page = styled.main`
   min-height: 0;
   height: 100%;
   box-sizing: border-box;
-  padding: ${({ $flushPage }) => ($flushPage ? '2px 0 0' : '2px 6px 4px 0')};
+  padding: ${({ $flushPage }) => ($flushPage ? '26px 24px 24px 37px' : '26px 30px 28px 37px')};
   overflow-x: hidden;
   overflow-y: ${({ $flushPage }) => ($flushPage ? 'hidden' : 'auto')};
 
   ${COMPACT_MEDIA} {
     height: auto;
-    padding: ${({ $flushPage }) => ($flushPage ? '2px 0 0' : '2px 6px 0 6px')};
+    padding: ${({ $flushPage }) => ($flushPage ? '18px 12px 12px' : '18px 18px 12px')};
     overflow: visible;
   }
 `;
@@ -248,11 +339,13 @@ const PageBody = styled.div`
   min-height: 0;
 `;
 
-const renderNavigationLink = (item, savedFilterSelected) => {
+const renderNavigationLink = (item, savedFilterSelected, collapsed) => {
   const Icon = item.icon;
   return (
     <NavigationLink
       key={item.path}
+      $collapsed={collapsed}
+      title={collapsed ? item.label : undefined}
       exact={item.exact}
       to={item.path}
       activeClassName="behaviorlens-navigation-active"
@@ -265,44 +358,67 @@ const renderNavigationLink = (item, savedFilterSelected) => {
 };
 
 const BehaviorLensSidebar = ({
-  compact, expanded, onToggleExpanded, savedFilterSelected, sidebarRef, title
+  collapsed, compact, expanded, onToggleCollapsed, onToggleExpanded, savedFilterSelected, sidebarRef, title
 }) => (
-  <Sidebar ref={sidebarRef} $compact={compact} $expanded={expanded}>
-    {compact && (
-      <CompactNavHeader $expanded={expanded}>
-        <Button
-          fullWidth
-          variant="ghost"
-          colorStyle="secondary"
-          startIcon={findNavigationIcon(title)}
-          endIcon={IconChevronDown}
-          aria-expanded={expanded}
-          aria-controls={COMPACT_NAVIGATION_ID}
-          onClick={onToggleExpanded}
-        >
-          {title}
-        </Button>
-      </CompactNavHeader>
-    )}
-    <NavigationRegion id={COMPACT_NAVIGATION_ID} hidden={compact && !expanded}>
-      <Navigation aria-label="BehaviorLens navigation">
-        <NavigationGroup>
-          {getPrimaryNavigation().map(item => renderNavigationLink(item, savedFilterSelected))}
-        </NavigationGroup>
-        {getSecondaryNavigationGroups().map(group => (
-          <NavigationGroup key={group[0].path}>
-            {group.map(item => renderNavigationLink(item, savedFilterSelected))}
+  <SidebarFrame>
+    <SidebarToggle
+      type="button"
+      aria-label={collapsed ? 'Expand menu' : 'Collapse menu'}
+      title={collapsed ? 'Expand menu' : 'Collapse menu'}
+      aria-expanded={!collapsed}
+      onClick={onToggleCollapsed}
+    >
+      {collapsed ? <IconAngleRight aria-hidden="true" /> : <IconAngleLeft aria-hidden="true" />}
+    </SidebarToggle>
+    <Sidebar ref={sidebarRef} $expanded={expanded}>
+      <SidebarBrand
+        to={sessionListPath()}
+        $collapsed={collapsed}
+        aria-label="Open BehaviorLens sessions"
+      >
+        <BrandMark />
+      </SidebarBrand>
+      {compact && (
+        <CompactNavHeader $expanded={expanded}>
+          <Button
+            fullWidth
+            variant="ghost"
+            colorStyle="secondary"
+            startIcon={findNavigationIcon(title)}
+            endIcon={IconChevronDown}
+            aria-expanded={expanded}
+            aria-controls={COMPACT_NAVIGATION_ID}
+            onClick={onToggleExpanded}
+          >
+            {title}
+          </Button>
+        </CompactNavHeader>
+      )}
+      <NavigationRegion id={COMPACT_NAVIGATION_ID} hidden={compact && !expanded}>
+        <Navigation aria-label="BehaviorLens navigation">
+          <NavigationGroup>
+            {getPrimaryNavigation().map(item => renderNavigationLink(item, savedFilterSelected, collapsed))}
           </NavigationGroup>
-        ))}
-        <SavedFiltersNavigation />
-      </Navigation>
-    </NavigationRegion>
-  </Sidebar>
+          {getSecondaryNavigationGroups().map(group => (
+            <NavigationGroup key={group[0].path}>
+              {group.map(item => renderNavigationLink(item, savedFilterSelected, collapsed))}
+            </NavigationGroup>
+          ))}
+          <SavedFiltersNavigation
+            collapsed={collapsed}
+            onExpandSidebar={onToggleCollapsed}
+          />
+        </Navigation>
+      </NavigationRegion>
+    </Sidebar>
+  </SidebarFrame>
 );
 
 BehaviorLensSidebar.propTypes = {
+  collapsed: PropTypes.bool.isRequired,
   compact: PropTypes.bool.isRequired,
   expanded: PropTypes.bool.isRequired,
+  onToggleCollapsed: PropTypes.func.isRequired,
   onToggleExpanded: PropTypes.func.isRequired,
   savedFilterSelected: PropTypes.bool.isRequired,
   sidebarRef: PropTypes.shape({ current: PropTypes.instanceOf(Element) }).isRequired,
@@ -321,6 +437,17 @@ const BehaviorLensShellContent = ({
   const {
     compact, expanded, sidebarRef, toggleExpanded
   } = useCompactShellNav();
+  // Remembered in browser storage, so the sidebar stays collapsed across pages,
+  // sessions and reloads. Below the compact width the stacked navigation takes
+  // over and the rail does not apply.
+  const [collapsedPreference, setCollapsedPreference] = useState(readSidebarCollapsed);
+  const header = useContext(AppHeaderContext)('shell');
+  const collapsed = collapsedPreference && !compact;
+  const toggleCollapsed = () => {
+    const next = !collapsedPreference;
+    setCollapsedPreference(next);
+    writeSidebarCollapsed(next);
+  };
   const {
     savedFiltersLoading,
     selectedSavedFilter,
@@ -337,10 +464,13 @@ const BehaviorLensShellContent = ({
 
   return (
     <ShellViewport>
-      <Shell>
+      <Shell $collapsed={collapsed}>
+        {header && <ShellHeader>{header}</ShellHeader>}
         <BehaviorLensSidebar
+          collapsed={collapsed}
           compact={compact}
           expanded={expanded}
+          onToggleCollapsed={toggleCollapsed}
           onToggleExpanded={toggleExpanded}
           savedFilterSelected={savedFilterSelected}
           sidebarRef={sidebarRef}

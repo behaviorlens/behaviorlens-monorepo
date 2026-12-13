@@ -1,8 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, {
+  useCallback, useEffect, useRef, useState
+} from 'react';
 import PropTypes from 'prop-types';
-import { useHistory, useParams } from 'react-router-dom';
+import { useHistory, useLocation, useParams } from 'react-router-dom';
 import { Alert, Button, Loader } from '../ui';
 import { acceptInvitation, getInvitation } from '../services/BehaviorLensService';
+import { projectRoleWithArticle } from '../contexts/ProjectContext';
 import { projectPath } from '../dashboard/shared/behaviorLensPaths';
 import InvitationBanner from './InvitationBanner';
 
@@ -11,13 +14,17 @@ const READY = 'ready';
 const INVALID = 'invalid';
 
 // Shown to a signed-in user who opened an invitation link. Joining is a button
-// press, never automatic: the link may have been opened by mistake.
+// press: the link may have been opened by mistake. The exception is someone who
+// just signed in or created an account from this link ("Create account and
+// join"): that was the choice to join, so the page joins straight away.
 const AcceptInvitePage = ({ onJoined, username }) => {
   const { token } = useParams();
   const history = useHistory();
+  const location = useLocation();
   const [state, setState] = useState({ status: LOADING, invitation: null });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const autoJoinRef = useRef(location.state?.joinInvitation === true);
 
   useEffect(() => {
     let current = true;
@@ -34,7 +41,7 @@ const AcceptInvitePage = ({ onJoined, username }) => {
     };
   }, [token]);
 
-  const join = () => {
+  const join = useCallback(() => {
     if (pending) return;
     setPending(true);
     setError('');
@@ -50,7 +57,15 @@ const AcceptInvitePage = ({ onJoined, username }) => {
           setError('The invitation could not be accepted. Try again.');
         }
       });
-  };
+  }, [history, onJoined, pending, token]);
+
+  useEffect(() => {
+    if (state.status !== READY || !autoJoinRef.current) return;
+    autoJoinRef.current = false;
+    // Forget the choice so going back or reloading asks again.
+    history.replace({ ...location, state: undefined });
+    join();
+  }, [history, join, location, state.status]);
 
   if (state.status === LOADING) {
     return (
@@ -76,15 +91,21 @@ const AcceptInvitePage = ({ onJoined, username }) => {
     );
   }
 
-  const { invited_by: invitedBy, project_name: projectName, role } = state.invitation;
+  const {
+    invited_by: invitedBy, invited_by_avatar_url: invitedByAvatar, project_name: projectName, role
+  } = state.invitation;
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <InvitationBanner projectName={projectName} invitedBy={invitedBy || ''} />
+        <InvitationBanner
+          projectName={projectName}
+          invitedBy={invitedBy || ''}
+          invitedByAvatar={invitedByAvatar || ''}
+        />
         <div className="auth-heading">
           <h1 className="auth-title">{`Join ${projectName}`}</h1>
           <p className="auth-copy">
-            {`You are signed in as ${username}. Joining adds you to ${projectName} as ${role === 'owner' ? 'an owner' : 'a member'}.`}
+            {`You are signed in as ${username}. Joining adds you to ${projectName} as ${projectRoleWithArticle(role) || 'a member'}.`}
           </p>
         </div>
         {error && <Alert colorStyle="error" compact role="alert" description={error} />}

@@ -474,15 +474,30 @@ export const SelectorText = styled.span`
 
 export const SelectorCopyButton = styled(Button)`
   && {
-    flex: 0 0 16px;
-    width: 16px;
-    min-width: 16px;
-    height: 16px;
+    flex: 0 0 24px;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
     padding: 0;
     border: 0;
-    border-radius: 0;
+    border-radius: 4px;
     background: transparent;
     color: #6c73a8;
+  }
+
+  && .mantine-Button-inner {
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+  }
+
+  && .mantine-Button-section {
+    margin: 0;
+  }
+
+  && .mantine-Button-label {
+    display: none;
   }
 
   &&:hover:not(:disabled) {
@@ -500,6 +515,7 @@ export const SelectorCopyButton = styled(Button)`
   }
 
   && svg {
+    display: block;
     width: 16px;
     height: 16px;
   }

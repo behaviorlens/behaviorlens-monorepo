@@ -9,15 +9,11 @@ import {
   FormHelperText,
   FormLabel
 } from '../../ui';
-import { BEHAVIORLENS_SESSION_TAGS, listReviewUsers } from '../../services/BehaviorLensService';
+import { listReviewUsers } from '../../services/BehaviorLensService';
 import { MAX_SESSION_NOTE_LENGTH } from '../review/useSessionReviewMetadata';
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { renderReviewerMentions, getReviewerMentionHandle } from './behaviorLensNoteMentions';
 import { matchesReviewerDirectoryQuery } from '../review/behaviorLensSessionReviewers';
-import {
-  MomentTagPill,
-  NOTE_TAG_PRESENTATION
-} from '../sessions/ScBehaviorLensSessionPopovers';
 import {
   ComposerHighlight,
   MentionEmpty,
@@ -30,10 +26,6 @@ import {
 } from './ScBehaviorLensSessionNotesComposer';
 import {
   ComposerFooter,
-  MomentTagChip,
-  MomentTagsField,
-  MomentTagsRow,
-  MomentTimeLabel,
   ReviewActionError
 } from './ScBehaviorLensSessionNotesThread';
 import { EMPTY_ARRAY, NOOP, RETURN_NULL } from '../../lib/propDefaults';
@@ -185,7 +177,7 @@ export const useReviewerMentionAutocomplete = ({
 
 // The note composer (with @mention support) shared by the rail panel and the
 // Note & Share popover. variant="panel" keeps the original layout; the
-// popover variant adds moment tags and always saves at the live replay clock.
+// popover variant always saves at the live replay clock.
 export const SessionNoteComposer = ({
   controller,
   getReplayCurrentTime = RETURN_NULL,
@@ -195,8 +187,6 @@ export const SessionNoteComposer = ({
   onSaved,
   replayReady = false,
   rows = 3,
-  selectedTags = EMPTY_ARRAY,
-  setSelectedTags = NOOP,
   variant = 'panel'
 }) => {
   const newNoteTextareaRef = useRef(null);
@@ -337,10 +327,7 @@ export const SessionNoteComposer = ({
     const liveTime = sampledTime === null || sampledTime === undefined
       ? Number.NaN
       : Number(sampledTime);
-    const created = await createNote(event, {
-      offsetMs: liveTime,
-      tags: isPopover ? selectedTags : []
-    });
+    const created = await createNote(event, { offsetMs: liveTime });
     if (created && typeof onSaved === 'function') {
       onSaved();
     }
@@ -348,34 +335,6 @@ export const SessionNoteComposer = ({
 
   return (
     <form onSubmit={handleSubmit}>
-      {isPopover && (
-        <MomentTagsField data-testid="behaviorlens-moment-tags">
-          <MomentTimeLabel>Add tags</MomentTimeLabel>
-          <MomentTagsRow>
-            {BEHAVIORLENS_SESSION_TAGS.map(tag => {
-              const presentation = NOTE_TAG_PRESENTATION[tag];
-              const selected = selectedTags.includes(tag);
-              return (
-                <MomentTagChip
-                  key={tag}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={creating}
-                  onClick={() => setSelectedTags(current => (
-                    selected
-                      ? current.filter(value => value !== tag)
-                      : [...current, tag]
-                  ))}
-                >
-                  <MomentTagPill $presentation={presentation} $selected={selected}>
-                    {presentation.label}
-                  </MomentTagPill>
-                </MomentTagChip>
-              );
-            })}
-          </MomentTagsRow>
-        </MomentTagsField>
-      )}
       <FormControl
         id="behaviorlens-new-session-note"
         colorStyle={createError ? 'error' : 'default'}
@@ -513,7 +472,5 @@ SessionNoteComposer.propTypes = {
   onSaved: PropTypes.func,
   replayReady: PropTypes.bool,
   rows: PropTypes.number,
-  selectedTags: PropTypes.arrayOf(PropTypes.string),
-  setSelectedTags: PropTypes.func,
   variant: PropTypes.oneOf(['panel', 'popover'])
 };

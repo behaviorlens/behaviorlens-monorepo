@@ -7,15 +7,14 @@ import { recordStubSession, signInToDashboard, withService } from './helpers.mjs
 
 const ID = /^[0-9a-f]{36}$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
+// The seed stores each demo account's picture, served by the API with no sign-in.
+const AVATAR = /^\/api\/v1\/avatars\/[0-9a-f-]{36}$/;
 
 // Service functions this file does not call, and where they are exercised instead.
 const NOT_CALLED_HERE = {
   signIn: 'the sign-in form, in signInToDashboard',
   register: 'the register form, in accounts.spec.mjs',
-  createProject: 'backend tests; calling it here would leave a project behind on every run',
   rotateIngestKey: 'backend tests; calling it here would stop the demo shop recording',
-  setActiveProject: 'not an API call: App.jsx sets the project from the URL',
-  getActiveProject: 'not an API call',
   onSignedOut: 'not an API call: registers the 401 handler'
 };
 
@@ -50,6 +49,21 @@ test('every service function the dashboard calls matches the API', async ({ page
     // Already a member: this answers the project and leaves the invitation unused.
     out.accepted = await service.acceptInvitation(out.invitation.token);
     out.removeMissing = await attempt(service.removeProjectMember('no-such-user'));
+    out.roleMissing = await attempt(service.setProjectMemberRole('no-such-user', 'admin'));
+    out.roleOwner = await attempt(service.setProjectMemberRole(out.me.user.username, 'member'));
+    out.deleteMismatch = await attempt(service.deleteProject('Not the project name'));
+    // A throwaway project, made and deleted again. Deleting acts on the active project.
+    const demoShop = service.getActiveProject();
+    out.created = await service.createProject({
+      name: 'Contract project', siteUrl: 'https://contract.example.test'
+    });
+    service.setActiveProject(out.created.slug);
+    try {
+      out.deletedProject = await attempt(service.deleteProject(out.created.name));
+      out.deletedGone = await attempt(service.getProject());
+    } finally {
+      service.setActiveProject(demoShop);
+    }
 
     // Sessions.
     out.sessions = await service.listSessions(50, 0, { q: session });
@@ -59,7 +73,7 @@ test('every service function the dashboard calls matches the API', async ({ page
 
     // Notes and replies.
     out.note = await service.createSessionNote(session, {
-      offsetMs: 42_500, tags: ['important', 'bug', 'not-a-tag'], text: '  First contract note  '
+      offsetMs: 42_500, text: '  First contract note  '
     });
     out.notes = await service.listSessionNotes(session);
     out.editedNote = await service.replaceSessionNote(session, out.note.id, 'Edited contract note');
@@ -96,7 +110,6 @@ test('every service function the dashboard calls matches the API', async ({ page
     // Saved Filters.
     out.savedFilter = await service.createSavedFilter({ name: 'Contract filter', filters: { q: 'cart', status: 'completed' } });
     out.savedFilters = await service.listSavedFilters();
-    out.replacedFilter = await service.replaceSavedFilter(out.savedFilter.id, { name: 'Contract filter 2', filters: { q: 'basket' } });
     out.deletedFilter = await service.deleteSavedFilter(out.savedFilter.id);
     out.missingFilter = await attempt(service.deleteSavedFilter(out.savedFilter.id));
 
@@ -106,7 +119,6 @@ test('every service function the dashboard calls matches the API', async ({ page
     out.aiRegenerate = await attempt(service.regenerateSessionAiSummary(session, { timeline: [] }));
 
     // Helpers that interpret API answers.
-    out.tags = service.normalizeSessionTags(['important', 'nope', 'bug']);
     out.tooLarge = [
       service.isReplayTooLargeError({ response: { status: 413 } }),
       service.isReplayTooLargeError({ response: { status: 404 } })
@@ -139,18 +151,29 @@ test('every service function the dashboard calls matches the API', async ({ page
     username: 'demo-reviewer',
     displayName: 'Demo Reviewer',
     email: expect.stringContaining('@'),
-    avatarUrl: '',
+    avatarUrl: expect.stringMatching(AVATAR),
     role: 'owner'
   });
   expect(result.users).toContainEqual({
-    name: 'Demo Reviewer', username: 'demo-reviewer', email: expect.stringContaining('@'), avatar: null
+    name: 'Demo Reviewer', username: 'demo-reviewer', email: expect.stringContaining('@'),
+    avatar: expect.stringMatching(AVATAR)
   });
   expect(result.invitation).toMatchObject({ role: 'member', project: 'demo-shop' });
   expect(result.invitationPreview).toEqual({
-    project_name: result.project.name, role: 'member', invited_by: 'Demo Reviewer'
+    project_name: result.project.name,
+    role: 'member',
+    invited_by: 'Demo Reviewer',
+    invited_by_avatar_url: expect.stringMatching(AVATAR)
   });
   expect(result.accepted.project).toMatchObject({ slug: 'demo-shop', role: 'owner' });
   expect(result.removeMissing.error).toMatchObject({ status: 404, data: { errorCode: 'MEMBER_NOT_FOUND' } });
+  expect(result.roleMissing.error).toMatchObject({ status: 404, data: { errorCode: 'MEMBER_NOT_FOUND' } });
+  expect(result.roleOwner.error).toMatchObject({ status: 409, data: { errorCode: 'OWNER_ROLE_FIXED' } });
+  expect(result.deleteMismatch.error)
+    .toMatchObject({ status: 422, data: { errorCode: 'PROJECT_NAME_MISMATCH' } });
+  expect(result.created).toMatchObject({ name: 'Contract project', site_url: 'https://contract.example.test' });
+  expect(result.deletedProject.error).toBeUndefined();
+  expect(result.deletedGone.error).toMatchObject({ status: 404 });
 
   expect(result.sessions.total).toBe(1);
   expect(result.sessions.sessions[0]).toMatchObject({ id: sessionId, username: 'contract-test', source: 'human' });
@@ -163,7 +186,6 @@ test('every service function the dashboard calls matches the API', async ({ page
     id: expect.stringMatching(ID),
     session_id: sessionId,
     text: 'First contract note',
-    tags: ['bug', 'important'],
     replay_time_ms: 42_500,
     created_by: 'demo-reviewer',
     created_at: expect.stringMatching(TIME),
@@ -202,7 +224,6 @@ test('every service function the dashboard calls matches the API', async ({ page
     author: { username: 'demo-reviewer', display_name: 'Demo Reviewer' },
     mentioned_usernames: [],
     text: 'Edited contract note',
-    tags: ['bug', 'important'],
     replay_time_ms: 42_500,
     created_at: result.note.created_at,
     updated_at: expect.stringMatching(TIME),
@@ -215,7 +236,7 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.flagged).toEqual({ id: result.noteItem.id, read: false, flagged: true });
   expect(result.flaggedInbox.items.map(item => item.id)).toContain(result.noteItem.id);
 
-  expect(result.metadata).toEqual({ session_id: sessionId, tags: ['bug', 'important'], bookmarked: false });
+  expect(result.metadata).toEqual({ session_id: sessionId, bookmarked: false });
   expect(result.bookmarked.bookmarked).toBe(true);
   expect(result.unbookmarked.bookmarked).toBe(false);
 
@@ -246,7 +267,6 @@ test('every service function the dashboard calls matches the API', async ({ page
   });
   expect(result.savedFilters).toMatchObject({ limit: 50, total: expect.any(Number) });
   expect(result.savedFilters.items[0]).toEqual(result.savedFilter);
-  expect(result.replacedFilter).toMatchObject({ id: result.savedFilter.id, name: 'Contract filter 2', filters: { q: 'basket' } });
   expect(result.deletedFilter).toBe('');
   expect(result.missingFilter.error).toMatchObject({ status: 404, data: { message: 'This Saved Filter no longer exists.' } });
 
@@ -254,7 +274,6 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.aiCreate.error).toMatchObject({ status: 503, data: { errorCode: 'AI_SUMMARY_UNAVAILABLE' } });
   expect(result.aiRegenerate.error).toMatchObject({ status: 503, data: { errorCode: 'AI_SUMMARY_UNAVAILABLE' } });
 
-  expect(result.tags).toEqual(['bug', 'important']);
   expect(result.tooLarge).toEqual([true, false]);
 
   expect(result.deletedNote).toBe('');

@@ -1,9 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { ReplayTransportDock, StageArea } from '../workspace/ScBehaviorLensWorkspace';
-import DevToolsDrawer from '../workspace/DevToolsDrawer';
 import NoteSharePopover from '../notes/NoteSharePopover';
-import ReplayContextChrome from '../workspace/ReplayContextChrome';
 import ReplayControlBar from './ReplayControlBar';
 import ReplayStageView from './ReplayStageView';
 import ReplayUpNext from './ReplayUpNext';
@@ -12,27 +10,16 @@ import { PLAYBACK_SPEED_OPTIONS } from '../workspace/sessionDetailConstants';
 import { NOOP } from '../../lib/propDefaults';
 
 export const SessionReplayStageStack = ({
-  devToolsOpen,
-  enrichment,
   isEmbedded,
-  onToggleDevTools,
   replayReady,
   replayStageProps,
   seekReplay,
   showAgentUserActivityBar,
-  title = null,
   togglePlay,
-  upNext = null,
-  url = null
+  upNext = null
 }) => (
   <>
-    <ReplayContextChrome
-      devToolsOpen={devToolsOpen}
-      onToggleDevTools={onToggleDevTools}
-      title={title}
-      url={url}
-    />
-    <StageArea $devToolsOpen={devToolsOpen} className="behaviorlens-workspace-stage">
+    <StageArea className="behaviorlens-workspace-stage">
       <ReplayStageView
         {...replayStageProps}
         hideHeatmapToolbar
@@ -43,19 +30,13 @@ export const SessionReplayStageStack = ({
         <ReplayUpNext
           countdown={upNext.countdown}
           onCancel={upNext.onCancel}
+          onDismiss={upNext.onDismiss}
           onPlayNow={upNext.onPlayNow}
           session={upNext.session}
           sessionId={upNext.sessionId}
         />
       )}
     </StageArea>
-    {devToolsOpen && (
-      <DevToolsDrawer
-        onSeek={replayReady ? seekReplay : undefined}
-        telemetry={enrichment.telemetry}
-        url={url}
-      />
-    )}
   </>
 );
 
@@ -78,8 +59,9 @@ export const SessionReplayTimeline = ({
 );
 
 export const SessionReplayControls = ({
-  canFullscreen = true, getReplayCurrentTime, onFullscreenChange, onNoteSaved = NOOP, onOpenNote,
-  isPlayingRef = null, noteShareOpenRequest = 0, payload, playerInstanceRef, playerMountRevision,
+  canFullscreen = true, getReplayCurrentTime, onFullscreenChange, onNoteSaved = NOOP,
+  onNotePopoverChange = NOOP, onOpenNote, isPlayingRef = null, noteShareOpenRequest = 0, payload,
+  playerInstanceRef, playerMountRevision,
   replayDurationMs, replayReady, seekReplay, skipInactivePreferenceRef, stageRef, togglePlay, warming
 }) => (
   <ReplayControlBar
@@ -90,6 +72,7 @@ export const SessionReplayControls = ({
       <NoteSharePopover
         getReplayCurrentTime={getReplayCurrentTime}
         onNoteSaved={onNoteSaved}
+        onOpenChange={onNotePopoverChange}
         onOpenPopover={onOpenNote}
         openRequest={noteShareOpenRequest}
       />
@@ -125,17 +108,15 @@ const SessionReplayPlayerStack = props => {
 SessionReplayPlayerStack.propTypes = {
   activitySparklineOptions: PropTypes.object,
   canFullscreen: PropTypes.bool,
-  devToolsOpen: PropTypes.bool.isRequired,
-  enrichment: PropTypes.object.isRequired,
   getReplayCurrentTime: PropTypes.func.isRequired,
   isEmbedded: PropTypes.bool.isRequired,
   isPlayingRef: PropTypes.shape({ current: PropTypes.bool }),
   noteShareOpenRequest: PropTypes.number,
   onFullscreenChange: PropTypes.func.isRequired,
   onNoteSaved: PropTypes.func,
+  onNotePopoverChange: PropTypes.func,
   onOpenNote: PropTypes.func.isRequired,
   onSelectNote: PropTypes.func,
-  onToggleDevTools: PropTypes.func.isRequired,
   payload: PropTypes.object.isRequired,
   onSeekActivity: PropTypes.func,
   playerInstanceRef: PropTypes.object.isRequired,
@@ -148,16 +129,15 @@ SessionReplayPlayerStack.propTypes = {
   showAgentUserActivityBar: PropTypes.bool.isRequired,
   skipInactivePreferenceRef: PropTypes.object.isRequired,
   stageRef: PropTypes.object.isRequired,
-  title: PropTypes.string,
   togglePlay: PropTypes.func.isRequired,
   upNext: PropTypes.shape({
     countdown: PropTypes.number.isRequired,
     onCancel: PropTypes.func.isRequired,
+    onDismiss: PropTypes.func,
     onPlayNow: PropTypes.func.isRequired,
     session: PropTypes.object,
     sessionId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired
   }),
-  url: PropTypes.string,
   warming: PropTypes.bool.isRequired
 };
 

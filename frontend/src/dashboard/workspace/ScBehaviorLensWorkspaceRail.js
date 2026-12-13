@@ -182,10 +182,10 @@ export const RailHeaderLine = styled.div`
   align-items: center;
   gap: 8px;
   min-width: 0;
-  height: ${({ $compact }) => ($compact ? '15px' : '16px')};
+  height: 16px;
   overflow: hidden;
   color: #6f76a7;
-  font-size: ${({ $compact }) => ($compact ? '12px' : '13px')};
+  font-size: 13px;
   font-weight: 500;
   line-height: normal;
   text-overflow: ellipsis;

@@ -11,7 +11,7 @@ const errorMessage = error => {
   const status = error?.response?.status;
   const code = error?.response?.data?.errorCode;
   if (code === 'USERNAME_TAKEN') return 'That username is taken. Choose another.';
-  if (code === 'EMAIL_TAKEN') return 'An account with that email already exists. Sign in instead.';
+  if (code === 'EMAIL_TAKEN') return 'An account with that email already exists.';
   if (status === 422) return 'Check the fields and try again.';
   if (status === 429) return 'Too many attempts. Wait a minute and try again.';
   return 'BehaviorLens could not be reached. Try again.';
@@ -24,6 +24,7 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
   });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [emailTaken, setEmailTaken] = useState(false);
 
   const setField = field => event => {
     const { value } = event.target;
@@ -36,10 +37,12 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
     const problem = validateAccount(account);
     if (problem) {
       setError(problem);
+      setEmailTaken(false);
       return;
     }
     setPending(true);
     setError('');
+    setEmailTaken(false);
     Promise.resolve(onRegister({
       displayName: account.displayName.trim(),
       username: account.username.trim(),
@@ -47,6 +50,7 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
       password: account.password
     })).catch(registerError => {
       setError(errorMessage(registerError));
+      setEmailTaken(registerError?.response?.data?.errorCode === 'EMAIL_TAKEN');
       setPending(false);
     });
   };
@@ -55,7 +59,12 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
     <AuthLayout>
       <form className="auth-card" onSubmit={submit} aria-labelledby="auth-title" noValidate>
         {invitation && (
-          <InvitationBanner projectName={invitation.projectName} invitedBy={invitation.invitedBy} />
+          <InvitationBanner
+            projectName={invitation.projectName}
+            invitedBy={invitation.invitedBy}
+            invitedByAvatar={invitation.invitedByAvatar}
+            role={invitation.role}
+          />
         )}
         <div className="auth-heading">
           <h1 id="auth-title" className="auth-title">
@@ -65,7 +74,19 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
             {invitation ? 'Create your account to start reviewing.' : 'Record, replay and review visits with your team.'}
           </p>
         </div>
-        {error && <Alert colorStyle="error" compact role="alert" description={error} />}
+        {error && (
+          <Alert colorStyle="error" compact role="alert" description={error}>
+            {emailTaken && (
+              <>
+                {' '}
+                <UnstyledButton className="auth-link" onClick={onShowSignIn}>
+                  Sign in instead
+                </UnstyledButton>
+                .
+              </>
+            )}
+          </Alert>
+        )}
         <FormControl id="register-name" required>
           <FormLabel>Name</FormLabel>
           <InputText

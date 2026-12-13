@@ -14,13 +14,15 @@ from fastapi.testclient import TestClient
 from tests.conftest import OTHER_PROJECT_KEY, Harness
 
 PROJECT_PREFIX = "/api/v1/projects/{project_ref}"
-# Routes that work without a sign-in: health, the sign-in routes themselves, and
-# reading what an invitation link offers (the link is the secret).
+# Routes that work without a sign-in: health, the sign-in routes themselves,
+# reading what an invitation link offers (the link is the secret), and profile
+# pictures, which are public like a profile picture on most sites.
 OPEN_ROUTES = {
     ("get", "/api/v1/health"),
     ("post", "/api/v1/auth/register"),
     ("post", "/api/v1/auth/login"),
     ("get", "/api/v1/auth/invitations/{token}"),
+    ("get", "/api/v1/avatars/{user_id}"),
 }
 # Routes for any signed-in user, whatever projects they belong to.
 SIGNED_IN_ROUTES = {

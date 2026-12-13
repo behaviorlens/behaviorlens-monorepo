@@ -1,13 +1,12 @@
 import React from 'react';
 import {
-  Button, ConfirmationDialog, FormControl, FormLabel, InputText, Modal, ModalHeader, NotificationContainer
+  Button, ConfirmationDialog, FormControl, FormLabel, InputText, Modal, ModalHeader
 } from '../../ui';
 import {
   SavedFilterModalActions,
   SavedFilterModalBody,
   SavedFiltersMessage
 } from './ScBehaviorLensSavedFilters';
-import { SAVED_FILTERS_NOTIFICATION_ID } from './useBehaviorLensSavedFilters';
 import { savedFilterIdsMatch } from './behaviorLensSavedFilters';
 import { useBehaviorLensSavedFiltersContext } from './BehaviorLensSavedFiltersContext';
 
@@ -40,15 +39,6 @@ const SavedFiltersDialogs = () => {
 
   return (
     <>
-      <NotificationContainer
-        containerId={SAVED_FILTERS_NOTIFICATION_ID}
-        position="top-right"
-        autoClose={5000}
-        draggable
-        limit={3}
-        offset="1rem"
-        theme="light"
-      />
 
       <Modal
         open={saveDialogOpen}
@@ -91,7 +81,7 @@ const SavedFiltersDialogs = () => {
           <Button
             type="button"
             colorStyle="secondary"
-            variant="ghost"
+            variant="outline"
             disabled={saving}
             onClick={closeSaveDialog}
           >

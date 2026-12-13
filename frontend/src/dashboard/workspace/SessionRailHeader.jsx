@@ -111,9 +111,6 @@ const SessionRailHeader = ({
 }) => {
   const startedAt = formatSessionStartedAt(meta.started_at);
   const deviceLabel = describeUserAgent(meta.user_agent);
-  const ipAddress = typeof meta.ip_address === 'string' && meta.ip_address
-    ? meta.ip_address
-    : null;
   const pageLabel = meta.page_title || hostnameFromUrl(meta.url) || '-';
   const status = formatStatus(stop.status || meta.status);
   const viewportLabel = viewport?.width && viewport?.height
@@ -129,9 +126,6 @@ const SessionRailHeader = ({
         <RailHeaderLine>
           {startedAt && <strong>{startedAt}</strong>}
           {deviceLabel && <span>{deviceLabel}</span>}
-        </RailHeaderLine>
-        <RailHeaderLine $compact aria-label={ipAddress ? `IP address ${ipAddress}` : undefined}>
-          {ipAddress || '\u00a0'}
         </RailHeaderLine>
         <RailHeaderDisclosure
           type="button"

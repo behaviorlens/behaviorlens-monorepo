@@ -4,10 +4,7 @@ import styled from 'styled-components';
 import { UnstyledButton } from '../../ui';
 import { IconBookmarkFilled } from '../../ui/icons';
 import useSessionListReviewMetadata from './useSessionListReviewMetadata';
-import { SESSION_TAG_PRESENTATION } from './behaviorLensSessionTags';
-
-const VISIBLE_TAG_LIMIT = 4;
-const FALLBACK_TAG_COLOR = '#6f76a7';
+import { getSessionListReviewLabel } from './behaviorLensReviewQueue';
 
 const ReviewMetadataContext = createContext(null);
 
@@ -56,45 +53,11 @@ const BookmarkState = styled(UnstyledButton)`
   }
 `;
 
-const TagList = styled.span`
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  min-width: 0;
-`;
-
-// Compact version of the Figma tag pill so review tags read as the same family
-// as the tag filter row without competing with the session identity.
-const SessionListTag = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  height: 18px;
-  padding: 0 8px;
-  border: 1px solid ${({ $color, $presentation }) => (
-    $presentation?.color || $color
-  )};
-  border-radius: 9px;
-  color: ${({ $color, $presentation }) => $presentation?.color || $color};
-  background: ${({ $presentation }) => $presentation?.background || 'transparent'};
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
-`;
-
-const ReviewStatus = styled.span`
-  color: ${({ $unavailable }) => ($unavailable ? '#9b3d32' : '#979dc6')};
-  font-size: 11px;
-  line-height: 1.35;
-  white-space: nowrap;
-`;
-
 const IdentityReviewStatus = styled.span`
   display: inline-flex;
   align-items: center;
   color: ${({ $status }) => ({
-    in_review: '#f9a400',
+    in_review: '#f59e0b',
     loading: '#979dc6',
     resolved: '#64b200',
     unreviewed: '#c90909'
@@ -144,15 +107,7 @@ export const SessionListReviewStatus = () => {
   }
 
   const status = review?.review_status || 'unreviewed';
-  const reviewerName = typeof review?.reviewer_name === 'string'
-    ? review.reviewer_name.trim()
-    : '';
-  const labels = {
-    in_review: 'in review',
-    resolved: reviewerName ? `reviewed by ${reviewerName}` : 'Reviewed',
-    unreviewed: 'unreviewed'
-  };
-  const label = labels[status];
+  const label = getSessionListReviewLabel(review);
 
   if (!label) {
     return null;
@@ -187,44 +142,5 @@ export const SessionListBookmarkIndicator = () => {
     >
       <IconBookmarkFilled aria-hidden="true" />
     </BookmarkState>
-  );
-};
-
-export const SessionListTagsSummary = () => {
-  const { metadata, status } = useReviewMetadataContext();
-
-  if (!metadata) {
-    return (
-      <ReviewStatus $unavailable={status === 'unavailable'}>
-        {status === 'unavailable' ? 'Review unavailable' : 'Loading review...'}
-      </ReviewStatus>
-    );
-  }
-
-  const visibleTags = metadata.tags.slice(0, VISIBLE_TAG_LIMIT);
-  const hiddenTagCount = metadata.tags.length - visibleTags.length;
-
-  return (
-    <>
-      {metadata.tags.length ? (
-        <TagList aria-label="Session tags" title={metadata.tags.join(', ')}>
-          {visibleTags.map(tag => (
-            <SessionListTag
-              key={tag}
-              $color={SESSION_TAG_PRESENTATION[tag]?.color || FALLBACK_TAG_COLOR}
-              $presentation={SESSION_TAG_PRESENTATION[tag]}
-            >
-              {SESSION_TAG_PRESENTATION[tag]?.label || tag}
-            </SessionListTag>
-          ))}
-          {hiddenTagCount > 0 && (
-            <SessionListTag $color={FALLBACK_TAG_COLOR}>{`+${hiddenTagCount}`}</SessionListTag>
-          )}
-        </TagList>
-      ) : <ReviewStatus>No Tags</ReviewStatus>}
-      {status === 'unavailable' && (
-        <ReviewStatus $unavailable>Refresh unavailable</ReviewStatus>
-      )}
-    </>
   );
 };

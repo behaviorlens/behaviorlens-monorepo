@@ -1,6 +1,7 @@
 import styled, { css } from 'styled-components';
 import { ModalActions, ModalBody } from '../../ui';
 import { SHELL_COMPACT_MAX_WIDTH } from '../useCompactShellNav';
+import { sidebarRailRow, sidebarRow, sidebarRowActive } from '../shellSidebarRail';
 
 const focusRing = css`
   outline: 2px solid #4276ff;
@@ -21,42 +22,19 @@ export const SavedFiltersNav = styled.div`
 `;
 
 export const SavedFiltersToggle = styled.button`
-  display: flex;
   flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  height: 40px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  color: ${({ $selected }) => ($selected ? '#ffffff' : '#0a1551')};
-  font-family: inherit;
-  font-size: 16px;
-  text-align: left;
-  background: ${({ $selected }) => ($selected ? '#0075e3' : 'transparent')};
-  cursor: pointer;
-  transition: background-color 120ms ease, color 120ms ease;
-
-  &:hover {
-    background: ${({ $selected }) => ($selected ? '#0075e3' : '#f2f5fb')};
-  }
-
-  &:focus-visible {
-    ${focusRing}
-  }
-
-  > svg:first-child {
-    flex: 0 0 auto;
-    width: 20px;
-    height: 20px;
-    color: currentColor;
-  }
-
+  ${sidebarRow}
+  ${({ $collapsed }) => $collapsed && sidebarRailRow}
+  ${({ $selected }) => $selected && sidebarRowActive}
 `;
 
 export const SavedFiltersBody = styled.div`
   display: flex;
+
+  &[hidden] {
+    display: none;
+  }
+
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
@@ -123,18 +101,25 @@ export const SavedFiltersList = styled.ul`
 
 `;
 
+// Pills indented under the Saved Filters tab; a selected one is pale blue so
+// the tab above stays the strong mark.
 export const SavedFiltersItem = styled.li`
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 28px;
+  margin: 0 12px 3px 40px;
   padding: 0 8px;
-  border-radius: 8px;
-  background: ${({ $selected }) => ($selected ? '#eef4ff' : 'transparent')};
+  border-radius: 14px;
+  background: ${({ $selected }) => ($selected ? '#e6f4ff' : 'transparent')};
 
   &:hover,
   &:has(:focus-visible) {
-    background: ${({ $selected }) => ($selected ? '#eef4ff' : '#f2f5fb')};
+    background: ${({ $selected }) => ($selected ? '#e6f4ff' : '#f2f5fb')};
+  }
+
+  @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
+    margin: 0 0 3px;
   }
 `;
 
@@ -144,15 +129,19 @@ export const SavedFiltersItemButton = styled.button`
   gap: 7px;
   flex: 1 1 auto;
   min-width: 0;
-  padding: 6px 0 6px 20px;
+  padding: 6px 0 6px 4px;
   border: 0;
-  color: #0a1551;
+  color: ${({ $selected }) => ($selected ? '#0062c0' : '#4f568a')};
   font-family: inherit;
   font-size: 12px;
   font-weight: ${({ $selected }) => ($selected ? 700 : 500)};
   text-align: left;
   background: transparent;
   cursor: pointer;
+
+  &:hover {
+    color: ${({ $selected }) => ($selected ? '#0062c0' : '#0a1551')};
+  }
 
   &:focus-visible {
     ${focusRing}
@@ -248,7 +237,7 @@ export const SavedFilterModalBody = styled(ModalBody)`
 `;
 
 export const SavedFiltersMessage = styled.div`
-  padding: ${({ $inset }) => ($inset ? '4px 8px 4px 20px' : '0')};
+  padding: ${({ $inset }) => ($inset ? '4px 12px 4px 52px' : '0')};
   font-size: 12px;
   line-height: 1.4;
   color: ${({ $error }) => ($error ? '#dc2626' : '#6f76a7')};
@@ -259,5 +248,5 @@ export const SavedFiltersStatus = styled.div`
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 4px 8px 4px 20px;
+  padding: 4px 12px 4px 52px;
 `;

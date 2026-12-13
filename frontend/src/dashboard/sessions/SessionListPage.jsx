@@ -2,7 +2,7 @@ import React, {
   useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
 } from 'react';
 import {
-  DropdownOption, NotificationContainer, Tag
+  DropdownOption, Tag
 } from '../../ui';
 import {
   IconAngleLeft, IconAngleRight, IconMagnifyingGlass, IconXmark
@@ -20,6 +20,7 @@ import {
 import {
   AppliedFilterChip,
   AppliedFilterChipEdit,
+  AppliedFilterChipText,
   AppliedFilterChipRemove,
   AppliedFilterLabel,
   AppliedFilterRow,
@@ -75,13 +76,7 @@ import { loadSessionListReviewMetadata } from '../review/useSessionListReviewMet
 import { loadSessionListReviewStatuses } from '../review/behaviorLensSessionReviewStatus';
 import { loadReviewerFilterOptions } from '../review/behaviorLensSessionReviewers';
 import SessionListRow, { SessionListRowSkeleton } from './SessionListRow';
-import {
-  buildSessionMatchCounts,
-  buildVisitorCategories,
-  buildVisitorCountries,
-  getSessionContext
-} from './behaviorLensSessionRows';
-import { buildVisitorProfiles } from './behaviorLensVisitorProfiles';
+import { getSessionContext } from './behaviorLensSessionRows';
 import {
   buildAppliedFilterChips,
   buildServerFilters,
@@ -93,7 +88,6 @@ import {
   requiresReviewStatusData,
   writeSessionFilterValues
 } from './behaviorLensSessionFilters';
-import { matchesTagFilters } from '../review/behaviorLensSessionTags';
 import {
   getServerSortValue,
   getSortOption,
@@ -103,7 +97,6 @@ import {
   DEFAULT_SESSION_PAGE_SIZE,
   SESSION_PAGE_SIZE_OPTIONS
 } from './behaviorLensSessionListPaging';
-import { REVIEW_METADATA_NOTIFICATION_ID } from '../review/useSessionReviewMetadata';
 import DashboardPage from './DashboardPage';
 import { sessionPath } from '../shared/behaviorLensPaths';
 
@@ -118,8 +111,8 @@ const EMPTY_LAZY_STATE = {
   values: new Map()
 };
 
-// Bookmarks and tags live on separate Intern endpoints, so they
-// are only fetched when a filter or sort on the current page needs them.
+// Bookmarks live on a separate endpoint, so they are only fetched when the
+// bookmark filter on the current page needs them.
 const useLazySessionData = ({
   enabled, load, sessionCollectionKey, sessionIds
 }) => {
@@ -161,8 +154,7 @@ const useLazySessionData = ({
   const upsert = useCallback((sessionId, value) => {
     setState(previous => {
       const current = previous.values.get(sessionId);
-      if (current?.bookmarked === value?.bookmarked
-        && current?.tags === value?.tags) {
+      if (current?.bookmarked === value?.bookmarked) {
         return previous;
       }
 
@@ -237,7 +229,6 @@ const SessionListPage = () => {
   }, [currentUsername]);
 
   const {
-    activeTags,
     applyFilterValues,
     bookmarkedOnly,
     filterValues,
@@ -263,10 +254,7 @@ const SessionListPage = () => {
   pageRef.current = page;
   pageSizeRef.current = pageSize;
 
-  const visitorCountries = useMemo(() => buildVisitorCountries(), []);
-
   const needsCatalog = requiresSessionListCatalog({
-    activeTags,
     bookmarkedOnly,
     filterValues,
     search,
@@ -277,7 +265,6 @@ const SessionListPage = () => {
     country: filterValues.country || '',
     device: filterValues.device || '',
     duration: filterValues.duration || '',
-    ip: filterValues.ip || '',
     minEvents: filterValues.minEvents || '',
     os: filterValues.os || '',
     priority: filterValues.priority || '',
@@ -285,23 +272,18 @@ const SessionListPage = () => {
     reviewer: filterValues.reviewer || '',
     reviewStatus: filterValues.reviewStatus || '',
     retry: catalogRetryCount,
-    sort: getSortOption(sortBy).scope === 'server' ? '' : sortBy,
-    tags: activeTags
+    sort: getSortOption(sortBy).scope === 'server' ? '' : sortBy
   });
   const retryCatalog = useCallback(() => setCatalogRetryCount(count => count + 1), []);
   const catalogInputsRef = useRef({
-    activeTags,
     bookmarkedOnly,
-    countryByUsername: visitorCountries,
     filterValues,
     search,
     sortBy
   });
   const needsCatalogRef = useRef(needsCatalog);
   catalogInputsRef.current = {
-    activeTags,
     bookmarkedOnly,
-    countryByUsername: visitorCountries,
     filterValues,
     search,
     sortBy
@@ -322,35 +304,26 @@ const SessionListPage = () => {
   }, [location.search, openSaveDialog]);
 
   const reviewMetadata = useLazySessionData({
-    enabled: bookmarkedOnly || activeTags.length > 0,
+    enabled: bookmarkedOnly,
     load: loadReviewMetadata,
     sessionCollectionKey,
     sessionIds
   });
 
   const reviewMetadataPending = reviewMetadata.loading || (
-    (bookmarkedOnly || activeTags.length > 0) && !reviewMetadata.ready
+    bookmarkedOnly && !reviewMetadata.ready
   );
   const lazyDataPending = reviewMetadataPending;
 
-  // Tags, bookmarks, search, Filters popup conditions and client-side sorts
+  // Bookmarks, search, Filters popup conditions and client-side sorts
   // scan the playlist first, then that matching set is paged locally.
   const visibleSessions = useMemo(() => {
     const term = search.trim().toLowerCase();
-    const applyTagFilter = activeTags.length > 0 && reviewMetadata.ready;
     const applyBookmarkFilter = bookmarkedOnly && reviewMetadata.ready;
     const entries = sessions
-      .map(session => {
-        const sessionId = getSessionListItemId(session);
-        return {
-          session,
-          sessionId,
-          tags: reviewMetadata.values.get(sessionId)?.tags || []
-        };
-      })
+      .map(session => ({ session, sessionId: getSessionListItemId(session) }))
       .filter(entry => matchesSearchTerm(entry.session, entry.sessionId, term))
-      .filter(entry => matchesClientFilters(entry.session, filterValues, visitorCountries))
-      .filter(entry => (applyTagFilter ? matchesTagFilters(entry.tags, activeTags) : true))
+      .filter(entry => matchesClientFilters(entry.session, filterValues))
       .filter(entry => (
         applyBookmarkFilter
           ? reviewMetadata.values.get(entry.sessionId)?.bookmarked === true
@@ -359,15 +332,13 @@ const SessionListPage = () => {
 
     return sortSessionsClientSide(entries, sortBy);
   }, [
-    activeTags,
     bookmarkedOnly,
     filterValues,
     reviewMetadata.ready,
     reviewMetadata.values,
     search,
     sessions,
-    sortBy,
-    visitorCountries
+    sortBy
   ]);
   const {
     fadeBottom: playlistFadeBottom,
@@ -432,9 +403,7 @@ const SessionListPage = () => {
       const filters = JSON.parse(activeFiltersKey);
       const catalogEnabled = needsCatalogRef.current;
       const catalogInputs = catalogInputsRef.current;
-      const needsReviewMetadata = (
-        catalogInputs.activeTags.length > 0 || catalogInputs.bookmarkedOnly
-      );
+      const needsReviewMetadata = catalogInputs.bookmarkedOnly;
       const needsReviewRecords = (
         requiresReviewStatusData(catalogInputs.filterValues)
         || requiresReviewerData(catalogInputs.filterValues)
@@ -455,9 +424,7 @@ const SessionListPage = () => {
               reviewStatusBySessionId: new Map()
             };
           const matches = filterCatalogSessions({
-            activeTags: catalogInputs.activeTags,
             bookmarkedOnly: catalogInputs.bookmarkedOnly,
-            countryByUsername: catalogInputs.countryByUsername,
             filterValues: catalogInputs.filterValues,
             metadataBySessionId: reviewResult.values,
             priorityBySessionId: reviewRecordResult.priorityBySessionId,
@@ -673,11 +640,7 @@ const SessionListPage = () => {
   const hiddenOnPage = needsCatalog ? 0 : sessions.length - visibleSessions.length;
   const sortOption = getSortOption(sortBy);
   const sortsWithinPage = !needsCatalog && sortOption.scope !== 'server' && pageCount > 1;
-  const sessionMatchCounts = useMemo(() => buildSessionMatchCounts(sessions), [sessions]);
-  const visitorCategories = useMemo(
-    () => buildVisitorCategories(buildVisitorProfiles(sessions)),
-    [sessions]
-  );
+  const hasActiveListFilters = Boolean(search.trim()) || activeFilterCount > 0 || bookmarkedOnly;
   const showSessionListEmptyState = (
     !loading && !listError && !lazyDataPending && visibleSessions.length === 0
   );
@@ -729,7 +692,7 @@ const SessionListPage = () => {
         />
       </SavedFilterToolbar>
 
-      {appliedFilterChips.length > 0 && (
+      {(appliedFilterChips.length > 0 || bookmarkedOnly) && (
         <AppliedFilterRow aria-label="Applied filters" role="list">
           <AppliedFilterLabel role="presentation">Active Filters</AppliedFilterLabel>
           {appliedFilterChips.map(chip => (
@@ -760,10 +723,26 @@ const SessionListPage = () => {
               </Tag>
             </AppliedFilterChip>
           ))}
+          {bookmarkedOnly && (
+            <AppliedFilterChip
+              role="listitem"
+              data-behaviorlens-applied-filter-chip=""
+            >
+              <Tag closable={false} size="small" colorStyle="gray">
+                <AppliedFilterChipText>Bookmarked only</AppliedFilterChipText>
+                <AppliedFilterChipRemove
+                  type="button"
+                  aria-label="Remove Bookmarked only filter"
+                  onClick={() => updateBookmarkedOnly(false, selectedSavedFilter)}
+                >
+                  <IconXmark aria-hidden="true" />
+                </AppliedFilterChipRemove>
+              </Tag>
+            </AppliedFilterChip>
+          )}
         </AppliedFilterRow>
       )}
 
-      <NotificationContainer containerId={REVIEW_METADATA_NOTIFICATION_ID} />
       {showSessionListEmptyState ? (
         <SessionListEmptyState role="status">
           <SessionListEmptyIllustration aria-hidden="true">
@@ -772,23 +751,25 @@ const SessionListPage = () => {
           <SessionListEmptyCopy>
             <SessionListEmptyTitle>No session data yet.</SessionListEmptyTitle>
             <SessionListEmptyDescription>
-              No sessions match your current filters. Adjust your filters and try again.
+              {hasActiveListFilters
+                ? 'No sessions match your current filters. Adjust your filters and try again.'
+                : 'No sessions have been recorded for this project yet. Install the recorder snippet in Project Settings to start capturing visits.'}
             </SessionListEmptyDescription>
           </SessionListEmptyCopy>
         </SessionListEmptyState>
       ) : (
         <DashboardPage
           error={dashboardError}
+          hasActiveFilters={hasActiveListFilters}
           loading={dashboardLoading}
-          savedFilterMode={Boolean(selectedSavedFilter)}
           sessions={dashboardSessions}
           playlist={(
-            <SavedFilterPlaylistCard $savedFilterMode={Boolean(selectedSavedFilter)}>
+            <SavedFilterPlaylistCard>
               <PlaylistHeader>
                 <SavedFilterPlaylistTitle>
                   Session Playlist
                 </SavedFilterPlaylistTitle>
-                <SavedFilterBookmarkedToggleLabel $savedFilterMode={Boolean(selectedSavedFilter)}>
+                <SavedFilterBookmarkedToggleLabel>
                   <VisuallyHiddenInput
                     type="checkbox"
                     checked={bookmarkedOnly}
@@ -810,34 +791,25 @@ const SessionListPage = () => {
                       Array.from({ length: pageSize || DEFAULT_SESSION_PAGE_SIZE }).map((skeletonRow, rowIndex) => (
                         <SessionListRowSkeleton
                           key={`skeleton-${rowIndex}`}
-                          showTags={!selectedSavedFilter}
                         />
                       ))
                     ) : (
                       visibleSessions.map(({ session, sessionId }) => {
                         const returnTo = `${location.pathname}${location.search}`;
                         const detailParams = new URLSearchParams({ returnTo });
-                        const context = getSessionContext({
-                          matchCount: sessionMatchCounts.get(session.username),
-                          username: session.username,
-                          visitorCategories
-                        });
+                        const context = getSessionContext({ session });
 
                         return (
                           <SessionListReviewMetadataProvider
                             key={sessionId}
                             sessionId={sessionId}
-                            onMetadataChange={
-                        bookmarkedOnly || activeTags.length > 0
-                          ? reviewMetadata.upsert
-                          : undefined
-                      }
-                            revalidate={!bookmarkedOnly && !activeTags.length}
+                            onMetadataChange={bookmarkedOnly ? reviewMetadata.upsert : undefined}
+                            revalidate={!bookmarkedOnly}
                           >
                             <SessionListRow
                               contextLabel={context.label}
                               contextVariant={context.variant}
-                              country={visitorCountries.get(session.username) || ''}
+                              country={session.country || ''}
                               detailLocation={{
                                 pathname: sessionPath(sessionId),
                                 search: `?${detailParams.toString()}`,
@@ -846,7 +818,6 @@ const SessionListPage = () => {
                               entered={enteredSessionIds.has(String(sessionId))}
                               session={session}
                               sessionId={sessionId}
-                              showTags={!selectedSavedFilter}
                             />
                           </SessionListReviewMetadataProvider>
                         );
@@ -873,7 +844,7 @@ const SessionListPage = () => {
           || (reviewMetadata.ready && reviewMetadata.failedSessionIds.length > 0)
               ) && (
               <EmptyState role="status">
-                Bookmark and tag information could not be loaded for some sessions.
+                Bookmark information could not be loaded for some sessions.
                 <RetryButton
                   type="button"
                   onClick={catalogFailedSessionIds.length > 0 ? retryCatalog : reviewMetadata.retry}

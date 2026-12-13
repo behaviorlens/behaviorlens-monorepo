@@ -1,18 +1,12 @@
 import {
   useCallback, useEffect, useRef, useState
 } from 'react';
-import { Notification } from '../../ui';
 import {
   getSessionMetadata,
   getSessionReview,
   listReviewUsers,
-  normalizeSessionTags,
   setSessionBookmark
 } from '../../services/BehaviorLensService';
-import {
-  REVIEW_METADATA_NOTIFICATION_ID,
-  getSessionReviewErrorMessage
-} from './useSessionReviewMetadata';
 
 const MAX_CONCURRENT_METADATA_REQUESTS = 4;
 const MAX_CONCURRENT_REVIEW_REQUESTS = 4;
@@ -38,8 +32,7 @@ const bumpMetadataGeneration = sessionId => {
 };
 
 const normalizeMetadata = response => ({
-  bookmarked: response?.bookmarked === true,
-  tags: normalizeSessionTags(response?.tags)
+  bookmarked: response?.bookmarked === true
 });
 
 const getReviewErrorStatus = error => Number(
@@ -246,12 +239,6 @@ export const clearSessionListReviewMetadataCache = () => {
   reviewUsersPromise = null;
 };
 
-const showBookmarkError = message => Notification.show({
-  description: message,
-  colorStyle: 'error',
-  containerId: REVIEW_METADATA_NOTIFICATION_ID
-});
-
 const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataChange) => {
   const [observedNode, setObservedNode] = useState(null);
   const [visible, setVisible] = useState(false);
@@ -372,7 +359,7 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
       };
       metadataCache.set(sessionId, confirmedMetadata);
       setResult(previous => ({ ...previous, metadata: confirmedMetadata }));
-    } catch (error) {
+    } catch {
       if (bookmarkRequestRef.current !== requestId) {
         return;
       }
@@ -381,7 +368,6 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
       bumpMetadataGeneration(sessionId);
       metadataCache.set(sessionId, revertedMetadata);
       setResult(previous => ({ ...previous, metadata: revertedMetadata }));
-      showBookmarkError(getSessionReviewErrorMessage(error, 'The bookmark could not be updated.'));
     } finally {
       if (bookmarkRequestRef.current === requestId) {
         bookmarkPendingRef.current = false;

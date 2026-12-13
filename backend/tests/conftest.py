@@ -108,7 +108,7 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> Iterator[Harness]:
         db.commit()
         project_id = str(project.id)
 
-    from app import tasks
+    from app import seed, tasks
     from app.main import create_app
 
     store = MemoryObjectStore()
@@ -132,5 +132,7 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> Iterator[Harness]:
     # Background jobs reach the same database and store.
     monkeypatch.setattr(tasks, "get_sessionmaker", lambda: make_session)
     monkeypatch.setattr(tasks, "get_object_store", lambda: store)
+    # The seed stores the demo accounts' pictures there too.
+    monkeypatch.setattr(seed, "get_object_store", lambda: store)
     yield harness
     engine.dispose()

@@ -1,10 +1,10 @@
 import pytest
 from sqlalchemy import select
 
-from app.models import Membership, Organization, Project
+from app.models import Note, Organization, Project, RecordedSession, SavedFilter
 from app.projects_api import slug_from_name
 from app.ratelimit import get_auth_rate_limiter
-from tests.conftest import PROJECT_KEY, PROJECT_ORIGIN, Harness
+from tests.conftest import OTHER_PROJECT_KEY, PROJECT_KEY, PROJECT_ORIGIN, Harness
 
 SETTINGS = {
     "name": "Shop renamed",
@@ -177,19 +177,22 @@ def test_update_validates_its_fields(harness: Harness, change: dict) -> None:
     assert harness.client.get("/api/v1/projects/shop").json()["name"] == "Shop"
 
 
-def test_only_owners_change_settings_keys_and_members(harness: Harness) -> None:
-    member = harness.signed_in("member", "shop")
-    for method, path, body in [
-        ("PUT", "/api/v1/projects/shop", SETTINGS),
-        ("POST", "/api/v1/projects/shop/ingest-key", None),
-        ("DELETE", "/api/v1/projects/shop/users/reviewer", None),
-    ]:
-        response = member.request(method, path, json=body)
-        assert response.status_code == 403, f"{method} {path}"
-        assert response.json()["errorCode"] == "OWNER_REQUIRED"
-    # Members still read the settings and the member list.
-    assert member.get("/api/v1/projects/shop").json()["ingest_key"] == PROJECT_KEY
-    assert member.get("/api/v1/projects/shop/users").status_code == 200
+def test_only_the_owner_changes_settings_keys_roles_and_deletes(harness: Harness) -> None:
+    harness.signed_in("zoe", "shop")
+    for username in ("member", "admin"):
+        client = harness.signed_in(username, "shop", role=username)
+        for method, path, body in [
+            ("PUT", "/api/v1/projects/shop", SETTINGS),
+            ("POST", "/api/v1/projects/shop/ingest-key", None),
+            ("PUT", "/api/v1/projects/shop/users/zoe", {"role": "admin"}),
+            ("DELETE", "/api/v1/projects/shop", {"name": "Shop"}),
+        ]:
+            response = client.request(method, path, json=body)
+            assert response.status_code == 403, f"{username}: {method} {path}"
+            assert response.json()["errorCode"] == "OWNER_REQUIRED"
+        # Everyone still reads the settings and the member list.
+        assert client.get("/api/v1/projects/shop").json()["ingest_key"] == PROJECT_KEY
+        assert client.get("/api/v1/projects/shop/users").status_code == 200
 
 
 def test_rotating_the_ingest_key_retires_the_old_one(harness: Harness) -> None:
@@ -234,17 +237,116 @@ def test_owner_removes_a_member_who_then_loses_access(harness: Harness) -> None:
     assert harness.client.delete("/api/v1/projects/shop/users/outsider").status_code == 404
 
 
-def test_the_last_owner_cannot_be_removed(harness: Harness) -> None:
+def _roles(harness: Harness) -> dict[str, str]:
+    items = harness.client.get("/api/v1/projects/shop/users").json()["items"]
+    return {item["username"]: item["role"] for item in items}
+
+
+def test_the_owner_cannot_leave_or_be_removed(harness: Harness) -> None:
     refused = harness.client.delete("/api/v1/projects/shop/users/reviewer")
     assert refused.status_code == 409
-    assert refused.json()["errorCode"] == "LAST_OWNER"
-    co_owner = harness.signed_in("co-owner", "shop", role="owner")
-    # With a second owner, either can go, the one asking included.
-    assert co_owner.delete("/api/v1/projects/shop/users/co-owner").status_code == 204
+    assert refused.json()["errorCode"] == "OWNER_CANNOT_LEAVE"
+    admin = harness.signed_in("admin", "shop", role="admin")
+    refused = admin.delete("/api/v1/projects/shop/users/reviewer")
+    assert refused.status_code == 403
+    assert refused.json()["errorCode"] == "OWNER_CANNOT_BE_REMOVED"
+    assert _roles(harness)["reviewer"] == "owner"
+
+
+def test_admins_remove_members_and_the_owner_removes_admins(harness: Harness) -> None:
+    admin = harness.signed_in("admin", "shop", role="admin")
+    harness.signed_in("second-admin", "shop", role="admin")
+    for username in ("zoe", "yan"):
+        harness.signed_in(username, "shop")
+    member = harness.signed_in("member", "shop")
+    refused = member.delete("/api/v1/projects/shop/users/zoe")
+    assert refused.status_code == 403
+    assert refused.json()["errorCode"] == "ADMIN_REQUIRED"
+    assert admin.delete("/api/v1/projects/shop/users/zoe").status_code == 204
+    refused = admin.delete("/api/v1/projects/shop/users/second-admin")
+    assert refused.status_code == 403
+    assert refused.json()["errorCode"] == "OWNER_REQUIRED"
+    assert harness.client.delete("/api/v1/projects/shop/users/second-admin").status_code == 204
+    assert harness.client.delete("/api/v1/projects/shop/users/yan").status_code == 204
+    assert sorted(_roles(harness).items()) == [
+        ("admin", "admin"),
+        ("member", "member"),
+        ("reviewer", "owner"),
+    ]
+
+
+def test_admins_and_members_can_leave(harness: Harness) -> None:
+    for username, role in (("admin", "admin"), ("member", "member")):
+        client = harness.signed_in(username, "shop", role=role)
+        assert client.delete(f"/api/v1/projects/shop/users/{username.upper()}").status_code == 204
+        assert client.get("/api/v1/projects/shop").status_code == 404
+        assert client.get("/api/v1/me").json()["projects"] == []
+    assert _roles(harness) == {"reviewer": "owner"}
+
+
+def test_the_owner_changes_admins_and_members(harness: Harness) -> None:
+    zoe = harness.signed_in("zoe", "shop")
+    promoted = harness.client.put("/api/v1/projects/shop/users/Zoe", json={"role": "admin"})
+    assert promoted.status_code == 200
+    assert promoted.json()["role"] == "admin"
+    assert zoe.post("/api/v1/projects/shop/invitations", json={}).status_code == 201
+    demoted = harness.client.put("/api/v1/projects/shop/users/zoe", json={"role": "member"})
+    assert demoted.json()["role"] == "member"
+    assert zoe.post("/api/v1/projects/shop/invitations", json={}).status_code == 403
+    # Nobody becomes owner, and the owner stays one.
+    users = "/api/v1/projects/shop/users"
+    assert harness.client.put(f"{users}/zoe", json={"role": "owner"}).status_code == 422
+    fixed = harness.client.put(f"{users}/reviewer", json={"role": "member"})
+    assert fixed.status_code == 409
+    assert fixed.json()["errorCode"] == "OWNER_ROLE_FIXED"
+    assert harness.client.put(f"{users}/nobody", json={"role": "admin"}).status_code == 404
+
+
+def _record(harness: Harness, key: str, session_id: str, origin: str | None = None) -> None:
+    headers = {"X-BL-Project-Key": key, **({"Origin": origin} if origin else {})}
+    response = harness.anonymous().post(
+        f"/ingest/v1/sessions/{session_id}/events",
+        json={"seq": 0, "events": [{"type": 4, "timestamp": 1_800_000_000_000, "data": {}}]},
+        headers=headers,
+    )
+    assert response.status_code == 202
+
+
+def test_the_owner_deletes_the_project_and_everything_in_it(harness: Harness) -> None:
+    shop_session = "0123456789abcdef0123456789abcdef0001"
+    other_session = "0123456789abcdef0123456789abcdef0002"
+    _record(harness, PROJECT_KEY, shop_session, PROJECT_ORIGIN)
+    _record(harness, OTHER_PROJECT_KEY, other_session)
+    note = harness.client.post(
+        f"/api/v1/projects/shop/sessions/{shop_session}/notes",
+        json={"text": "x", "replay_time_ms": 0},
+    )
+    assert note.status_code == 201
+    saved = harness.client.post(
+        "/api/v1/projects/shop/saved-filters", json={"name": "F", "filters": {}}
+    )
+    assert saved.status_code == 201
+    member = harness.signed_in("member", "shop")
+
+    refused = harness.client.request("DELETE", "/api/v1/projects/shop", json={"name": "shop"})
+    assert refused.status_code == 422
+    assert refused.json()["errorCode"] == "PROJECT_NAME_MISMATCH"
+    assert harness.client.request("DELETE", "/api/v1/projects/shop", json={}).status_code == 422
+
+    deleted = harness.client.request("DELETE", "/api/v1/projects/shop", json={"name": " Shop "})
+    assert deleted.status_code == 204
+    assert harness.client.get("/api/v1/projects/shop").status_code == 404
+    assert member.get("/api/v1/me").json()["projects"] == []
+    assert _batch(harness, PROJECT_KEY, PROJECT_ORIGIN).status_code == 401
+    # Only the other project's rows and recordings are left.
     with harness.make_session() as db:
-        project_id = db.scalars(select(Project.id).where(Project.slug == "shop")).one()
-        roles = db.scalars(select(Membership.role).where(Membership.project_id == project_id)).all()
-    assert roles == ["owner"]
+        assert db.scalars(select(RecordedSession.id)).all() == [other_session]
+        assert db.scalar(select(Project.id).where(Project.slug == "shop")) is None
+        assert db.scalars(select(Note.id)).all() == []
+        assert db.scalars(select(SavedFilter.id)).all() == []
+    stored = harness.store.keys()
+    assert not any(shop_session in key for key in stored)
+    assert any(other_session in key for key in stored)
 
 
 def test_invitation_preview_names_the_project_until_it_is_used(harness: Harness) -> None:
@@ -255,6 +357,7 @@ def test_invitation_preview_names_the_project_until_it_is_used(harness: Harness)
         "project_name": "Shop",
         "role": "member",
         "invited_by": "Reviewer",
+        "invited_by_avatar_url": None,
     }
     assert harness.anonymous().get("/api/v1/auth/invitations/unknown").status_code == 404
     newcomer = harness.signed_in("newcomer")

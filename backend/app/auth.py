@@ -44,7 +44,11 @@ router = APIRouter(prefix="/api/v1", tags=["auth"])
 CSRF_HEADER = "X-BL-CSRF"
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_-]{3,32}$")
-Role = Literal["owner", "member"]
+# Every project has exactly one owner, the user who created it. Admins invite people and
+# remove members; members take part in the project without managing it.
+Role = Literal["owner", "admin", "member"]
+# Invitations never make an owner.
+InvitationRole = Literal["admin", "member"]
 
 Db = Annotated[Session, Depends(get_db)]
 AttemptLimiter = Annotated[AuthRateLimiter, Depends(get_auth_rate_limiter)]
@@ -176,13 +180,13 @@ class MeResponse(BaseModel):
 
 
 class InvitationRequest(BaseModel):
-    role: Role = "member"
+    role: InvitationRole = "member"
 
 
 class InvitationCreated(BaseModel):
     # Shown once: only its hash is stored.
     token: str
-    role: Role
+    role: InvitationRole
     project: str
     expires_at: str
 
@@ -193,9 +197,11 @@ class InvitationAccepted(BaseModel):
 
 class InvitationPreview(BaseModel):
     project_name: str
-    role: Role
-    # Display name of the owner who created the link; None once that account is gone.
+    role: InvitationRole
+    # Display name of whoever created the link; None once that account is gone.
     invited_by: str | None = None
+    # Their picture, when they have one.
+    invited_by_avatar_url: str | None = None
 
 
 # Sessions
@@ -286,27 +292,52 @@ def _membership(db: Session, project_ref: str, user: User) -> tuple[Project, Mem
     return project, membership
 
 
+def role_of(value: str | None) -> Role:
+    """A stored role as the API names it; anything unknown counts as a plain member."""
+    if value == "owner":
+        return "owner"
+    if value == "admin":
+        return "admin"
+    return "member"
+
+
+def owner_required() -> AuthError:
+    return AuthError(403, "OWNER_REQUIRED", "Only the project owner can do this.")
+
+
 def member_project(project_ref: str, user: CurrentUser, db: Db) -> Project:
     return _membership(db, project_ref, user)[0]
 
 
+def project_membership(project_ref: str, user: CurrentUser, db: Db) -> Membership:
+    """The signed-in user's own membership, for routes whose rules depend on the role."""
+    return _membership(db, project_ref, user)[1]
+
+
 def owner_project(project_ref: str, user: CurrentUser, db: Db) -> Project:
     project, membership = _membership(db, project_ref, user)
-    if membership.role != "owner":
-        raise AuthError(403, "OWNER_REQUIRED", "Only a project owner can do this.")
+    if role_of(membership.role) != "owner":
+        raise owner_required()
+    return project
+
+
+def admin_project(project_ref: str, user: CurrentUser, db: Db) -> Project:
+    project, membership = _membership(db, project_ref, user)
+    if role_of(membership.role) == "member":
+        raise AuthError(403, "ADMIN_REQUIRED", "Only the project owner or an admin can do this.")
     return project
 
 
 MemberProject = Annotated[Project, Depends(member_project)]
+# Declared after the project dependency in a route, it reuses the same lookup.
+MyMembership = Annotated[Membership, Depends(project_membership)]
+AdminProject = Annotated[Project, Depends(admin_project)]
 OwnerProject = Annotated[Project, Depends(owner_project)]
 
 
 def _project_membership(project: Project, role: str) -> ProjectMembership:
     return ProjectMembership(
-        id=str(project.id),
-        slug=project.slug,
-        name=project.name,
-        role="owner" if role == "owner" else "member",
+        id=str(project.id), slug=project.slug, name=project.name, role=role_of(role)
     )
 
 
@@ -411,8 +442,15 @@ def me(user: CurrentUser, session: CurrentSession, db: Db) -> MeResponse:
     operation_id="createInvitation",
 )
 def create_invitation(
-    body: InvitationRequest, project: OwnerProject, user: CurrentUser, db: Db
+    body: InvitationRequest,
+    project: AdminProject,
+    membership: MyMembership,
+    user: CurrentUser,
+    db: Db,
 ) -> InvitationCreated:
+    """The owner invites admins and members; admins invite members."""
+    if body.role == "admin" and role_of(membership.role) != "owner":
+        raise AuthError(403, "OWNER_REQUIRED", "Only the project owner can invite admins.")
     token = secrets.token_urlsafe(32)
     invitation = Invitation(
         project_id=project.id,
@@ -454,8 +492,9 @@ def get_invitation(token: str, db: Db) -> InvitationPreview:
     inviter = db.get(User, invitation.created_by) if invitation.created_by else None
     return InvitationPreview(
         project_name=project.name,
-        role="owner" if invitation.role == "owner" else "member",
+        role="admin" if invitation.role == "admin" else "member",
         invited_by=inviter.display_name if inviter else None,
+        invited_by_avatar_url=inviter.avatar_url if inviter else None,
     )
 
 
@@ -475,7 +514,8 @@ def accept_invitation(token: str, user: CurrentUser, db: Db) -> InvitationAccept
     if membership is None:
         if invitation.accepted_at is not None:
             raise _invitation_invalid()
-        membership = Membership(project_id=project.id, user_id=user.id, role=invitation.role)
+        role = "admin" if invitation.role == "admin" else "member"
+        membership = Membership(project_id=project.id, user_id=user.id, role=role)
         db.add(membership)
         invitation.accepted_by = user.id
         invitation.accepted_at = now

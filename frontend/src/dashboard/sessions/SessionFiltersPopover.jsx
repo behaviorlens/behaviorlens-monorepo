@@ -30,10 +30,7 @@ import {
   PopoverClose,
   PopoverFooter,
   PopoverGhostButton,
-  PopoverPrimaryButton,
-  MomentTagPill,
-  NOTE_TAG_PRESENTATION,
-  TagOptionMenuStyle
+  PopoverPrimaryButton
 } from './ScBehaviorLensSessionPopovers';
 import useSessionListPopover from './useSessionListPopover';
 import {
@@ -221,69 +218,6 @@ const ConditionValue = ({
   autoOpen = false, field, id, onChange, onOpened = NOOP, value
 }) => {
   useRevealFilterValue(autoOpen, field, id, onOpened);
-  if (field.control === 'multiselect') {
-    // The draft (and URL) keep the comma-joined list; the dropdown works on
-    // the array form and selections are stored back in allowlist order.
-    const selectedValues = value ? value.split(',') : [];
-    return (
-      <>
-        <TagOptionMenuStyle />
-        <FilterValueSelect
-          id={id}
-          multiple
-          zIndex={FILTER_DROPDOWN_Z_INDEX}
-          value={selectedValues}
-          $placeholder={!selectedValues.length}
-          $tagPills
-          placeholder={field.placeholder}
-          aria-label={`${field.label} value`}
-          data-behaviorlens-filter-value={field.key}
-          onChange={nextValues => onChange(
-            field.options
-              .filter(option => nextValues.includes(option.value))
-              .map(option => option.value)
-              .join(',')
-          )}
-        >
-          {field.options.map(option => {
-            const presentation = NOTE_TAG_PRESENTATION[option.value] || {
-              background: `${option.color}1f`,
-              border: option.color,
-              color: option.color
-            };
-            const selected = selectedValues.includes(option.value);
-            return (
-              <DropdownOption
-                key={option.value}
-                value={option.value}
-                className="behaviorlens-tag-option"
-                style={{
-                  '--behaviorlens-tag-border': presentation.border,
-                  '--behaviorlens-tag-color': presentation.color
-                }}
-                tagStyles={{
-                  backgroundColor: presentation.background,
-                  border: `1px solid ${presentation.color}`,
-                  borderRadius: '999px',
-                  boxSizing: 'border-box',
-                  color: presentation.color
-                }}
-              >
-                <MomentTagPill
-                  data-tag-option-pill
-                  $presentation={presentation}
-                  $selected={selected}
-                >
-                  {option.label}
-                </MomentTagPill>
-              </DropdownOption>
-            );
-          })}
-        </FilterValueSelect>
-      </>
-    );
-  }
-
   if (field.control === 'reviewer') {
     return <FilterReviewerValue id={id} value={value} onChange={onChange} />;
   }

@@ -16,13 +16,21 @@ Two tests keep this document honest:
 
 ## Rules that hold everywhere
 
-- **Base path.** Every route is under `/api/v1`. Every route except health and sign-in is
-  under `/api/v1/projects/{project_ref}`, where `project_ref` is the project's slug or id.
+- **Base path.** Every route is under `/api/v1`. Every route except health, sign-in and profile
+  pictures is under `/api/v1/projects/{project_ref}`, where `project_ref` is the project's slug or id.
   "`…/x`" below means `/api/v1/projects/{project_ref}/x`.
 - **Sign-in.** A session cookie (`bl_session`, httpOnly). Without it: `401`.
+- **Profile pictures** are public. A user's `avatar_url` (`avatar` in the people list) is
+  `/api/v1/avatars/{user_id}` once a picture is stored: `GET` it with no sign-in for the
+  image (JPEG, PNG or WebP), or `404 AVATAR_NOT_FOUND`. The dashboard loads it in an
+  `<img>`, so it has no service function. Pictures live in object storage.
 - **Membership.** A project the signed-in user does not belong to answers `404`
   `{"detail": "Project not found"}`, the same as a project that does not exist. A session
   of another project answers `404` `{"detail": "Session not found"}`.
+- **Roles.** A project has one **owner**, the user who created it, plus **admins** and
+  **members**. The owner changes the settings and roles, removes anyone else, and deletes
+  the project; it cannot leave or be removed. Admins invite members and remove members.
+  Admins and members can leave. A role the user lacks answers `403`.
 - **Writes** (`POST`, `PUT`, `DELETE`) must send the CSRF token in `X-BL-CSRF`. The
   dashboard's HTTP client copies it from the `bl_csrf` cookie. Without it: `403`.
 - **Methods.** `GET`, `POST`, `PUT`, `DELETE` only. A `PUT` that changes part of a
@@ -52,8 +60,7 @@ only the queries on the server.
 | Saved Filters | Per member, 50 each per project | The sidebar shows no owner, so a shared list would let anyone delete anyone's filter |
 | Entered sessions | Per member | "Seen" is about one person |
 | Review record | One per session, shared | A session has one reviewer and one status |
-| Session tags | The union of the session's notes' tags | The service layer has no call that sets tags on a session |
-| Who edits a note or reply? | Its author only | Owners moderate by removing members, not by editing others' words |
+| Who edits a note or reply? | Its author only | Owners and admins moderate by removing members, not by editing others' words |
 
 ## Sign-in and projects
 
@@ -63,19 +70,21 @@ only the queries on the server.
 | `signIn` | `POST /auth/login` `{username, password}` (username or email) | `Me`; `401 INVALID_CREDENTIALS`; `429 RATE_LIMITED` |
 | `register` | `POST /auth/register` `{username, email, display_name, password}` | `201 Me`; `409 USERNAME_TAKEN` or `EMAIL_TAKEN`; `429` |
 | `signOut` | `POST /auth/logout` | `204` |
-| `getInvitation` | `GET /auth/invitations/{token}` (no sign-in) | `{project_name, role, invited_by}` (`invited_by`: the inviting owner's display name, or `null` once that account is gone); `404 INVITATION_INVALID` |
+| `getInvitation` | `GET /auth/invitations/{token}` (no sign-in) | `{project_name, role, invited_by, invited_by_avatar_url}` (`role`: `"admin"` or `"member"`; `invited_by`: the inviter's display name, or `null` once that account is gone; `invited_by_avatar_url`: their picture, or `null`); `404 INVITATION_INVALID` |
 | `acceptInvitation` | `POST /auth/invitations/{token}/accept` | `{project: ProjectRef}`; `404 INVITATION_INVALID` |
-| `createInvitation` | `POST …/invitations` `{role}` (owners) | `201 {token, role, project, expires_at}`; `403 OWNER_REQUIRED` |
+| `createInvitation` | `POST …/invitations` `{role}` (`"admin"` or `"member"`; the owner, or an admin inviting a member) | `201 {token, role, project, expires_at}`; `403 ADMIN_REQUIRED` (a member) or `OWNER_REQUIRED` (an admin inviting an admin) |
 | `createProject` | `POST /projects` `{name, site_url}` (name of 3+ characters; the API makes the slug from it, numbered when taken: `shop-2`) | `201 Project`; `422 SLUG_INVALID` (no 3 letters or digits in the name); `409 SLUG_TAKEN` only when two requests race |
 | `getProject` | `GET …` | `Project` |
-| `updateProject` | `PUT …` `{name, site_url, allowed_origins, retention_days}` (owners; all four) | `Project` |
-| `rotateIngestKey` | `POST …/ingest-key` (owners) | `Project` with a new `ingest_key` |
+| `updateProject` | `PUT …` `{name, site_url, allowed_origins, retention_days}` (the owner; all four) | `Project`; `403 OWNER_REQUIRED` |
+| `deleteProject` | `DELETE …` `{name}` (the owner; the project's name, typed to confirm) | `204`, with its sessions, recordings, notes, reviews, Saved Filters and invitations; `422 PROJECT_NAME_MISMATCH`; `403 OWNER_REQUIRED` |
+| `rotateIngestKey` | `POST …/ingest-key` (the owner) | `Project` with a new `ingest_key`; `403 OWNER_REQUIRED` |
 | `listProjectMembers`, `listReviewUsers` | `GET …/users` | `{total, items: [User]}` |
-| `removeProjectMember` | `DELETE …/users/{username}` (owners) | `204`; `404 MEMBER_NOT_FOUND`; `409 LAST_OWNER` |
+| `setProjectMemberRole` | `PUT …/users/{username}` `{role}` (`"admin"` or `"member"`; the owner) | `User`; `404 MEMBER_NOT_FOUND`; `409 OWNER_ROLE_FIXED`; `403 OWNER_REQUIRED` |
+| `removeProjectMember` | `DELETE …/users/{username}` (the owner removes anyone else, admins remove members; your own username leaves) | `204`; `404 MEMBER_NOT_FOUND`; `403 ADMIN_REQUIRED`, `OWNER_REQUIRED` (an admin removing an admin) or `OWNER_CANNOT_BE_REMOVED`; `409 OWNER_CANNOT_LEAVE` |
 
 ```
 Me         { user: {username, display_name, email, avatar_url}, projects: [ProjectRef], csrf_token }
-ProjectRef { id, slug, name, role }                      role: "owner" | "member"
+ProjectRef { id, slug, name, role }                      role: "owner" | "admin" | "member"
 Project    { id, name, slug, site_url, ingest_key, allowed_origins, retention_days,
              recorder_url, api_url, snippet }
 User       { username, display_name, email, avatar_url, role }
@@ -93,28 +102,26 @@ picker and reviewer menus; `listProjectMembers` maps it to
 | `getReplay` | `GET …/sessions/{session_id}/replay` | `{session_id, event_count, raw_event_count, meta, events}`; `413 BEHAVIORLENS_REPLAY_TOO_LARGE` |
 | `setSessionEntered` | `PUT …/sessions/{session_id}/entered` `{entered: true}` | `{session_id, entered}` |
 | `listEnteredSessions` | `GET …/entered-sessions` | `{total, items: [{session_id}]}` |
-| `getSessionMetadata` | `GET …/sessions/{session_id}/metadata` | `{session_id, tags, bookmarked}` |
-| `setSessionBookmark` | `PUT …/sessions/{session_id}/metadata` `{bookmarked}` | `{session_id, tags, bookmarked}` |
+| `getSessionMetadata` | `GET …/sessions/{session_id}/metadata` | `{session_id, bookmarked}` |
+| `setSessionBookmark` | `PUT …/sessions/{session_id}/metadata` `{bookmarked}` | `{session_id, bookmarked}` |
 
 `event_count` is the Activity Log count; `raw_event_count` is the rrweb event count.
-`tags` is always a subset of `bug`, `ux-issue`, `rage-click`, `follow-up`, `important`,
-`false-positive`, in that order.
 
 ## Notes and replies
 
 | Service function | Request | Answers |
 | --- | --- | --- |
 | `listSessionNotes` | `GET …/sessions/{session_id}/notes` | `[Note]`, newest first |
-| `createSessionNote` | `POST …/sessions/{session_id}/notes` `{text, tags, replay_time_ms}` | `201 Note`; `400 NOTE_EMPTY` (no text and no tags) |
-| `replaceSessionNote` | `PUT …/sessions/{session_id}/notes/{note_id}` `{text}` | `Note`; `403 NOT_AUTHOR`; `404 NOTE_NOT_FOUND` |
+| `createSessionNote` | `POST …/sessions/{session_id}/notes` `{text, replay_time_ms}` | `201 Note`; `400 NOTE_EMPTY` (no text) |
+| `replaceSessionNote` | `PUT …/sessions/{session_id}/notes/{note_id}` `{text}` | `Note`; `400 NOTE_EMPTY`; `403 NOT_AUTHOR`; `404 NOTE_NOT_FOUND` |
 | `deleteSessionNote` | `DELETE …/sessions/{session_id}/notes/{note_id}` | `204`; `403`; `404`. Deletes the thread and its inbox rows |
 | `listNoteReplies` | `GET …/notes/{note_id}/replies` | `{total, items: [Reply]}`, oldest first |
-| `createNoteReply` | `POST …/notes/{note_id}/replies` `{text, reply_to_id?, origin_inbox_item_id?}` | `201 Reply`; `404 REPLY_NOT_FOUND` (the reply answered is gone) |
-| `replaceNoteReply` | `PUT …/notes/{note_id}/replies/{reply_id}` `{text}` | `Reply`; `403`; `404` |
+| `createNoteReply` | `POST …/notes/{note_id}/replies` `{text, reply_to_id?, origin_inbox_item_id?}` | `201 Reply`; `400 REPLY_EMPTY` (no text); `404 REPLY_NOT_FOUND` (the reply answered is gone) |
+| `replaceNoteReply` | `PUT …/notes/{note_id}/replies/{reply_id}` `{text}` | `Reply`; `400 REPLY_EMPTY`; `403`; `404` |
 | `deleteNoteReply` | `DELETE …/notes/{note_id}/replies/{reply_id}` | `204`; `403`; `404` |
 
 ```
-Note  { id, session_id, text, tags, replay_time_ms, created_by, created_at, updated_at, reply_count }
+Note  { id, session_id, text, replay_time_ms, created_by, created_at, updated_at, reply_count }
 Reply { id, note_id, text, created_by, created_at, updated_at, reply_to_id,
         reply_to: null | {id, created_by, text, deleted}, origin_inbox_item_id }
 ```
@@ -140,7 +147,7 @@ Each member has their own list. A row is one note or reply, and why that member 
 
 ```
 InboxItem { id, category, session_id, note_id, reply_id, author: {username, display_name},
-            mentioned_usernames, text, tags, replay_time_ms,
+            mentioned_usernames, text, replay_time_ms,
             created_at, updated_at, occurred_at, read, flagged }
 ```
 
@@ -155,8 +162,8 @@ InboxItem { id, category, session_id, note_id, reply_id, author: {username, disp
   author's username or name, ignoring case.
 - `total` counts the filtered rows. `unread_count` counts unread `mention` and `thread`
   rows in the whole list, whatever the filters.
-- For a reply row, `text`, `author` and the timestamps are the reply's, `tags` is empty,
-  and `replay_time_ms` is the note's.
+- For a reply row, `text`, `author` and the timestamps are the reply's, and
+  `replay_time_ms` is the note's.
 - Another member's row answers `404`.
 
 ## Reviews
@@ -185,7 +192,6 @@ Review { session_id, review_status, priority, reviewer, created_by, created_at, 
 | --- | --- | --- |
 | `listSavedFilters` | `GET …/saved-filters` | `{total, limit, items: [SavedFilter]}`, newest first |
 | `createSavedFilter` | `POST …/saved-filters` `{name, filters}` | `201 SavedFilter`; `409 SAVED_FILTER_LIMIT` |
-| `replaceSavedFilter` | `PUT …/saved-filters/{id}` `{name, filters}` | `SavedFilter`; `404 SAVED_FILTER_NOT_FOUND` |
 | `deleteSavedFilter` | `DELETE …/saved-filters/{id}` | `204`; `404` |
 
 ```

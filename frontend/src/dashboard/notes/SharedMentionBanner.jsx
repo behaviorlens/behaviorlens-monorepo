@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
+import { AvatarImage } from '../../ui';
 import { IconPaperPlaneFilled, IconPlayFilled } from '../../ui/icons';
 import {
   MentionBanner,
@@ -14,6 +15,7 @@ import {
   MentionBannerMoment,
   MentionBannerReply,
   MentionBannerReplyAction,
+  MentionBannerReplyCancel,
   MentionBannerReplyActions,
   MentionBannerReplyAvatar,
   MentionBannerReplyBody,
@@ -30,6 +32,7 @@ import {
   MentionComposerActions,
   MentionComposerHint,
   MentionComposerTextarea,
+  MentionCancelButton,
   MentionSendButton
 } from './ScBehaviorLensMentionBanner';
 import {
@@ -40,6 +43,8 @@ import { getMentionableNames, isInboxMention, splitMessageMentions } from './beh
 import { formatDateTime } from './behaviorLensFormat';
 import { formatRelativeTime, formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { EMPTY_ARRAY } from '../../lib/propDefaults';
+import { UserContext } from '../../contexts/UserContext';
+import { getReviewerAvatar, loadReviewerFilterOptions } from '../review/behaviorLensSessionReviewers';
 
 // The question the reviewer came to answer, kept on screen while they answer
 // it. Replying and resolving live here rather than back in the list: this is
@@ -56,11 +61,26 @@ const SharedMentionBanner = ({
   const [deleted, setDeleted] = useState(null);
   const [pending, setPending] = useState(false);
   const [actionError, setActionError] = useState('');
+  const { state: userState } = useContext(UserContext);
+  const [directoryReady, setDirectoryReady] = useState(false);
+  useEffect(() => {
+    let active = true;
+    loadReviewerFilterOptions().then(() => {
+      if (active) setDirectoryReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [replyingTo, setReplyingTo] = useState(null);
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [confirmingNote, setConfirmingNote] = useState(false);
   const inbox = isInboxMention(item);
+  // The author's picture for a note that mentions you; yours for your own note.
+  const bannerAvatar = inbox
+    ? (directoryReady ? getReviewerAvatar(item.author?.username) : '')
+    : (userState?.user?.avatarUrl || '');
   const ownsNote = !inbox;
   const names = Array.from(new Set([
     ...getMentionableNames([item]),
@@ -188,7 +208,10 @@ const SharedMentionBanner = ({
   return (
     <MentionBanner data-testid="behaviorlens-workspace-mention">
       <MentionBannerAvatar aria-hidden="true">
-        {inbox ? (item.author?.initials || 'JS') : 'You'}
+        <AvatarImage
+          src={bannerAvatar}
+          fallback={inbox ? (item.author?.initials || 'JS') : 'You'}
+        />
       </MentionBannerAvatar>
 
       <MentionBannerBody>
@@ -232,7 +255,14 @@ const SharedMentionBanner = ({
               >
                 Save
               </MentionSendButton>
-              <PaneGhost type="button" onClick={() => setEditingNote(false)}>Cancel</PaneGhost>
+              <MentionCancelButton
+                type="button"
+                colorStyle="secondary"
+                variant="outline"
+                onClick={() => setEditingNote(false)}
+              >
+                Cancel
+              </MentionCancelButton>
             </MentionComposerActions>
           </>
         ) : (
@@ -266,13 +296,15 @@ const SharedMentionBanner = ({
             >
               Delete note
             </PaneGhost>
-            <PaneGhost
+            <MentionCancelButton
               type="button"
+              colorStyle="secondary"
+              variant="outline"
               data-testid="behaviorlens-workspace-note-delete-cancel"
               onClick={() => setConfirmingNote(false)}
             >
               Cancel
-            </PaneGhost>
+            </MentionCancelButton>
           </>
         ) : (
           <>
@@ -330,7 +362,14 @@ const SharedMentionBanner = ({
                       >
                         Save
                       </MentionSendButton>
-                      <PaneGhost type="button" onClick={cancelEdit}>Cancel</PaneGhost>
+                      <MentionCancelButton
+                        type="button"
+                        colorStyle="secondary"
+                        variant="outline"
+                        onClick={cancelEdit}
+                      >
+                        Cancel
+                      </MentionCancelButton>
                     </MentionComposerActions>
                   </MentionBannerReplyBody>
                 </MentionBannerReply>
@@ -374,12 +413,14 @@ const SharedMentionBanner = ({
                           >
                             Delete reply
                           </MentionBannerReplyAction>
-                          <MentionBannerReplyAction
+                          <MentionBannerReplyCancel
                             type="button"
+                            colorStyle="secondary"
+                            variant="outline"
                             onClick={() => setConfirmingId(null)}
                           >
                             Cancel
-                          </MentionBannerReplyAction>
+                          </MentionBannerReplyCancel>
                         </>
                       ) : (
                         <>
@@ -468,7 +509,9 @@ const SharedMentionBanner = ({
               <IconPaperPlaneFilled aria-hidden="true" />
               Send reply
             </MentionSendButton>
-            <PaneGhost type="button" onClick={close}>Cancel</PaneGhost>
+            <MentionCancelButton type="button" colorStyle="secondary" variant="outline" onClick={close}>
+              Cancel
+            </MentionCancelButton>
             <MentionComposerHint>⌘ + Enter to send</MentionComposerHint>
           </MentionComposerActions>
         </MentionBannerComposer>

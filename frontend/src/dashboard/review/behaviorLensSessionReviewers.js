@@ -5,6 +5,7 @@ let reviewerFilterOptionsPromise = null;
 
 const toReviewerFilterOptions = users => (
   (Array.isArray(users) ? users : []).map(user => ({
+    avatar: user.avatar || '',
     label: user.name,
     value: user.username
   }))
@@ -48,6 +49,11 @@ export const loadReviewerFilterOptions = () => {
   }
   return reviewerFilterOptionsPromise;
 };
+
+// The person's picture once the directory has loaded, or ''.
+export const getReviewerAvatar = value => (
+  reviewerFilterOptions.find(option => option.value === value)?.avatar || ''
+);
 
 export const getReviewerFilterLabel = value => (
   reviewerFilterOptions.find(option => option.value === value)?.label || String(value || '')

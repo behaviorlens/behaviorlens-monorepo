@@ -2,7 +2,6 @@
 
 GET    .../saved-filters          your Saved Filters, newest first
 POST   .../saved-filters          save one
-PUT    .../saved-filters/{id}     replace its name and filters
 DELETE .../saved-filters/{id}     delete it
 
 (All under /api/v1/projects/{project_ref}.)
@@ -131,20 +130,6 @@ def create_saved_filter(
         updated_at=moment,
     )
     db.add(saved)
-    db.commit()
-    return _out(saved)
-
-
-@router.put(
-    "/saved-filters/{filter_id}", response_model=SavedFilterOut, operation_id="replaceSavedFilter"
-)
-def replace_saved_filter(
-    filter_id: str, body: SavedFilterBody, project: MemberProject, user: CurrentUser, db: Db
-) -> SavedFilterOut:
-    saved = _own_filter(db, project, user, filter_id)
-    saved.name = body.name
-    saved.filters = body.filters
-    saved.updated_at = now()
     db.commit()
     return _out(saved)
 

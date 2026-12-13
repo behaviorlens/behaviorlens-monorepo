@@ -7,7 +7,6 @@ import { StageColumn, WorkspaceBody } from '../workspace/ScBehaviorLensWorkspace
 import {
   InsightsRail
 } from './ScBehaviorLensPageInsights';
-import ReplayContextChrome from '../workspace/ReplayContextChrome';
 import PageInsightsStage from './PageInsightsStage';
 import PageInsightsPlaybackStage from './PageInsightsPlaybackStage';
 import WorkspaceRailSplitter, { useWorkspaceRailWidth } from '../workspace/WorkspaceRailSplitter';
@@ -99,17 +98,16 @@ const useReplayEventScope = payload => {
 // against the DOM that actually exists at the current replay time.
 const PageInsightsWorkspace = ({
   active = true,
-  devToolsOpen = false,
   enrichment = null,
   initialMode = INSIGHTS_MODE_CLICK_MAPS,
   meta,
   onModeChange,
   momentOffsetMs = 0,
+  onNoteSaved,
   onPlayInSessionReplay,
   onPlayingChange,
   onSelectNote,
   onTimeChange,
-  onToggleDevTools,
   payload,
   replayDurationMs = 0,
   skipInactivePreferenceRef = null,
@@ -240,9 +238,6 @@ const PageInsightsWorkspace = ({
     if (!enteringScroll) {
       return;
     }
-    if (devToolsOpen) {
-      onToggleDevTools();
-    }
     const showScrollStage = () => {
       scrollStageFrameRef.current = null;
       setScrollStageVisible(true);
@@ -252,7 +247,7 @@ const PageInsightsWorkspace = ({
       return;
     }
     showScrollStage();
-  }, [devToolsOpen, onModeChange, onToggleDevTools]);
+  }, [onModeChange]);
 
   useEffect(() => () => {
     if (scrollStageFrameRef.current != null
@@ -328,26 +323,18 @@ const PageInsightsWorkspace = ({
       }}
     >
       <StageColumn data-testid="behaviorlens-insights-stage-column">
-        <ReplayContextChrome
-          devToolsOpen={devToolsOpen && activeMode !== INSIGHTS_MODE_SCROLL_MAPS}
-          disabled={activeMode === INSIGHTS_MODE_SCROLL_MAPS}
-          onToggleDevTools={onToggleDevTools}
-          title={meta.page_title}
-          url={pageView?.href || meta.url}
-        />
         <PageInsightsPlaybackStage
           active={active}
           activeMode={activeMode}
           clickAnalysis={clickAnalysis}
           comments={enrichment?.timeline?.comments}
-          devToolsOpen={devToolsOpen && activeMode !== INSIGHTS_MODE_SCROLL_MAPS}
           events={events}
           fullscreenRef={workspaceRef}
+          onNoteSaved={onNoteSaved}
           onPlayerChange={playback.setPlayer}
           onPlayInSessionReplay={onPlayInSessionReplay}
           onPlayingChange={handlePlayingChange}
           onSelectNote={onSelectNote}
-          onSeek={playback.seek}
           onTimeChange={handlePlaybackTimeChange}
           recordedViewport={viewport}
           replayDurationMs={effectiveReplayDurationMs}
@@ -357,8 +344,6 @@ const PageInsightsWorkspace = ({
           targetOffset={playback.target.offset}
           targetRevision={playback.target.revision}
           targetShouldPlay={playback.target.shouldPlay}
-          telemetry={enrichment?.telemetry}
-          url={pageView?.href || meta.url || null}
           scrollStage={(
             <PageInsightsStage
               activeMode={INSIGHTS_MODE_SCROLL_MAPS}
@@ -425,7 +410,6 @@ const PageInsightsWorkspace = ({
 
 PageInsightsWorkspace.propTypes = {
   active: PropTypes.bool,
-  devToolsOpen: PropTypes.bool,
   enrichment: PropTypes.object,
   initialMode: PropTypes.oneOf([
     INSIGHTS_MODE_CLICK_MAPS,
@@ -439,9 +423,10 @@ PageInsightsWorkspace.propTypes = {
   onPlayingChange: PropTypes.func,
   onSelectNote: PropTypes.func,
   onModeChange: PropTypes.func,
+  // After a note is saved, as in Session Replay: open Session Notes.
+  onNoteSaved: PropTypes.func,
   onPlayInSessionReplay: PropTypes.func,
   onTimeChange: PropTypes.func,
-  onToggleDevTools: PropTypes.func.isRequired,
   payload: PropTypes.object.isRequired,
   replayDurationMs: PropTypes.number,
   skipInactivePreferenceRef: PropTypes.shape({ current: PropTypes.bool }),

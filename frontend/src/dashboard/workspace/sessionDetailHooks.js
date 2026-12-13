@@ -29,13 +29,6 @@ const SESSION_DETAIL_TABS = [
     availableInWorkspace: true
   },
   {
-    id: 'sessionLabels',
-    label: 'Tags',
-    bodyId: 'behaviorlens-session-labels-body',
-    availableWhenEmbedded: true,
-    availableInWorkspace: true
-  },
-  {
     id: 'notes',
     label: 'Notes',
     bodyId: 'behaviorlens-session-notes-body',

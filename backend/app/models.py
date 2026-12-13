@@ -263,8 +263,6 @@ class Note(Base):
     )
     author_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     text: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    # A subset of the dashboard's six fixed tags. A session's tags are its notes' tags.
-    tags: Mapped[list[str]] = mapped_column(JsonType, nullable=False, default=list)
     replay_time_ms: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     # Changes only when the text is edited.

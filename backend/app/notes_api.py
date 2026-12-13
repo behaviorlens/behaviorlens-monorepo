@@ -42,8 +42,6 @@ from app.models import InboxItem, Note, NoteMention, NoteReply, Project, User
 
 router = APIRouter(prefix="/api/v1/projects/{project_ref}", tags=["notes"])
 
-# The dashboard's fixed tag vocabulary, in its display order.
-SESSION_TAGS = ["bug", "ux-issue", "rage-click", "follow-up", "important", "false-positive"]
 MAX_TEXT_LENGTH = 5000
 # `@username`, not part of an email address or a longer word.
 MENTION = re.compile(r"(?<![A-Za-z0-9_.@-])@([A-Za-z0-9_-]{3,32})")
@@ -62,18 +60,9 @@ def _clean_text(value: str) -> str:
 
 class NoteCreate(BaseModel):
     text: str = ""
-    tags: list[str] = Field(default_factory=list, max_length=20)
     replay_time_ms: int = Field(ge=0, le=86_400_000)
 
     _text = field_validator("text")(_clean_text)
-
-    @field_validator("tags")
-    @classmethod
-    def _tags(cls, values: list[str]) -> list[str]:
-        unknown = [value for value in values if value not in SESSION_TAGS]
-        if unknown:
-            raise ValueError(f"Unknown tag: {unknown[0]}")
-        return [tag for tag in SESSION_TAGS if tag in values]
 
 
 class TextBody(BaseModel):
@@ -91,7 +80,6 @@ class NoteOut(BaseModel):
     id: str
     session_id: str
     text: str
-    tags: list[str]
     replay_time_ms: int
     created_by: str
     created_at: str
@@ -138,7 +126,6 @@ class InboxItemOut(BaseModel):
     author: InboxAuthor
     mentioned_usernames: list[str]
     text: str
-    tags: list[str]
     replay_time_ms: int
     created_at: str
     updated_at: str
@@ -284,7 +271,6 @@ def _note_out(note: Note, users: dict[uuid.UUID, User], reply_count: int) -> Not
         id=note.id,
         session_id=note.session_id,
         text=note.text,
-        tags=list(note.tags),
         replay_time_ms=note.replay_time_ms,
         created_by=username_of(users, note.author_id),
         created_at=iso(note.created_at),
@@ -357,8 +343,8 @@ def list_session_notes(session: ProjectSession, db: Db) -> list[NoteOut]:
 def create_session_note(
     body: NoteCreate, session: ProjectSession, project: MemberProject, user: CurrentUser, db: Db
 ) -> NoteOut:
-    if not body.text and not body.tags:
-        raise AuthError(400, "NOTE_EMPTY", "Enter a note or select at least one tag.")
+    if not body.text:
+        raise AuthError(400, "NOTE_EMPTY", "Enter a note.")
     moment = now()
     note = Note(
         id=new_id(),
@@ -366,7 +352,6 @@ def create_session_note(
         session_id=session.id,
         author_id=user.id,
         text=body.text,
-        tags=body.tags,
         replay_time_ms=body.replay_time_ms,
         created_at=moment,
         updated_at=moment,
@@ -396,8 +381,8 @@ def replace_session_note(
     if note.session_id != session.id:
         raise AuthError(404, "NOTE_NOT_FOUND", "This note no longer exists.")
     _own(note, user, "note")
-    if not body.text and not note.tags:
-        raise AuthError(400, "NOTE_EMPTY", "Enter a note or select at least one tag.")
+    if not body.text:
+        raise AuthError(400, "NOTE_EMPTY", "Enter a note.")
     note.text = body.text
     note.updated_at = now()
     _sync_mentions(db, project, note, None, user)
@@ -585,8 +570,6 @@ def _inbox_items(db: Session, project: Project, user: User) -> list[InboxItemOut
                 ),
                 mentioned_usernames=[name for name in named if name],
                 text=source.text,
-                # Tags belong to the note; a reply has none of its own.
-                tags=[] if reply else list(note.tags),
                 replay_time_ms=note.replay_time_ms,
                 created_at=iso(source.created_at),
                 updated_at=iso(source.updated_at),

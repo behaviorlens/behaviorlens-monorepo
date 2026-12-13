@@ -16,6 +16,7 @@ import {
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { buildShareMomentUrl } from './behaviorLensShareMomentUrl';
 import { WorkspaceActionPopoverClose } from '../workspace/ScBehaviorLensWorkspace';
+import { copyToClipboard } from '../../lib/clipboard';
 import { NOOP, RETURN_NULL } from '../../lib/propDefaults';
 
 const POPOVER_MAX_HEIGHT = 900;
@@ -30,12 +31,13 @@ const PopoverAnchor = styled.div`
   > .bl-button {
     min-width: 80px;
     height: 32px;
-    padding: 0 8px;
+    /* 7px plus the 1px border: 8px from each edge to the content. */
+    padding: 0 7px;
     border-color: #757fb5;
     border-radius: 4px;
     background: transparent;
     color: #0a1551;
-    font-size: 12px;
+    font-size: 14px;
     font-weight: 500;
   }
 
@@ -48,6 +50,12 @@ const PopoverAnchor = styled.div`
   > .bl-button svg {
     width: 16px;
     height: 16px;
+  }
+
+  /* 8px between icon and label, instead of Mantine's 10px. */
+  > .bl-button .mantine-Button-section {
+    margin: 0;
+    margin-inline-end: 8px;
   }
 `;
 
@@ -145,54 +153,57 @@ const PopoverShareTitle = styled.h3`
 
 const PopoverShareField = styled.div`
   cursor: pointer;
-
-  &:hover button {
-    color: #0a1551;
-  }
 `;
 
+// The input itself is the box; the copy button sits in its right section.
 const PopoverShareInput = styled(InputText)`
   && {
-    box-sizing: border-box;
     width: 100%;
     min-width: 0;
+  }
+
+  && input {
+    box-sizing: border-box;
     height: 36px;
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 36px 0 12px;
     border: 1px solid #d4d8e5;
     border-radius: 4px;
     color: #6c73a8;
     background: #ffffff;
     font-size: 12px;
     text-align: left;
-    overflow: hidden;
-  }
-
-  && input {
-    min-width: 0;
-    padding-left: 0;
-    padding-right: 0;
-    text-align: left;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
   }
+`;
 
-  && button {
-    flex: 0 0 16px;
-    width: 16px;
-    height: 16px;
-    margin-left: 12px;
-    align-self: center;
-    border: 0;
-    padding: 0;
-    background: transparent;
-    color: #6c73a8;
-    cursor: pointer;
-    transition: color 120ms ease;
+const PopoverShareCopyButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #6c73a8;
+  cursor: pointer;
+  transition: color 120ms ease;
+
+  /* Like the Page Insights selector copy: only the icon darkens. */
+  &:hover {
+    color: #0a1551;
   }
 
-  && button svg {
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 1px;
+  }
+
+  svg {
     width: 16px;
     height: 16px;
   }
@@ -205,17 +216,24 @@ const NoteSharePopover = ({
   disabled = false,
   getReplayCurrentTime = RETURN_NULL,
   onNoteSaved = NOOP,
+  onOpenChange = NOOP,
   onOpenPopover = NOOP,
   openRequest = 0
 }) => {
   const anchorRef = useRef(null);
+  const onOpenChangeRef = useRef(onOpenChange);
+  onOpenChangeRef.current = onOpenChange;
   const openRequestRef = useRef(openRequest);
   const triggerRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  // The page holds the Up next countdown while this popover is open.
+  useEffect(() => {
+    onOpenChangeRef.current(open);
+  }, [open]);
+  useEffect(() => () => onOpenChangeRef.current(false), []);
   const [currentReplayTimeMs, setCurrentReplayTimeMs] = useState(0);
   const [popoverMaxHeight, setPopoverMaxHeight] = useState(POPOVER_MAX_HEIGHT);
-  const [selectedTags, setSelectedTags] = useState([]);
   const { mentionUsers, mentionUsersLoading } = useReviewMentionUsers();
   const { controller } = useSessionReviewMetadataContext();
   const shareMomentUrl = useMemo(() => {
@@ -237,8 +255,9 @@ const NoteSharePopover = ({
       setPopoverMaxHeight(POPOVER_MAX_HEIGHT);
       return;
     }
-    const chromeTop = document.querySelector('[data-testid="behaviorlens-replay-context-chrome"]')
-      ?.getBoundingClientRect().top;
+    const chromeTop = document.querySelector(
+      '[data-testid="session-replay-column"], [data-testid="behaviorlens-insights-stage-column"]'
+    )?.getBoundingClientRect().top;
     const shellTop = document.querySelector('[data-behaviorlens-shell]')
       ?.getBoundingClientRect().top;
     const topBoundary = Number.isFinite(chromeTop)
@@ -267,25 +286,7 @@ const NoteSharePopover = ({
     if (!shareMomentUrl) {
       return;
     }
-    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-      try {
-        await navigator.clipboard.writeText(shareMomentUrl);
-        setCopied(true);
-        return;
-      } catch (error) {
-        // Fall through to the selection-based copy path when permission is denied.
-      }
-    }
-    const copyInput = document.createElement('textarea');
-    copyInput.value = shareMomentUrl;
-    copyInput.setAttribute('readonly', '');
-    copyInput.style.position = 'fixed';
-    copyInput.style.opacity = '0';
-    document.body.appendChild(copyInput);
-    copyInput.select();
-    const copySucceeded = document.execCommand?.('copy');
-    document.body.removeChild(copyInput);
-    if (copySucceeded !== false) {
+    if (await copyToClipboard(shareMomentUrl)) {
       setCopied(true);
     }
   }, [shareMomentUrl]);
@@ -306,7 +307,6 @@ const NoteSharePopover = ({
       : (typeof getReplayCurrentTime === 'function' ? getReplayCurrentTime() : null);
     setCopied(false);
     setCurrentReplayTimeMs(Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0);
-    setSelectedTags([]);
     setOpen(true);
   }, [getReplayCurrentTime, onOpenPopover]);
 
@@ -435,8 +435,6 @@ const NoteSharePopover = ({
                   closePopover();
                   onNoteSaved();
                 }}
-                selectedTags={selectedTags}
-                setSelectedTags={setSelectedTags}
                 variant="popover"
               />
             </SessionNotesStateGate>
@@ -450,8 +448,6 @@ const NoteSharePopover = ({
               <PopoverShareInput
                 value={shareMomentUrl}
                 readOnly
-                showLockIconInReadOnly={false}
-                useDefaultStyleInReadOnly
                 aria-label="Share this moment link"
                 title={shareMomentUrl}
                 onKeyDown={event => {
@@ -460,23 +456,25 @@ const NoteSharePopover = ({
                     copyShareMoment();
                   }
                 }}
-                suffix={{
-                  as: 'button',
-                  type: 'button',
-                  icon: copied ? IconCheck : IconCopyFilled,
-                  iconOnly: true,
-                  'aria-label': copied ? 'Copied' : 'Copy share link',
-                  title: copied ? 'Copied' : 'Copy share link',
-                  onMouseDown: event => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                  },
-                  onClick: event => {
-                    event.stopPropagation();
-                    copyShareMoment();
-                  },
-                  'data-testid': 'behaviorlens-share-copy'
-                }}
+                rightSectionPointerEvents="all"
+                rightSection={(
+                  <PopoverShareCopyButton
+                    type="button"
+                    aria-label={copied ? 'Copied' : 'Copy share link'}
+                    title={copied ? 'Copied' : 'Copy share link'}
+                    onMouseDown={event => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                    }}
+                    onClick={event => {
+                      event.stopPropagation();
+                      copyShareMoment();
+                    }}
+                    data-testid="behaviorlens-share-copy"
+                  >
+                    {copied ? <IconCheck aria-hidden="true" /> : <IconCopyFilled aria-hidden="true" />}
+                  </PopoverShareCopyButton>
+                )}
               />
             </PopoverShareField>
           </PopoverShareSection>
@@ -490,6 +488,7 @@ NoteSharePopover.propTypes = {
   disabled: PropTypes.bool,
   getReplayCurrentTime: PropTypes.func,
   onNoteSaved: PropTypes.func,
+  onOpenChange: PropTypes.func,
   onOpenPopover: PropTypes.func,
   openRequest: PropTypes.number
 };

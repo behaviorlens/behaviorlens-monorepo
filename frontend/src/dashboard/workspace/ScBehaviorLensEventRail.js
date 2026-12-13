@@ -585,7 +585,7 @@ export const RailStreamEmpty = styled.div`
   text-align: center;
 `;
 
-// Secondary rail views (Review, Tags, Session Insights) reached from the
+// Secondary rail views (Review, Session Insights) reached from the
 // session card's overflow menu. They replace the stream temporarily so the
 // default layout keeps the reference silhouette.
 export const RailSecondaryHeader = styled.div`

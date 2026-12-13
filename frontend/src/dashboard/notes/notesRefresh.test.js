@@ -10,7 +10,6 @@ const service = vi.hoisted(() => ({
   deleteSessionNote: vi.fn(),
   getSessionMetadata: vi.fn(),
   listSessionNotes: vi.fn(),
-  normalizeSessionTags: tags => [...new Set(Array.isArray(tags) ? tags : [])].sort(),
   replaceSessionNote: vi.fn(),
   setSessionBookmark: vi.fn()
 }));
@@ -20,10 +19,10 @@ vi.mock('../../services/BehaviorLensService', () => service);
 const { default: useSessionReviewMetadata } = await import('../review/useSessionReviewMetadata');
 
 const note = (id, createdAt, extra = {}) => ({
-  id, text: `note ${id}`, tags: [], created_by: 'ada', created_at: createdAt, ...extra
+  id, text: `note ${id}`, created_by: 'ada', created_at: createdAt, ...extra
 });
 const FIRST = note('n1', '2026-11-13T10:00:00.000Z');
-const SECOND = note('n2', '2026-11-13T10:05:00.000Z', { created_by: 'grace', tags: ['bug'] });
+const SECOND = note('n2', '2026-11-13T10:05:00.000Z', { created_by: 'grace' });
 
 const settle = () => act(async () => {
   await vi.advanceTimersByTimeAsync(0);
@@ -54,7 +53,7 @@ describe('session notes refresh', () => {
     vi.useFakeTimers();
     vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
     Object.values(service).forEach(value => value.mockReset?.());
-    service.getSessionMetadata.mockResolvedValue({ tags: [], bookmarked: false });
+    service.getSessionMetadata.mockResolvedValue({ bookmarked: false });
     service.listSessionNotes.mockResolvedValue([FIRST]);
   });
 
@@ -67,7 +66,7 @@ describe('session notes refresh', () => {
     useSessionReviewMetadata({ currentUsername: 'ada', sessionId: 'session-1' })
   ));
 
-  it('shows a teammate\'s new note and its tag after the refresh interval, with no loading state', async () => {
+  it('shows a teammate\'s new note after the refresh interval, with no loading state', async () => {
     const { result } = renderNotes();
     await settle();
     expect(result.current.notes).toEqual([FIRST]);
@@ -76,7 +75,6 @@ describe('session notes refresh', () => {
     await waitOneRefresh();
 
     expect(result.current.notes.map(item => item.id)).toEqual(['n2', 'n1']);
-    expect(result.current.metadata.tags).toEqual(['bug']);
     expect(result.current.notesLoading).toBe(false);
     expect(service.listSessionNotes).toHaveBeenCalledTimes(2);
   });
@@ -120,7 +118,7 @@ describe('session notes refresh', () => {
     service.createSessionNote.mockResolvedValue(mine);
     act(() => result.current.setNewNoteText('note n3'));
     await act(async () => {
-      await result.current.createNote(null, { offsetMs: 1000, tags: [] });
+      await result.current.createNote(null, { offsetMs: 1000 });
     });
     expect(result.current.notes.map(item => item.id)).toEqual(['n3', 'n1']);
 

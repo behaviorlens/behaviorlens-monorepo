@@ -29,7 +29,22 @@ const service = vi.hoisted(() => {
 
 vi.mock('../services/BehaviorLensService', () => service);
 // The dashboard itself is not under test here.
-vi.mock('../dashboard', () => ({ default: () => <div>Dashboard</div> }));
+// The dashboard places the header itself (beside the list shell's sidebar, or on
+// top), so the stand-in places it on top the way the session page does.
+vi.mock('../dashboard', async () => {
+  const { useContext } = await import('react');
+  const { AppHeaderContext } = await import('../contexts/AppHeaderContext');
+  const StubDashboard = () => {
+    const renderHeader = useContext(AppHeaderContext);
+    return (
+      <>
+        {renderHeader('page')}
+        <div>Dashboard</div>
+      </>
+    );
+  };
+  return { default: StubDashboard };
+});
 
 const { default: App } = await import('../App');
 const {
@@ -208,7 +223,8 @@ describe('App routes for a signed-in user', () => {
     service.signOut.mockResolvedValue('');
     renderApp('/app/p/demo-shop');
     await screen.findByText('Dashboard');
-    fireEvent.click(screen.getByRole('button', { name: /sign out/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Account: / }));
+    fireEvent.click(await screen.findByRole('menuitem', { name: /sign out/i }));
     expect(await screen.findByLabelText(/^password$/i)).toBeTruthy();
     expect(service.signOut).toHaveBeenCalledTimes(1);
   });
@@ -371,7 +387,7 @@ describe('invitation links', () => {
     renderApp('/app/invite/tok123');
     // Someone with an invitation most likely has no account yet: the register form opens.
     expect(await screen.findByRole('heading', { name: /join demo shop/i })).toBeTruthy();
-    expect(screen.getByRole('note').textContent).toMatch(/Grace Hopper invited you to Demo Shop$/);
+    expect(screen.getByRole('note').textContent).toMatch(/Grace Hopper invited you to Demo Shop as a member$/);
     expect(service.getInvitation).toHaveBeenCalledWith('tok123');
     expect(screen.getByRole('button', { name: /create account and join/i })).toBeTruthy();
 
@@ -397,6 +413,40 @@ describe('invitation links', () => {
     expect(service.acceptInvitation).not.toHaveBeenCalled();
     fireEvent.click(button);
     expect(await screen.findByText('Dashboard')).toBeTruthy();
+    expect(service.acceptInvitation).toHaveBeenCalledWith('tok123');
+    expect(currentPath).toBe('/app/p/team-site');
+  });
+
+  it.each([
+    ['creating an account', async () => {
+      type(/^name$/i, 'Ada Lovelace');
+      type(/^username$/i, 'ada');
+      type(/^email$/i, 'ada@example.test');
+      type(/^password$/i, 'a long password');
+      fireEvent.click(screen.getByRole('button', { name: /create account and join/i }));
+    }],
+    ['signing in', async () => {
+      fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+      type(/username or email/i, 'ada');
+      type(/^password$/i, 'a long password');
+      fireEvent.click(screen.getByRole('button', { name: /^sign in$/i }));
+    }]
+  ])('joins straight after %s from the link, with no second click', async (label, submit) => {
+    const joined = {
+      id: 'p5', slug: 'team-site', name: 'Team Site', role: 'member'
+    };
+    service.getMe
+      .mockRejectedValueOnce(unauthorized())
+      .mockResolvedValue({ ...ME, projects: [...PROJECTS, joined] });
+    service.register.mockResolvedValue(ME);
+    service.signIn.mockResolvedValue(ME);
+    service.getInvitation.mockResolvedValue({ project_name: 'Team Site', role: 'member' });
+    service.acceptInvitation.mockResolvedValue({ project: joined });
+    renderApp('/app/invite/tok123');
+    await screen.findByRole('heading', { name: /join team site/i });
+    await submit();
+    expect(await screen.findByText('Dashboard')).toBeTruthy();
+    expect(service.acceptInvitation).toHaveBeenCalledTimes(1);
     expect(service.acceptInvitation).toHaveBeenCalledWith('tok123');
     expect(currentPath).toBe('/app/p/team-site');
   });

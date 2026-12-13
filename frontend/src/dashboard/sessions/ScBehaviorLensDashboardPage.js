@@ -217,70 +217,6 @@ export const AnalyticsDetailsGrid = styled.div`
 
 export const DashboardContent = styled.div`
   display: contents;
-
-  ${({ $savedFilterMode }) => $savedFilterMode && css`
-    display: grid;
-    grid-template-columns: minmax(0, 622fr) minmax(320px, 466fr);
-    grid-template-areas:
-      "charts charts"
-      "playlist playlist";
-    gap: 16px;
-    align-items: stretch;
-
-    ${OverviewSection},
-    ${AnalyticsDetailsGrid} {
-      display: contents;
-    }
-
-    ${ContentRow} {
-      grid-area: playlist;
-      display: flex;
-      flex-direction: column;
-      height: 100%;
-      min-height: 0;
-      margin-bottom: 0;
-      overflow: hidden;
-      contain: size;
-    }
-
-    ${PlaylistColumn} {
-      flex: 1 1 auto;
-      height: 100%;
-      min-height: 0;
-    }
-
-    ${AnalyticsGrid} {
-      grid-area: charts;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas: "sessions pages";
-      height: 299px;
-      margin-bottom: 0;
-    }
-
-    @media (max-width: 1120px) {
-      grid-template-columns: minmax(0, 1fr);
-      grid-template-areas:
-        "charts"
-        "playlist";
-
-      ${ContentRow} {
-        overflow: visible;
-        contain: none;
-      }
-
-      ${AnalyticsGrid} {
-        height: auto;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas:
-          "sessions"
-          "pages";
-      }
-    }
-
-    @media (max-width: 720px) {
-      gap: 12px;
-    }
-  `}
 `;
 
 export const ChartCardTitle = styled(CardTitle)`
@@ -312,35 +248,15 @@ export const ChartCard = styled(Card)`
   ${({ $area }) => $area === 'sessions' && 'min-height: 291px;'}
   ${({ $area }) => $area === 'pages' && 'min-height: 286px;'}
 
-  ${({ $savedFilterMode }) => $savedFilterMode && css`
-    height: 299px;
-    min-height: 299px;
-    padding: 16px 24px 24px 16px;
-
-    ${ChartCardTitle} {
-      margin: 0 0 16px;
-      margin-left: 0;
-    }
-
-    > :last-child {
-      flex: 1 1 auto;
-      min-height: 0;
-    }
-
-    > [data-chart-mount] {
-      margin-left: 8px;
-    }
-  `}
-
-  ${({ $savedFilterMode, $area }) => !$savedFilterMode && css`
+  ${({ $area }) => css`
     ${ChartCardTitle} {
       margin-bottom: ${$area === 'sessions' ? '18px' : '0'};
       margin-left: ${$area === 'sessions' ? `${SESSIONS_CHART_Y_LABEL_INSET}px` : '0'};
     }
   `}
 
-  ${({ $empty, $area, $savedFilterMode }) => (
-    $empty && !$savedFilterMode && $area === 'pages' && css`
+  ${({ $empty, $area }) => (
+    $empty && $area === 'pages' && css`
       ${ChartCardTitle} {
         margin-bottom: 16px;
       }

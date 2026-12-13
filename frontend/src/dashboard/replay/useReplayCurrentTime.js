@@ -20,6 +20,10 @@ export const useReplayCurrentTime = (playerInstanceRef, replayReady, subscriptio
     if (!player) {
       return undefined;
     }
+    // The player reports its clock every animation frame while it plays. The
+    // interval below is only a fallback for when it is quiet (paused, rebuilding):
+    // sampling on top of the frame updates made the playhead stutter.
+    let lastEventAt = 0;
     const updateTime = value => {
       const time = Number(value);
       if (Number.isFinite(time)) {
@@ -31,10 +35,12 @@ export const useReplayCurrentTime = (playerInstanceRef, replayReady, subscriptio
     };
     const unsubscribe = typeof player.addEventListener === 'function'
       ? player.addEventListener('ui-update-current-time', event => {
+        lastEventAt = Date.now();
         updateTime(getEventPayload(event));
       })
       : null;
     const samplePlayerClock = () => {
+      if (Date.now() - lastEventAt < 500) return;
       try {
         updateTime(player.getReplayer?.()?.getCurrentTime?.());
       } catch (error) {

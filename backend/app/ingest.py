@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from app.config import get_settings
 from app.db import get_db
+from app.geo import extract_country_code
 from app.models import Project, RecordedSession, SessionChunk
 from app.ratelimit import RateLimiter, get_rate_limiter
 from app.session_lifecycle import close_session, get_enqueue
@@ -112,7 +113,9 @@ def _event_bounds(events: list[dict[str, Any]]) -> tuple[int | None, int | None]
     return (min(stamps), max(stamps)) if stamps else (None, None)
 
 
-def _apply_meta(session: RecordedSession, meta: IngestMeta, first: bool) -> None:
+def _apply_meta(
+    session: RecordedSession, meta: IngestMeta, first: bool, country_code: str | None = None
+) -> None:
     if first:
         session.url = meta.url
         session.referrer = meta.referrer or None
@@ -122,13 +125,16 @@ def _apply_meta(session: RecordedSession, meta: IngestMeta, first: bool) -> None
         session.task_id = meta.taskId
         session.study_id = meta.studyId
         session.persona_run_id = meta.personaRunId
-        session.browser_info = {
+        browser_info: dict[str, Any] = {
             "language": meta.language,
             "platform": meta.platform,
             "timezone": meta.timezone,
             "viewport": meta.viewport.model_dump() if meta.viewport else None,
             "screen": meta.screen.model_dump() if meta.screen else None,
         }
+        if country_code:
+            browser_info["country_code"] = country_code
+        session.browser_info = browser_info
     if meta.username:
         session.username = meta.username
     if meta.taskId and not session.task_id:
@@ -161,9 +167,10 @@ async def ingest_events(
     except (ValueError, zlib.error, ValidationError) as exc:
         return _error(400, "INVALID_BATCH", f"The batch could not be read: {exc}"[:500])
 
+    country_code = extract_country_code(request.headers)
     # Database, Redis and S3 calls are blocking; keep them off the event loop.
     return await run_in_threadpool(
-        _store_batch, db, store, limiter, session_id, batch, x_bl_project_key, origin
+        _store_batch, db, store, limiter, session_id, batch, x_bl_project_key, origin, country_code
     )
 
 
@@ -175,6 +182,7 @@ def _store_batch(
     batch: IngestBatch,
     header_key: str | None,
     origin: str | None,
+    country_code: str | None = None,
 ):
     settings = get_settings()
     project, failure = _authorize(db, header_key or batch.key, origin)
@@ -214,7 +222,7 @@ def _store_batch(
             id=session_id,
             project_id=project.id,
             source="human",
-            browser_info={},
+            browser_info={"country_code": country_code} if country_code else {},
             status="active",
             processing_state="pending",
             first_event_ms=first_ms,
@@ -228,7 +236,7 @@ def _store_batch(
         )
         db.add(session)
         if batch.meta:
-            _apply_meta(session, batch.meta, first=True)
+            _apply_meta(session, batch.meta, first=True, country_code=country_code)
     else:
         if batch.meta:
             _apply_meta(session, batch.meta, first=session.url is None)

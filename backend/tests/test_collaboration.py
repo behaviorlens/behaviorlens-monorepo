@@ -3,8 +3,9 @@ import re
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-from app.models import InboxItem, NoteMention, NoteReply
+from app.models import EnteredSession, InboxItem, NoteMention, NoteReply
 from app.saved_filters_api import SAVED_FILTER_LIMIT
 from tests.conftest import OTHER_PROJECT_KEY, PROJECT_KEY, Harness
 
@@ -63,7 +64,6 @@ def test_a_note_is_stored_with_its_moment_and_seen_by_every_member(team) -> None
     note = _note(
         team["reviewer"],
         "  Checkout stalls here  ",
-        tags=["important", "bug"],
         replay_time_ms=42_000,
     )
     assert ID.match(note["id"])
@@ -72,8 +72,6 @@ def test_a_note_is_stored_with_its_moment_and_seen_by_every_member(team) -> None
         "id": note["id"],
         "session_id": SESSION,
         "text": "Checkout stalls here",
-        # In the dashboard's own order, whatever order they were sent in.
-        "tags": ["bug", "important"],
         "replay_time_ms": 42_000,
         "created_by": "reviewer",
         "created_at": note["created_at"],
@@ -106,7 +104,6 @@ def test_notes_are_listed_newest_first_with_their_reply_counts(team) -> None:
         ({"text": "x"}, 422),
         ({"text": "x" * 5001, "replay_time_ms": 0}, 422),
         ({"text": "nul\0", "replay_time_ms": 0}, 422),
-        ({"text": "x", "tags": ["not-a-tag"], "replay_time_ms": 0}, 422),
     ],
 )
 def test_note_validation(team, body: dict, status: int) -> None:
@@ -114,12 +111,12 @@ def test_note_validation(team, body: dict, status: int) -> None:
     assert team["reviewer"].get(NOTES).json() == []
 
 
-def test_a_tag_alone_is_a_note(team) -> None:
-    note = _note(team["reviewer"], "", tags=["rage-click"])
-    assert note["text"] == "" and note["tags"] == ["rage-click"]
-    # Its text can change but not to nothing, since the tags stay.
-    updated = team["reviewer"].put(f"{NOTES}/{note['id']}", json={"text": ""})
-    assert updated.status_code == 200
+def test_a_note_cannot_be_edited_to_nothing(team) -> None:
+    note = _note(team["reviewer"])
+    updated = team["reviewer"].put(f"{NOTES}/{note['id']}", json={"text": "  "})
+    assert updated.status_code == 400
+    assert updated.json()["errorCode"] == "NOTE_EMPTY"
+    assert team["reviewer"].get(NOTES).json()[0]["text"] == "Checkout stalls"
 
 
 def test_only_the_author_edits_or_deletes_a_note(team) -> None:
@@ -254,7 +251,7 @@ def test_only_the_author_edits_or_deletes_a_reply(team) -> None:
 
 
 def test_a_mention_reaches_the_mentioned_member_as_unread(team) -> None:
-    note = _note(team["reviewer"], "@bob the button does nothing", tags=["bug"])
+    note = _note(team["reviewer"], "@bob the button does nothing")
     inbox = _inbox(team["bob"])
     assert inbox["total"] == 1 and inbox["unread_count"] == 1
     item = inbox["items"][0]
@@ -268,7 +265,6 @@ def test_a_mention_reaches_the_mentioned_member_as_unread(team) -> None:
         "author": {"username": "reviewer", "display_name": "Reviewer"},
         "mentioned_usernames": ["bob"],
         "text": "@bob the button does nothing",
-        "tags": ["bug"],
         "replay_time_ms": 42_000,
         "created_at": note["created_at"],
         "updated_at": note["updated_at"],
@@ -337,7 +333,6 @@ def test_a_reply_notifies_the_thread_once_each(team) -> None:
     ]
     assert reviewer_rows[0]["author"]["username"] == "bob"
     assert reviewer_rows[0]["text"] == "I can reproduce it"
-    assert reviewer_rows[0]["tags"] == []
     assert reviewer_rows[0]["replay_time_ms"] == 42_000
 
     # Carol names bob: bob gets a mention, the reviewer a thread update, carol her own row.
@@ -565,21 +560,12 @@ def test_review_list_filters(harness: Harness, team) -> None:
 # Metadata, bookmarks, entered sessions
 
 
-def test_session_tags_are_the_union_of_its_notes_tags(team) -> None:
-    url = f"{BASE}/sessions/{SESSION}/metadata"
-    assert team["bob"].get(url).json() == {"session_id": SESSION, "tags": [], "bookmarked": False}
-    _note(team["reviewer"], "one", tags=["important"])
-    mine = _note(team["bob"], "two", tags=["bug", "important"])
-    assert team["carol"].get(url).json()["tags"] == ["bug", "important"]
-    assert team["bob"].delete(f"{NOTES}/{mine['id']}").status_code == 204
-    assert team["carol"].get(url).json()["tags"] == ["important"]
-
-
 def test_bookmarks_are_each_members_own(team) -> None:
     url = f"{BASE}/sessions/{SESSION}/metadata"
+    assert team["bob"].get(url).json() == {"session_id": SESSION, "bookmarked": False}
     saved = team["bob"].put(url, json={"bookmarked": True})
     assert saved.status_code == 200
-    assert saved.json() == {"session_id": SESSION, "tags": [], "bookmarked": True}
+    assert saved.json() == {"session_id": SESSION, "bookmarked": True}
     assert team["bob"].put(url, json={"bookmarked": True}).json()["bookmarked"] is True
     assert team["bob"].get(url).json()["bookmarked"] is True
     assert team["carol"].get(url).json()["bookmarked"] is False
@@ -602,13 +588,37 @@ def test_entered_sessions_are_each_members_own(harness: Harness, team) -> None:
     assert team["bob"].put(f"{BASE}/sessions/missing/entered", json={}).status_code == 404
 
 
+def test_marking_a_session_entered_twice_at_once_succeeds(
+    team, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Opening a session sends this twice at once. The first request stores the mark;
+    # the second read before that and then finds the row already there.
+    path = f"{BASE}/sessions/{SESSION}/entered"
+    assert team["bob"].put(path, json={"entered": True}).status_code == 200
+    real_get = Session.get
+    stale_reads = []
+
+    def get_before_the_other_request_committed(self, entity, ident, *args, **kwargs):
+        if entity is EnteredSession and not stale_reads:
+            stale_reads.append(ident)
+            return None
+        return real_get(self, entity, ident, *args, **kwargs)
+
+    monkeypatch.setattr(Session, "get", get_before_the_other_request_committed)
+    second = team["bob"].put(path, json={"entered": True})
+    assert stale_reads
+    assert second.status_code == 200
+    assert second.json() == {"session_id": SESSION, "entered": True}
+    assert team["bob"].get(f"{BASE}/entered-sessions").json()["total"] == 1
+
+
 # Saved Filters
 
 
 def test_saved_filter_lifecycle(team) -> None:
     url = f"{BASE}/saved-filters"
     assert team["bob"].get(url).json() == {"total": 0, "limit": SAVED_FILTER_LIMIT, "items": []}
-    filters = {"q": "cart", "status": "completed", "tags": ["bug"], "minEvents": 5}
+    filters = {"q": "cart", "status": "completed", "minEvents": 5}
     created = team["bob"].post(url, json={"name": "  Cart problems  ", "filters": filters})
     assert created.status_code == 201
     saved = created.json()
@@ -621,12 +631,6 @@ def test_saved_filter_lifecycle(team) -> None:
         saved["id"],
     ]
 
-    replaced = team["bob"].put(
-        f"{url}/{saved['id']}", json={"name": "Carts", "filters": {"q": "basket"}}
-    )
-    assert replaced.status_code == 200
-    assert replaced.json()["id"] == saved["id"]
-    assert (replaced.json()["name"], replaced.json()["filters"]) == ("Carts", {"q": "basket"})
     assert team["bob"].delete(f"{url}/{saved['id']}").status_code == 204
     gone = team["bob"].delete(f"{url}/{saved['id']}")
     assert gone.status_code == 404
@@ -638,10 +642,6 @@ def test_saved_filters_are_each_members_own(team) -> None:
     url = f"{BASE}/saved-filters"
     saved = team["bob"].post(url, json={"name": "Mine", "filters": {"q": "x"}}).json()
     assert team["carol"].get(url).json()["total"] == 0
-    assert (
-        team["carol"].put(f"{url}/{saved['id']}", json={"name": "Hers", "filters": {}}).status_code
-        == 404
-    )
     assert team["carol"].delete(f"{url}/{saved['id']}").status_code == 404
     assert team["bob"].get(url).json()["items"][0]["name"] == "Mine"
 

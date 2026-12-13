@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { Route, Switch, useLocation } from 'react-router-dom';
 import SessionListPage from './sessions/SessionListPage';
 import SessionDetailPage from './workspace/SessionDetailPage';
@@ -6,6 +6,7 @@ import SharedWithMePage from './notes/SharedWithMePage';
 import ProjectSettingsPage from './project/ProjectSettingsPage';
 import ProjectMembersPage from './project/ProjectMembersPage';
 import BehaviorLensShell from './BehaviorLensShell';
+import { AppHeaderContext } from '../contexts/AppHeaderContext';
 import { BehaviorLensSavedFiltersProvider } from './saved-filters/BehaviorLensSavedFiltersContext';
 import {
   MENTIONS_AND_NOTES_ROUTE,
@@ -52,11 +53,22 @@ const BehaviorLensShellRoutes = () => {
   );
 };
 
+// The session workspace has no sidebar, so the header keeps the full width on top.
+const SessionDetailRoute = () => {
+  const renderHeader = useContext(AppHeaderContext);
+  return (
+    <>
+      {renderHeader('session')}
+      <SessionDetailPage />
+    </>
+  );
+};
+
 const DashboardRoutes = () => {
   return (
     <Switch>
       <Route exact path={SHELL_ROUTES} component={BehaviorLensShellRoutes} />
-      <Route path={SESSION_DETAIL_ROUTE} component={SessionDetailPage} />
+      <Route path={SESSION_DETAIL_ROUTE} component={SessionDetailRoute} />
     </Switch>
   );
 };

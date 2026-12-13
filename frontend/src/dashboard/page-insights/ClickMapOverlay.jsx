@@ -1,5 +1,5 @@
 import React, {
-  useEffect, useMemo, useRef, useState
+  useEffect, useLayoutEffect, useMemo, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
 import {
@@ -7,7 +7,6 @@ import {
   HotspotCalloutBox,
   HotspotConnectorLayer,
   HotspotLayer,
-  HotspotOutline,
   InsightsHeatCanvas,
   InsightsStateBody,
   InsightsStatePanel,
@@ -56,15 +55,48 @@ export const getHotspotBubbleLayout = (hotspots, box) => {
   }, []);
 };
 
+const CALLOUT_GAP_PX = 26;
+
+// The nearest ancestor that clips what overflows it: the edge the label must
+// stay inside.
+const findClippingAncestor = node => {
+  let current = node?.parentElement;
+  while (current && current !== document.body) {
+    const { overflow, overflowY } = window.getComputedStyle(current);
+    if (/(hidden|auto|scroll|clip)/u.test(`${overflow} ${overflowY}`)) return current;
+    current = current.parentElement;
+  }
+  return null;
+};
+
 const HotspotCallout = ({ hotspot, totalClicks = 0 }) => {
   const share = formatClickShare(hotspot.count, totalClicks);
+  const boxRef = useRef(null);
+  const [below, setBelow] = useState(false);
+
+  // Where the label's top would sit above the hotspot (26px gap): a hotspot
+  // near the top of the page would push it past the stage's top edge, so it
+  // opens below instead.
+  useLayoutEffect(() => {
+    const box = boxRef.current;
+    const layer = box?.offsetParent;
+    if (!box || !layer) return;
+    const aboveTop = layer.getBoundingClientRect().top + hotspot.bubbleY
+      - CALLOUT_GAP_PX - box.offsetHeight;
+    const clip = findClippingAncestor(box);
+    const clipTop = clip ? clip.getBoundingClientRect().top : 0;
+    setBelow(aboveTop < clipTop);
+  }, [hotspot.bubbleX, hotspot.bubbleY]);
+
   return (
     <HotspotCalloutBox
+      ref={boxRef}
+      $below={below}
       $left={hotspot.bubbleX}
       $top={hotspot.bubbleY}
       data-testid="behaviorlens-hotspot-callout"
     >
-      {`${hotspot.count.toLocaleString('en-US')} clicks${share ? ` · ${share}` : ''}`}
+      {`${hotspot.count.toLocaleString('en-US')} ${hotspot.count === 1 ? 'click' : 'clicks'}${share ? ` · ${share}` : ''}`}
     </HotspotCalloutBox>
   );
 };
@@ -171,7 +203,6 @@ const ClickMapOverlay = ({
   const bubbleHotspots = useMemo(() => getHotspotBubbleLayout(renderedHotspots, {
     height: stage.renderedHeight, width: stage.renderedWidth
   }), [renderedHotspots, stage.renderedHeight, stage.renderedWidth]);
-  const selectedHotspot = renderedHotspots.find(hotspot => hotspot.id === selectedHotspotId) || null;
 
   useEffect(() => {
     if (!canvasRef.current || !analysis.densityRange || !analysis.clusters?.length) {
@@ -255,25 +286,6 @@ const ClickMapOverlay = ({
             />
           ))}
         </HotspotConnectorLayer>
-        {selectedHotspot?.elementRect && (() => {
-          const rect = stage.documentRectToRendered
-            ? stage.documentRectToRendered(selectedHotspot.elementRect)
-            : {
-              height: selectedHotspot.elementRect.height * scale,
-              left: selectedHotspot.elementRect.left * scale,
-              top: selectedHotspot.elementRect.top * scale,
-              width: selectedHotspot.elementRect.width * scale
-            };
-          return (
-            <HotspotOutline
-              $left={rect.left}
-              $top={rect.top}
-              $width={rect.width}
-              $height={rect.height}
-              data-testid="behaviorlens-hotspot-outline"
-            />
-          );
-        })()}
         {bubbleHotspots.map(hotspot => (
           <HotspotBubbleButton
             key={hotspot.id}
@@ -282,7 +294,7 @@ const ClickMapOverlay = ({
             $top={hotspot.bubbleY}
             $selected={hotspot.id === selectedHotspotId}
             aria-pressed={hotspot.id === selectedHotspotId}
-            aria-label={`Hotspot ${hotspot.rank}: ${hotspot.label}, ${hotspot.count} clicks`}
+            aria-label={`Hotspot ${hotspot.rank}: ${hotspot.label}, ${hotspot.count} ${hotspot.count === 1 ? 'click' : 'clicks'}`}
             aria-controls="behaviorlens-click-list-card"
             data-behaviorlens-hotspot="true"
             data-testid="behaviorlens-hotspot-bubble"

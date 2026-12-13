@@ -87,8 +87,15 @@ export const ModalHeader = function ModalHeader({
   );
 };
 
-export const ModalBody = forwardRef(function ModalBody({ className, ...rest }, ref) {
-  return <div ref={ref} className={cx('bl-modal-body', className)} {...rest} />;
+export const ModalBody = forwardRef(function ModalBody({ className, noPadding, ...rest }, ref) {
+  return (
+    <div
+      ref={ref}
+      className={cx('bl-modal-body', className)}
+      data-no-padding={noPadding ? 'true' : undefined}
+      {...rest}
+    />
+  );
 });
 
 export const ModalActions = forwardRef(function ModalActions({ className, ...rest }, ref) {

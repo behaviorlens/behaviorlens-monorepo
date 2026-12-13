@@ -74,7 +74,7 @@ export const measureSessionRowHeight = (viewport, fallback = SESSION_ROW_MIN_HEI
   return heights.length ? Math.min(...heights) : fallback;
 };
 
-// Tags and bookmarks make later rows taller. Keep the shorter typical height
+// A later row can measure taller than the first. Keep the shorter typical height
 // from the first real measure so those pages do not request fewer sessions.
 export const pickCachedSessionRowHeight = (cachedHeight, measuredHeight) => {
   if (!(measuredHeight > 0)) {
@@ -88,8 +88,8 @@ export const pickCachedSessionRowHeight = (cachedHeight, measuredHeight) => {
   return cachedHeight;
 };
 
-// Page size follows the pane, not the current row mix. Taller tagged rows
-// must not drop a page that already fit; a shorter window still can.
+// Page size follows the pane, not the current row mix. Taller rows must not
+// drop a page that already fit; a shorter window still can.
 export const pickSessionListPageSize = ({
   availableHeight,
   measuredSize,

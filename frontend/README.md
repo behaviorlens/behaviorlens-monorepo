@@ -11,7 +11,8 @@ Session Notes, Mentions & Notes, Saved Filters and the AI Summary card.
 | `src/dashboard` | Dashboard routes and shell, with one folder per feature: `sessions`, `workspace`, `replay`, `page-insights`, `notes`, `saved-filters`, `ai-summary`, `review`, plus `shared` |
 | `src/ui` | UI kit adapter over Mantine, lucide-react icons and generic controls |
 | `src/services` | `BehaviorLensService.js` (the one HTTP client for the API), `httpClient.js` and the generated `schema.d.ts` |
-| `src/contexts` | `UserContext` for the current reviewer |
+| `src/auth` | Sign-in, register and invitation pages, the account menu, and `useAuthSession` |
+| `src/contexts` | `UserContext` for the signed-in user, `ProjectContext` for the active project and the user's role in it |
 | `src/lib` | General utilities (storage, message bus, prop defaults) |
 | `src/styles` | Global styles (`base.css`, `app.css`) |
 

@@ -8,6 +8,10 @@ const SIZE_VARS = {
   large: { '--button-height': '48px', '--button-padding-x': '20px', '--button-fz': '16px' }
 };
 
+// Icon size per button size. Lucide draws at 24px by default, which dwarfs the
+// label. This sets the icon's own width/height, so a page's CSS can still override it.
+const ICON_SIZE = { small: 16, medium: 18, large: 18 };
+
 const COLOR_BY_STYLE = {
   primary: 'brand',
   secondary: 'navy',
@@ -61,9 +65,10 @@ export const Button = forwardRef(function Button({
     ...(SIZE_VARS[size] || SIZE_VARS.medium),
     ...(colorStyle === 'secondary' && variant === 'outline' ? SECONDARY_OUTLINE_VARS : {})
   };
+  const iconProps = { size: ICON_SIZE[size] || ICON_SIZE.medium };
   const leftSection = loader
     ? <MantineLoader size={14} color="currentColor" aria-hidden="true" />
-    : renderIcon(startIcon);
+    : renderIcon(startIcon, iconProps);
 
   return (
     <MantineButton
@@ -74,10 +79,10 @@ export const Button = forwardRef(function Button({
       color={COLOR_BY_STYLE[colorStyle] || 'brand'}
       variant={mantineVariant(variant, colorStyle)}
       disabled={disabled || loader}
-      data-loading={loader || undefined}
+      data-bl-loading={loader || undefined}
       fullWidth={fullWidth}
       leftSection={leftSection}
-      rightSection={renderIcon(endIcon)}
+      rightSection={renderIcon(endIcon, iconProps)}
       style={{ ...vars, ...style }}
       {...rest}
     >

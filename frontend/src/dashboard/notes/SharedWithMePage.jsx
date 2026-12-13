@@ -143,6 +143,12 @@ const EMPTY_STATE_COPY = {
   }
 };
 
+// "Only Flagged Notes" with nothing flagged, on any tab.
+const FLAGGED_EMPTY_STATE_COPY = {
+  heading: 'No flagged notes yet',
+  description: 'Notes you flag will appear here so you can find them again quickly.'
+};
+
 // Filters live in the URL, the way the session list keeps its own, so a
 // refresh, the back button and a pasted link all restore the same view.
 const TAB_PARAM = 'tab';
@@ -251,6 +257,10 @@ const SharedWithMePage = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
+  // Whether the tab has anything at all, flagged or not. Only asked while
+  // "Only Flagged Notes" is on: an empty tab shows its own empty screen, not
+  // the flagged one.
+  const [tabHasItems, setTabHasItems] = useState(true);
   const [hasPane, setHasPane] = useState(false);
   const [usersByUsername, setUsersByUsername] = useState(new Map());
   const layoutRef = useRef(null);
@@ -282,8 +292,13 @@ const SharedWithMePage = () => {
         view, q: query, flagged: flaggedOnly, limit: 100, offset: 0
       }),
       listSessions(1000, 0).catch(() => ({ sessions: [] })),
-      listReviewUsers().catch(() => [])
-    ]).then(async ([inbox, sessionResponse, users]) => {
+      listReviewUsers().catch(() => []),
+      flaggedOnly
+        ? listMentionsAndNotes({
+          view, q: '', flagged: false, limit: 1, offset: 0
+        }).catch(() => null)
+        : Promise.resolve(null)
+    ]).then(async ([inbox, sessionResponse, users, tabProbe]) => {
       if (!active) return;
       const sessionsById = indexSessions(sessionResponse?.sessions);
       let inboxItems = Array.isArray(inbox?.items) ? inbox.items : [];
@@ -312,6 +327,7 @@ const SharedWithMePage = () => {
         return sameNoteData(current, shown) ? current : shown;
       });
       setUnreadCount(Number(inbox?.unread_count) || 0);
+      setTabHasItems(!tabProbe || (Number(tabProbe.total) || 0) > 0);
       setUsersByUsername(current => (
         sameNoteData([...current], [...nextUsersByUsername]) ? current : nextUsersByUsername
       ));
@@ -471,8 +487,7 @@ const SharedWithMePage = () => {
             : (note.created_at || candidate.noteCreatedAt),
           noteUpdatedAt: candidate.replyId
             ? candidate.noteUpdatedAt
-            : (note.updated_at || note.created_at || candidate.noteUpdatedAt),
-          tags: Array.isArray(note.tags) ? note.tags : candidate.tags
+            : (note.updated_at || note.created_at || candidate.noteUpdatedAt)
         }
         : candidate
     )));
@@ -517,7 +532,6 @@ const SharedWithMePage = () => {
       },
       mentions: mentionsAnotherUser ? [targetUsername] : [],
       message: String(reply?.text || ''),
-      tags: [],
       createdAt,
       noteUpdatedAt: reply?.updated_at || createdAt,
       read: true,
@@ -536,6 +550,7 @@ const SharedWithMePage = () => {
     items.find(item => item.id === selectedParam) || null
   ), [items, selectedParam]);
   const isEmptyState = !loading && !loadError && items.length === 0;
+  const shownEmptyCopy = flaggedOnly && tabHasItems ? FLAGGED_EMPTY_STATE_COPY : emptyStateCopy;
   const showPane = hasPane && Boolean(selectedItem);
   const showLoadingPane = loading && hasPane && Boolean(selectedParam);
   const selectedSessionMetadata = useMemo(() => {
@@ -674,7 +689,8 @@ const SharedWithMePage = () => {
               </SourceNavButton>
             ))}
           </SourceNavRow>
-          {(!isEmptyState || flaggedOnly) && (
+          {/* An empty tab shows its own empty screen, without the switch. */}
+          {(!isEmptyState || (flaggedOnly && tabHasItems)) && (
             <FlagFilterLabel>
               <VisuallyHiddenInput
                 type="checkbox"
@@ -753,10 +769,6 @@ const SharedWithMePage = () => {
           <strong>{loadError}</strong>
           Please try again.
         </SharedEmpty>
-      ) : flaggedOnly && items.length === 0 ? (
-        <SharedLayout data-pane="false">
-          <SharedEmpty role="status">No flagged notes.</SharedEmpty>
-        </SharedLayout>
       ) : items.length > 0 ? (
         <SharedLayout data-pane={String(showPane)}>
           <SharedListScrollFrame $hasPane={showPane}>
@@ -966,20 +978,20 @@ const SharedWithMePage = () => {
             <SharedInboxEmptyIllustration aria-hidden="true">
               <img src={MentionsNotesEmptyIllustration} alt="" />
             </SharedInboxEmptyIllustration>
-            <SharedInboxEmptyCopy $stabilizeHeight={!query && !flaggedOnly}>
+            <SharedInboxEmptyCopy $stabilizeHeight={!query}>
               <SharedInboxEmptyTitle>
-                {query || flaggedOnly
+                {query
                   ? 'No notes or mentions match this view'
-                  : emptyStateCopy.heading}
+                  : shownEmptyCopy.heading}
               </SharedInboxEmptyTitle>
-              {!query && !flaggedOnly && (
+              {!query && (
                 <SharedInboxEmptyDescription>
-                  {emptyStateCopy.description}
+                  {shownEmptyCopy.description}
                 </SharedInboxEmptyDescription>
               )}
             </SharedInboxEmptyCopy>
           </SharedInboxEmptyContent>
-          {(query || flaggedOnly) && (
+          {query && (
             <SharedEmptyAction type="button" onClick={clearInboxFilters}>
               Clear all filters
             </SharedEmptyAction>

@@ -60,7 +60,7 @@ export const createProject = ({ name, siteUrl }) => api.post('projects', { name,
 
 export const getProject = () => api.get(projectPath());
 
-// Owners only. Replaces all four settings.
+// The owner only. Replaces all four settings.
 export const updateProject = ({
   name, siteUrl, allowedOrigins, retentionDays
 }) => api.put(projectPath(), {
@@ -70,7 +70,11 @@ export const updateProject = ({
   retention_days: retentionDays
 });
 
-// Owners only. Snippets carrying the old key stop recording.
+// The owner only. Deletes the project and everything in it; `name` must be the
+// project's name, typed to confirm.
+export const deleteProject = name => api.delete(projectPath(), { data: { name } });
+
+// The owner only. Snippets carrying the old key stop recording.
 export const rotateIngestKey = () => api.post(projectPath('/ingest-key'));
 
 // [{ username, displayName, email, avatarUrl, role }] for the active project.
@@ -84,7 +88,14 @@ export const listProjectMembers = () => api.get(projectPath('/users')).then(cont
   }))
 ));
 
-// Owners only.
+// The owner only. role: 'admin' or 'member'. Answers the person as the API lists them.
+export const setProjectMemberRole = (username, role) => api.put(
+  projectPath(`/users/${encodeURIComponent(username)}`),
+  { role }
+);
+
+// The owner removes admins and members, admins remove members, and with your own
+// username it leaves the project (not for the owner).
 export const removeProjectMember = username => api.delete(
   projectPath(`/users/${encodeURIComponent(username)}`)
 );
@@ -147,15 +158,6 @@ export const getReplay = sessionId => api.get(
 // Notes, reviews and the project's users. Every function here has a caller in the
 // dashboard and a contract test (tests/e2e/contract.spec.mjs); docs/api-contract.md
 // describes the requests and responses.
-
-export const BEHAVIORLENS_SESSION_TAGS = [
-  'bug',
-  'ux-issue',
-  'rage-click',
-  'follow-up',
-  'important',
-  'false-positive'
-];
 
 export const BEHAVIORLENS_REVIEW_STATUSES = [
   'in_review',
@@ -221,14 +223,8 @@ const reviewListParams = filters => {
   return params;
 };
 
-export const normalizeSessionTags = tags => {
-  const selectedTags = new Set(Array.isArray(tags) ? tags : []);
-  return BEHAVIORLENS_SESSION_TAGS.filter(tag => selectedTags.has(tag));
-};
-
-const momentBody = ({ offsetMs, tags, text }) => ({
+const momentBody = ({ offsetMs, text }) => ({
   text: typeof text === 'string' ? text : '',
-  tags: normalizeSessionTags(tags),
   replay_time_ms: Math.max(0, Math.floor(Number(offsetMs)))
 });
 
@@ -265,10 +261,6 @@ export const listSavedFilters = () => api.get(projectPath('/saved-filters'));
 
 export const createSavedFilter = definition => (
   api.post(projectPath('/saved-filters'), savedFilterBody(definition))
-);
-
-export const replaceSavedFilter = (id, definition) => (
-  api.put(projectPath(`/saved-filters/${id}`), savedFilterBody(definition))
 );
 
 export const deleteSavedFilter = id => api.delete(projectPath(`/saved-filters/${id}`));

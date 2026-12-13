@@ -2,9 +2,7 @@
 // implementation here without touching pages.
 export { Button, Link, UnstyledButton } from './Button';
 export { default as ConfirmationDialog } from './ConfirmationDialog';
-export {
-  Alert, Loader, Notification, NotificationContainer
-} from './Feedback';
+export { Alert, Loader } from './Feedback';
 export {
   Checkbox, FormControl, FormHelperText, FormLabel, InputNumber, InputPassword, InputText,
   SegmentedControl, Textarea, Toggle, UnstyledInput, useFormControl
@@ -16,6 +14,6 @@ export {
 } from './Overlay';
 export { Dropdown, DropdownOption } from './Dropdown';
 export {
-  Avatar, TabItem, Tabs, Tag
+  Avatar, AvatarImage, TabItem, Tabs, Tag
 } from './Display';
 export { theme } from './theme';

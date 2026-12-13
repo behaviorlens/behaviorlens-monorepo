@@ -1,5 +1,6 @@
 import React from 'react';
-import { Button, Notification } from '../../ui';
+import PropTypes from 'prop-types';
+import { Button } from '../../ui';
 import {
   IconFunnelFilled,
   IconTrashFilled
@@ -19,7 +20,6 @@ import {
 } from './ScBehaviorLensSavedFilters';
 import { savedFilterIdsMatch } from './behaviorLensSavedFilters';
 import { useBehaviorLensSavedFiltersContext } from './BehaviorLensSavedFiltersContext';
-import { SAVED_FILTERS_NOTIFICATION_ID } from './useBehaviorLensSavedFilters';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 
 const SavedFiltersScrollableList = ({
@@ -70,7 +70,9 @@ const SavedFiltersScrollableList = ({
   );
 };
 
-const SavedFiltersNavigation = () => {
+// On the collapsed sidebar rail only the funnel shows; it opens the sidebar
+// rather than selecting a filter, since the list it would select from is hidden.
+const SavedFiltersNavigation = ({ collapsed = false, onExpandSidebar = null }) => {
   const controller = useBehaviorLensSavedFiltersContext();
 
   if (!controller) {
@@ -82,7 +84,6 @@ const SavedFiltersNavigation = () => {
     handleSavedFilterChange,
     loadSavedFilters,
     openDeleteDialog,
-    replaceError,
     savedFilters,
     savedFiltersError,
     savedFiltersLoading,
@@ -94,6 +95,10 @@ const SavedFiltersNavigation = () => {
   );
 
   const handleSavedFiltersClick = () => {
+    if (collapsed) {
+      onExpandSidebar?.();
+      return;
+    }
     if (savedFiltersLoading || savedFiltersError) {
       return;
     }
@@ -102,28 +107,24 @@ const SavedFiltersNavigation = () => {
       if (!savedFilterIdsMatch(selectedSavedFilterId, firstSavedFilterId)) {
         handleSavedFilterChange(firstSavedFilterId);
       }
-      return;
     }
-    Notification.show({
-      description: 'There are no saved filters yet.',
-      colorStyle: 'warning',
-      containerId: SAVED_FILTERS_NOTIFICATION_ID
-    });
   };
 
   return (
     <SavedFiltersNav>
       <SavedFiltersToggle
         type="button"
+        $collapsed={collapsed}
         $selected={savedFilterSelected}
         aria-pressed={savedFilterSelected}
+        title={collapsed ? 'Saved Filters' : undefined}
         onClick={handleSavedFiltersClick}
       >
         <IconFunnelFilled aria-hidden="true" />
         <span>Saved Filters</span>
       </SavedFiltersToggle>
 
-      <SavedFiltersBody>
+      <SavedFiltersBody hidden={collapsed}>
         {savedFiltersLoading && <SavedFiltersMessage $inset>Loading Saved Filters...</SavedFiltersMessage>}
         {!savedFiltersLoading && savedFiltersError && (
           <SavedFiltersStatus>
@@ -138,9 +139,6 @@ const SavedFiltersNavigation = () => {
               Retry
             </Button>
           </SavedFiltersStatus>
-        )}
-        {!savedFiltersLoading && !savedFiltersError && replaceError && (
-          <SavedFiltersMessage $error $inset role="alert">{replaceError}</SavedFiltersMessage>
         )}
         {!savedFiltersLoading && !savedFiltersError && !savedFilters.length && (
           <SavedFiltersMessage $inset>No saved filters yet.</SavedFiltersMessage>
@@ -157,6 +155,11 @@ const SavedFiltersNavigation = () => {
       </SavedFiltersBody>
     </SavedFiltersNav>
   );
+};
+
+SavedFiltersNavigation.propTypes = {
+  collapsed: PropTypes.bool,
+  onExpandSidebar: PropTypes.func
 };
 
 export default SavedFiltersNavigation;

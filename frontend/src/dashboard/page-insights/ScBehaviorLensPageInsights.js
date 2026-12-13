@@ -94,7 +94,8 @@ export const InsightsStage = styled.div`
   align-items: ${({ $fullPage }) => ($fullPage ? 'flex-start' : 'center')};
   justify-content: center;
   overflow: ${({ $fullPage }) => ($fullPage ? 'auto' : 'hidden')};
-  background: #ffffff;
+  /* The same pale blue as Session Replay's stage around the recorded page. */
+  background: #f5f9ff;
 `;
 
 // Click Maps and Inspect Mode use the recording as a real viewport. The
@@ -106,7 +107,7 @@ export const InsightsSurfaceSlot = styled.div`
   display: ${({ $active }) => ($active ? 'flex' : 'none')};
   flex: 1 1 auto;
   min-width: 0;
-  min-height: ${({ $devToolsOpen }) => ($devToolsOpen ? '150px' : '0')};
+  min-height: 0;
   flex-direction: column;
 `;
 
@@ -221,20 +222,6 @@ export const InsightsHeatCanvas = styled.canvas`
 
 // Crimson outline over the selected hotspot's element box (reference
 // heatmap-görünüm.png outlines the ranked element itself).
-export const HotspotOutline = styled.div`
-  position: absolute;
-  left: ${({ $left }) => `${$left}px`};
-  top: ${({ $top }) => `${$top}px`};
-  width: ${({ $width }) => `${$width}px`};
-  height: ${({ $height }) => `${$height}px`};
-  z-index: 7;
-  box-sizing: border-box;
-  border: 2px solid #d93b30;
-  border-radius: 3px;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7);
-  pointer-events: none;
-`;
-
 export const HotspotLayer = styled.div`
   position: absolute;
   inset: 0;
@@ -295,7 +282,10 @@ export const HotspotCalloutBox = styled.div`
   left: ${({ $left }) => `${$left}px`};
   top: ${({ $top }) => `${$top}px`};
   z-index: 8;
-  transform: translate(-50%, calc(-100% - 26px));
+  /* Above the hotspot, or below it when there is no room above. */
+  transform: ${({ $below }) => ($below
+    ? 'translate(-50%, 26px)'
+    : 'translate(-50%, calc(-100% - 26px))')};
   min-width: 148px;
   padding: 10px 14px;
   border-radius: 8px;
@@ -311,7 +301,7 @@ export const HotspotCalloutBox = styled.div`
     content: '';
     position: absolute;
     left: 50%;
-    bottom: -5px;
+    ${({ $below }) => ($below ? 'top: -5px;' : 'bottom: -5px;')}
     width: 12px;
     height: 12px;
     margin-left: -6px;

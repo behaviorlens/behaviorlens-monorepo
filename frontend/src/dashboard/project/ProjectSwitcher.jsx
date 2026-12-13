@@ -7,6 +7,7 @@ import {
   IconCheck, IconChevronsUpDown, IconMagnifyingGlass, IconPlus
 } from '../../ui/icons';
 import { projectPath } from '../shared/behaviorLensPaths';
+import { PROJECT_ROLE_LABELS } from '../../contexts/ProjectContext';
 import { filterProjects } from './projectHelpers';
 
 // More projects than this and the menu offers a search box.
@@ -78,12 +79,15 @@ const ProjectSwitcher = ({ currentSlug = '', onNewProject, projects }) => {
                     if (!isCurrent) openProject(project.slug);
                   }}
                 >
-                  <span className="project-switcher-option-name">{project.name}</span>
+                  <span className="project-switcher-option-text">
+                    <span className="project-switcher-option-name">{project.name}</span>
+                    <span className="project-switcher-option-slug">{project.slug}</span>
+                  </span>
                   {isCurrent ? (
                     <IconCheck className="project-switcher-check" aria-label="Current project" />
                   ) : (
                     <span className="project-switcher-role">
-                      {project.role === 'owner' ? 'Owner' : 'Member'}
+                      {PROJECT_ROLE_LABELS[project.role] || PROJECT_ROLE_LABELS.member}
                     </span>
                   )}
                 </MenuItemButton>

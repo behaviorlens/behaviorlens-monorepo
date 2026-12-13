@@ -1,15 +1,15 @@
 import {
   useCallback, useEffect, useRef, useState
 } from 'react';
-import { Notification } from '../../ui';
 import { createSessionReview, getSessionReview, updateSessionReview } from '../../services/BehaviorLensService';
 import {
   getReviewQueueErrorMessage,
-  getReviewQueueErrorStatus,
-  REVIEW_QUEUE_NOTIFICATION_ID
+  getReviewQueueErrorStatus
 } from './behaviorLensReviewQueue';
 
-const useSessionReviewQueue = ({ currentUsername, sessionId }) => {
+// Loading only reads. A session with no review record stays out of Review
+// until someone saves Add Reviewer, which creates the record (see create).
+const useSessionReviewQueue = ({ enabled = true, sessionId }) => {
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -80,66 +80,64 @@ const useSessionReviewQueue = ({ currentUsername, sessionId }) => {
     }
   }, [sessionId]);
 
+  // Put the session in review with the reviewer and priority chosen in Add
+  // Reviewer. If someone else created the record first, apply the same
+  // choices to theirs.
+  const create = useCallback(async fields => {
+    const sessionRequestId = requestRef.current;
+    setSaving(true);
+    setMutationError('');
+    try {
+      let response;
+      try {
+        response = await createSessionReview(sessionId, { review_status: 'in_review', ...fields });
+      } catch (createError) {
+        if (getReviewQueueErrorStatus(createError) !== 409) {
+          throw createError;
+        }
+        response = await updateSessionReview(sessionId, fields);
+      }
+      if (requestRef.current !== sessionRequestId) {
+        return null;
+      }
+      recordRef.current = response;
+      setRecord(response);
+      return response;
+    } catch (requestError) {
+      if (requestRef.current === sessionRequestId) {
+        setMutationError(getReviewQueueErrorMessage(
+          requestError,
+          'This session could not be added to Review.'
+        ));
+      }
+      return null;
+    } finally {
+      setSaving(pendingUpdateTokens.current.size > 0);
+    }
+  }, [sessionId]);
+
   const load = useCallback(async () => {
     const requestId = requestRef.current + 1;
     requestRef.current = requestId;
     setLoading(true);
     setError('');
     try {
-      let response;
-      let creating = false;
-      try {
-        response = await getSessionReview(sessionId);
-      } catch (requestError) {
-        if (getReviewQueueErrorStatus(requestError) !== 404 || !currentUsername) {
-          throw requestError;
-        }
-        creating = true;
-        try {
-          response = await createSessionReview(sessionId, {
-            review_status: 'in_review',
-            priority: 'medium'
-          });
-        } catch (createError) {
-          if (getReviewQueueErrorStatus(createError) !== 409) {
-            throw createError;
-          }
-          response = await getSessionReview(sessionId);
-        }
-      }
-      if (response?.review_status === 'unreviewed') {
-        if (requestRef.current === requestId) {
-          recordRef.current = response;
-          setRecord(response);
-        }
-        const migratedResponse = await update({ review_status: 'in_review' });
-        if (!migratedResponse) {
-          return;
-        }
-        response = migratedResponse;
-      }
+      const response = await getSessionReview(sessionId);
       if (requestRef.current === requestId) {
         recordRef.current = response;
         setRecord(response);
-        if (creating) {
-          Notification.show({
-            description: 'Session added to Review.',
-            colorStyle: 'success',
-            containerId: REVIEW_QUEUE_NOTIFICATION_ID
-          });
-        }
       }
     } catch (requestError) {
       if (requestRef.current !== requestId) {
         return;
       }
-      if (getReviewQueueErrorStatus(requestError) === 404 && !currentUsername) {
+      if (getReviewQueueErrorStatus(requestError) === 404) {
         recordRef.current = null;
         setRecord(null);
       } else {
         setError(getReviewQueueErrorMessage(
           requestError,
-          'This session could not be added to Review.'
+          'Review status could not be loaded.'
         ));
       }
     } finally {
@@ -147,9 +145,13 @@ const useSessionReviewQueue = ({ currentUsername, sessionId }) => {
         setLoading(false);
       }
     }
-  }, [currentUsername, sessionId, update]);
+  }, [sessionId]);
 
   useEffect(() => {
+    if (!enabled) {
+      setLoading(false);
+      return undefined;
+    }
     setRecord(null);
     setMutationError('');
     setSaving(false);
@@ -159,9 +161,10 @@ const useSessionReviewQueue = ({ currentUsername, sessionId }) => {
       updateRequestRefs.current.clear();
       pendingUpdateTokens.current.clear();
     };
-  }, [load]);
+  }, [enabled, load]);
 
   return {
+    create,
     error,
     load,
     loading,

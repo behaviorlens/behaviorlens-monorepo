@@ -1,6 +1,5 @@
-import styled, { createGlobalStyle, css } from 'styled-components';
-import { Dropdown, InputNumber } from '../../ui';
-import { SESSION_TAG_PRESENTATION } from '../review/behaviorLensSessionTags';
+import styled, { css } from 'styled-components';
+import { Button, Dropdown, InputNumber } from '../../ui';
 import { WorkspaceActionPopoverClose } from '../workspace/ScBehaviorLensWorkspace';
 
 const focusRing = css`
@@ -77,38 +76,20 @@ export const PopoverFooter = styled.div`
   }
 `;
 
-export const PopoverPrimaryButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid #0075e3;
-  border-radius: 4px;
-  color: #ffffff;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  background: #0075e3;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: #0066c3;
-    background: #0066c3;
-  }
-
-  &:focus-visible {
-    ${focusRing}
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
+// The dashboard's primary Button (its colours, hover and disabled look), at
+// the size of the popover's Save Filter button beside it.
+export const PopoverPrimaryButton = styled(Button)`
+  && {
+    height: 36px;
+    padding: 0 16px;
+    font-size: 13px;
+    font-weight: 600;
   }
 
   @media (max-width: 560px) {
-    flex: 1 1 auto;
+    && {
+      flex: 1 1 auto;
+    }
   }
 `;
 
@@ -391,179 +372,8 @@ export const FilterValueSelect = styled(Dropdown).attrs({
     background: #ffffff;
   }
 
-  /* Selected trigger tags match the dropdown pills: full round, white dot,
-     and a close target that covers the whole chip so a click anywhere removes it. */
-  ${({ $tagPills }) => $tagPills && css`
-    && [data-dropdown-tag] .bl-tag {
-      position: relative;
-      box-sizing: border-box;
-      height: 27px;
-      padding: 0 22px 0 8px;
-      border-radius: 999px;
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    && [data-dropdown-tag] .bl-tag > span {
-      display: inline-flex;
-      align-items: center;
-      padding: 0;
-      line-height: 1;
-      pointer-events: none;
-    }
-
-    && [data-tag-option-pill] {
-      height: auto;
-      padding: 0;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-    }
-
-    && [data-dropdown-tag] .bl-tag > button {
-      position: absolute;
-      inset: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: flex-end;
-      width: auto;
-      height: auto;
-      padding: 0 6px 0 0;
-      margin: 0;
-      line-height: 0;
-      color: inherit;
-      cursor: pointer;
-    }
-
-    && [data-dropdown-tag] .bl-tag > button svg {
-      display: block;
-      width: 12px;
-      height: 12px;
-    }
-  `}
-
   @media (max-width: 980px) {
     grid-area: value;
-  }
-`;
-
-// Tag options keep the filled pill look from the retired always-on tag row:
-// solid tag color, white dot, white label.
-export const TagOptionPill = styled.span.attrs({
-  'data-tag-option-pill': ''
-})`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 11px;
-  color: ${({ $color, $selected }) => ($selected === false ? $color : '#ffffff')};
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  background: ${({ $color, $selected }) => (
-    $selected === false ? `${$color}1f` : $color
-  )};
-  box-shadow: ${({ $color, $selected }) => (
-    $selected === false ? `inset 0 0 0 1px ${$color}` : 'none'
-  )};
-
-  &::before {
-    content: '';
-    flex: 0 0 auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: ${({ $color, $selected }) => ($selected === false ? $color : '#ffffff')};
-  }
-`;
-
-export const NOTE_TAG_PRESENTATION = SESSION_TAG_PRESENTATION;
-
-export const MomentTagPill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  box-sizing: border-box;
-  height: 27px;
-  padding: 0 12px;
-  border: 1px solid ${({ $presentation, $selected }) => (
-    $selected ? $presentation.color : $presentation.border
-  )};
-  border-radius: 999px;
-  color: ${({ $presentation }) => $presentation.color};
-  background: ${({ $presentation }) => $presentation.background};
-  font-size: 12px;
-  font-weight: 500;
-  line-height: normal;
-  white-space: nowrap;
-
-  &::before {
-    content: '';
-    flex: 0 0 auto;
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: ${({ $presentation }) => $presentation.color};
-  }
-`;
-
-export const SavedNoteTagPill = styled.span`
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  box-sizing: border-box;
-  height: 19px;
-  padding: 0 8px;
-  border: 1px solid ${({ $presentation }) => $presentation.color};
-  border-radius: 999px;
-  color: ${({ $presentation }) => $presentation.color};
-  background: ${({ $presentation }) => $presentation.background};
-  font-size: 10px;
-  font-weight: 500;
-  line-height: normal;
-  white-space: nowrap;
-
-  &::before {
-    content: '';
-    flex: 0 0 auto;
-    width: 3px;
-    height: 3px;
-    border-radius: 50%;
-    background: ${({ $presentation }) => $presentation.color};
-  }
-`;
-
-// The option list is portaled to document.body, so the per-tag checkbox
-// colors ride a CSS variable set on each option row. Magnet draws a 2px
-// focus outline on top of the 2px border — kill that outline so weight
-// stays one 2px stroke in every state. Row hover/selected keep Magnet's
-// default blue highlight. Same class is used on the session-detail Tags picker.
-export const TagOptionMenuStyle = createGlobalStyle`
-  label.behaviorlens-tag-option {
-    user-select: none;
-    -webkit-user-select: none;
-  }
-
-  .behaviorlens-tag-option input[type='checkbox'],
-  .behaviorlens-tag-option input[type='checkbox']:hover,
-  .behaviorlens-tag-option input[type='checkbox']:focus,
-  .behaviorlens-tag-option input[type='checkbox']:focus-visible,
-  .behaviorlens-tag-option input[type='checkbox']:active,
-  .behaviorlens-tag-option input[type='checkbox']:checked {
-    border-width: 1px;
-    border-style: solid;
-    border-color: var(--behaviorlens-tag-border);
-    outline: none;
-    box-shadow: none;
-  }
-
-  .behaviorlens-tag-option input[type='checkbox']:checked {
-    border-color: var(--behaviorlens-tag-color);
-    background-color: var(--behaviorlens-tag-color);
   }
 `;
 

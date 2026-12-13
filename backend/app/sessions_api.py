@@ -23,6 +23,7 @@ from app.auth import AuthError, MemberProject
 from app.collab import ProjectSession
 from app.config import get_settings
 from app.db import get_db
+from app.geo import resolve_session_country
 from app.ingest import REPLAY_TOO_LARGE_CODE
 from app.models import Project, RecordedSession, SessionChunk
 from app.storage import ObjectStore, get_object_store
@@ -39,7 +40,7 @@ class SessionRow(BaseModel):
     referrer: str | None
     page_title: str | None
     user_agent: str | None
-    ip_address: str | None
+    country: str | None = None
     started_at: str
     duration_s: int
     # Activity Log entries, the number the dashboard labels "events".
@@ -104,8 +105,7 @@ def _row(session: RecordedSession) -> dict[str, Any]:
         "referrer": session.referrer,
         "page_title": session.page_title,
         "user_agent": session.user_agent,
-        # IP addresses are not stored.
-        "ip_address": None,
+        "country": resolve_session_country(session.browser_info),
         # ISO 8601 in UTC with "Z", so browsers convert it to the viewer's time zone.
         "started_at": started.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "duration_s": _duration_s(session),

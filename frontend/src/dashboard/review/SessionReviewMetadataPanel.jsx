@@ -3,16 +3,8 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import styled from 'styled-components';
-import {
-  Alert,
-  Button,
-  Loader,
-  NotificationContainer,
-  Tooltip,
-  UnstyledButton
-} from '../../ui';
+import { UnstyledButton } from '../../ui';
 import { IconBookmarkFilled } from '../../ui/icons';
-import { SESSION_TAG_PRESENTATION } from './behaviorLensSessionTags';
 import { UserContext } from '../../contexts/UserContext';
 import {
   Card,
@@ -21,14 +13,9 @@ import {
   TimelineToggle
 } from '../workspace/ScBehaviorLensDashboard';
 import CollapsibleInsightCard from '../workspace/CollapsibleInsightCard';
-import { TagOptionPill } from '../sessions/ScBehaviorLensSessionPopovers';
-import useSessionReviewMetadata, {
-  REVIEW_METADATA_NOTIFICATION_ID
-} from './useSessionReviewMetadata';
+import useSessionReviewMetadata from './useSessionReviewMetadata';
 import {
   getActiveNoteMention as getActiveNoteMentionShared,
-  NoteComposerActions,
-  ReviewLoading,
   SessionNoteComposer,
   SessionNoteDeleteDialog,
   SessionNotesList,
@@ -93,45 +80,11 @@ const BookmarkButton = styled(UnstyledButton)`
   }
 `;
 
-const ReviewSection = styled.section`
-  padding: 14px 0;
-  border-top: 1px solid #f0f1f3;
-
-  &:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  &:last-child {
-    padding-bottom: 0;
-  }
-`;
-
-const ReviewSectionTitle = styled.h4`
-  margin: 0;
-  color: #374151;
-  font-size: 13px;
-  font-weight: 700;
-`;
-
 const ReviewSectionDescription = styled.p`
   margin: 3px 0 10px;
   color: #7b8493;
   font-size: 12px;
   line-height: 1.45;
-`;
-
-const SelectedTagList = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 7px;
-  margin-top: 12px;
-`;
-
-const TagEmptyState = styled.p`
-  margin: 0;
-  color: #8b94a3;
-  font-size: 12px;
 `;
 
 const SessionReviewMetadataContext = createContext(null);
@@ -147,18 +100,6 @@ export const SessionReviewMetadataFeature = ({ children, sessionId }) => {
 
   return (
     <SessionReviewMetadataContext.Provider value={{ controller, currentUsername }}>
-      {/* Workspace notes live in Note & Share, not Session Labels, so this
-          container must sit on the feature that wraps the replay page.
-          Otherwise "Note added." waits until the playlist mounts the same id. */}
-      <NotificationContainer
-        containerId={REVIEW_METADATA_NOTIFICATION_ID}
-        position="top-right"
-        autoClose={5000}
-        draggable
-        limit={3}
-        offset="1rem"
-        theme="light"
-      />
       {children}
       {/* One dialog for every notes surface, mounted outside the Note & Share
           popover so its portal cannot be unmounted mid-confirmation. */}
@@ -186,12 +127,9 @@ export const SessionBookmarkControl = ({ variant = 'ribbon' }) => {
   const toolbar = variant === 'toolbar';
 
   return (
-    <Tooltip
-      as={BookmarkButton}
+    <BookmarkButton
       type="button"
       className="flex"
-      placement="left"
-      title={label}
       $bookmarked={bookmarked}
       $toolbar={toolbar}
       disabled={metadataLoading || Boolean(metadataError)}
@@ -201,98 +139,11 @@ export const SessionBookmarkControl = ({ variant = 'ribbon' }) => {
       onClick={toggleBookmark}
     >
       <IconBookmarkFilled aria-hidden="true" />
-    </Tooltip>
+    </BookmarkButton>
   );
 };
 
 SessionBookmarkControl.propTypes = { variant: PropTypes.string };
-export const SessionLabelsPanel = ({
-  bodyId = 'behaviorlens-session-labels-body', embedded = false, expanded, frameless = false, labelledBy, onToggle, showHeader = true
-}) => {
-  const [uncontrolledOpen, setUncontrolledOpen] = useState(!embedded);
-  const panelOpen = expanded === undefined ? uncontrolledOpen : expanded;
-  const togglePanel = onToggle || (() => setUncontrolledOpen(open => !open));
-  const { controller } = useSessionReviewMetadataContext();
-  const {
-    loadMetadata,
-    metadata,
-    metadataError,
-    metadataLoading
-  } = controller;
-
-  return (
-    <CollapsibleInsightCard
-      bodyId={bodyId}
-      expanded={panelOpen}
-      frameless={frameless}
-      labelledBy={labelledBy}
-      showHeader={showHeader}
-      title="Session Labels"
-      onToggle={togglePanel}
-    >
-      <PanelContent>
-        {metadataLoading && (
-          <ReviewLoading role="status">
-            <Loader size="small" />
-            <span>Loading session labels...</span>
-          </ReviewLoading>
-        )}
-        {!metadataLoading && metadataError && (
-          <>
-            <Alert
-              compact
-              colorStyle="error"
-              title="Session labels unavailable"
-              description={metadataError}
-            />
-            <NoteComposerActions>
-              <Button
-                type="button"
-                size="small"
-                colorStyle="secondary"
-                variant="outline"
-                onClick={loadMetadata}
-              >
-                Retry
-              </Button>
-            </NoteComposerActions>
-          </>
-        )}
-        {!metadataLoading && !metadataError && (
-          <ReviewSection>
-            <ReviewSectionTitle>Tags from saved moments</ReviewSectionTitle>
-            <ReviewSectionDescription>
-              This session set is the unique union of tags saved in Notes &amp; Tags.
-            </ReviewSectionDescription>
-            {metadata.tags.length > 0 ? (
-              <SelectedTagList aria-label="Session tags">
-                {metadata.tags.map(tag => (
-                  <TagOptionPill
-                    key={tag}
-                    $color={SESSION_TAG_PRESENTATION[tag]?.color || '#6f76a7'}
-                  >
-                    {SESSION_TAG_PRESENTATION[tag]?.label || tag}
-                  </TagOptionPill>
-                ))}
-              </SelectedTagList>
-            ) : <TagEmptyState>No moment tags yet.</TagEmptyState>}
-          </ReviewSection>
-        )}
-      </PanelContent>
-    </CollapsibleInsightCard>
-  );
-};
-
-SessionLabelsPanel.propTypes = {
-  bodyId: PropTypes.string,
-  embedded: PropTypes.bool,
-  expanded: PropTypes.bool,
-  frameless: PropTypes.bool,
-  labelledBy: PropTypes.string,
-  onToggle: PropTypes.func,
-  showHeader: PropTypes.bool
-};
-
 export const SessionNotesPanel = ({
   bodyId = 'behaviorlens-session-notes-body',
   composerRows = 3,
@@ -397,7 +248,6 @@ SessionNotesPanel.propTypes = {
 const SessionReviewMetadataPanel = ({ embedded = false, sessionId, ...notesProps }) => (
   <SessionReviewMetadataFeature sessionId={sessionId}>
     <SessionBookmarkControl />
-    <SessionLabelsPanel embedded={embedded} />
     <SessionNotesPanel embedded={embedded} {...notesProps} />
   </SessionReviewMetadataFeature>
 );

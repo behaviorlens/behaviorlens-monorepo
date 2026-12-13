@@ -2,7 +2,7 @@ import { forwardRef } from 'react';
 import {
   AppWindow, ArrowDown, ArrowDownUp, ArrowUp, ArrowUpDown, Bookmark, Check, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsUpDown, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FileCode, FilePen,
-  Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, Maximize2, MessageSquareText,
+  Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, LogOut, Maximize2, MessageSquareText,
   Minimize2, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
   Search, Send, SlidersHorizontal, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
   Wifi, Wrench, X, ZoomIn
@@ -17,6 +17,7 @@ const solid = Icon => forwardRef(function SolidIcon(props, ref) {
 export const IconAngleDown = ChevronDown;
 export const IconAngleLeft = ChevronLeft;
 export const IconAngleRight = ChevronRight;
+export const IconArrowRightFromBracket = LogOut;
 export const IconArrowDown = ArrowDown;
 export const IconArrowPointerClickFilled = MousePointerClick;
 export const IconArrowRotateLeft = RotateCcw;
