@@ -12,11 +12,13 @@ Running it again creates only what is missing, and puts every seeded membership 
 with its seeded role: removing or promoting a seeded account lasts until the next run.
 It never changes an existing account's password or name, but puts each demo account's
 picture back: it uploads the photo in app/seed_avatars to object storage, where the
-API serves it (app/avatars.py). If storage is not reachable yet, the account keeps
-whatever picture it had.
+API serves it (app/avatars.py). Storage may still be starting on a fresh stack, so the
+first upload waits for it up to PHOTO_STORE_WAIT_SECONDS once per run; if it never
+answers, the accounts keep whatever picture they had.
 """
 
 import logging
+import time
 from pathlib import Path
 
 from sqlalchemy import select
@@ -27,7 +29,7 @@ from app.avatars import avatar_key, avatar_url
 from app.config import get_settings
 from app.db import get_sessionmaker
 from app.models import Membership, Organization, Project, User
-from app.storage import get_object_store
+from app.storage import ObjectStore, get_object_store
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +100,45 @@ def _seed_partner_site(session: Session, organization: Organization) -> Project:
     return project
 
 
-def _seed_account(session: Session, username: str, display_name: str, password_hash: str) -> User:
+# How long one seed run waits for object storage before giving up on the demo photos.
+# Compose starts the API once SeaweedFS has started, not once it answers, so on a
+# fresh stack the first upload can come too early.
+PHOTO_STORE_WAIT_SECONDS = 30.0
+
+
+class _PhotoStore:
+    """Object storage for the demo photos during one seed run. The first uploads retry
+    until PHOTO_STORE_WAIT_SECONDS have passed; after that, storage that still fails is
+    skipped for the rest of the run, as where there is none (CI's API job)."""
+
+    def __init__(self, wait_seconds: float = PHOTO_STORE_WAIT_SECONDS) -> None:
+        self._store: ObjectStore = get_object_store()
+        self._deadline = time.monotonic() + wait_seconds
+        self._given_up = False
+
+    def put(self, key: str, data: bytes) -> bool:
+        if self._given_up:
+            return False
+        delay = 0.5
+        while True:
+            try:
+                self._store.put(key, data)
+                return True
+            except Exception:
+                if time.monotonic() + delay > self._deadline:
+                    logger.warning(
+                        "Object storage did not answer; demo photos are not stored",
+                        exc_info=True,
+                    )
+                    self._given_up = True
+                    return False
+                time.sleep(delay)
+                delay = min(delay * 2, 4.0)
+
+
+def _seed_account(
+    session: Session, username: str, display_name: str, password_hash: str, photos: _PhotoStore
+) -> User:
     user = session.scalar(select(User).where(User.username == username))
     if user is None:
         user = User(
@@ -109,21 +149,15 @@ def _seed_account(session: Session, username: str, display_name: str, password_h
         )
         session.add(user)
         session.flush()
-    _seed_avatar(user)
+    _seed_avatar(user, photos)
     return user
 
 
-def _seed_avatar(user: User) -> None:
+def _seed_avatar(user: User, photos: _PhotoStore) -> None:
     """Stores the account's demo photo and points its avatar_url at the API's copy."""
     photo = DEMO_AVATAR_DIR / f"{user.username}.jpg"
-    if not photo.is_file():
-        return
-    try:
-        get_object_store().put(avatar_key(user.id), photo.read_bytes())
-    except Exception:
-        logger.warning("Could not store the picture for %s", user.username, exc_info=True)
-        return
-    user.avatar_url = avatar_url(user.id)
+    if photo.is_file() and photos.put(avatar_key(user.id), photo.read_bytes()):
+        user.avatar_url = avatar_url(user.id)
 
 
 def _seed_membership(session: Session, project: Project, user: User, role: str) -> None:
@@ -142,14 +176,17 @@ def _seed_demo_users(session: Session, organization: Organization, projects: lis
     if settings.environment != "development":
         return False
     password_hash = hash_password(settings.demo_password)
-    reviewer = _seed_account(session, settings.demo_username, "Demo Reviewer", password_hash)
+    photos = _PhotoStore()
+    reviewer = _seed_account(
+        session, settings.demo_username, "Demo Reviewer", password_hash, photos
+    )
     for project in projects:
         _seed_membership(session, project, reviewer, "owner")
     partner_site = _seed_partner_site(session, organization)
     _seed_membership(session, partner_site, reviewer, "admin")
     by_slug = {project.slug: project for project in [*projects, partner_site]}
     for username, display_name, roles in DEMO_TEAM:
-        user = _seed_account(session, username, display_name, password_hash)
+        user = _seed_account(session, username, display_name, password_hash, photos)
         for slug, role in roles.items():
             _seed_membership(session, by_slug[slug], user, role)
     return True

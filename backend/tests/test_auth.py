@@ -294,8 +294,8 @@ def test_seed_creates_demo_teammates_with_their_roles(
 
     # Running it again puts removed and changed seeded memberships back.
     with harness.make_session() as db:
-        member = db.scalar(select(User).where(User.username == "demo-member"))
-        viewer = db.scalar(select(User).where(User.username == "demo-viewer"))
+        member = db.scalars(select(User).where(User.username == "demo-member")).one()
+        viewer = db.scalars(select(User).where(User.username == "demo-viewer")).one()
         for membership in db.scalars(select(Membership).where(Membership.user_id == member.id)):
             db.delete(membership)
         db.execute(update(Membership).where(Membership.user_id == viewer.id).values(role="owner"))
@@ -335,6 +335,53 @@ def test_seed_stores_each_demo_account_picture_for_the_api_to_serve(
         db.commit()
     assert seed_module.seed() is True
     assert avatars()["demo-owner"] == seeded["demo-owner"]
+
+
+class _FlakyStore:
+    """Object storage that refuses the first `failures` uploads, like SeaweedFS starting."""
+
+    def __init__(self, failures: int) -> None:
+        self.failures = failures
+        self.calls = 0
+        self.objects: dict[str, bytes] = {}
+
+    def put(self, key: str, data: bytes) -> None:
+        self.calls += 1
+        if self.calls <= self.failures:
+            raise ConnectionError("object storage is starting")
+        self.objects[key] = data
+
+
+def _seed_with_store(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch, store: _FlakyStore
+) -> dict[str, str | None]:
+    monkeypatch.setattr(seed_module, "get_sessionmaker", lambda: harness.make_session)
+    monkeypatch.setattr(seed_module, "get_object_store", lambda: store)
+    monkeypatch.setattr(seed_module.time, "sleep", lambda _seconds: None)
+    assert seed_module.seed() is True
+    with harness.make_session() as db:
+        return {user.username: user.avatar_url for user in db.scalars(select(User)).all()}
+
+
+def test_seed_waits_for_object_storage_that_is_still_starting(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _FlakyStore(failures=3)
+    seeded = _seed_with_store(harness, monkeypatch, store)
+    assert seeded["demo-owner"] is not None
+    assert len(store.objects) == 1 + len(seed_module.DEMO_TEAM)
+
+
+def test_seed_gives_up_on_storage_once_and_keeps_the_accounts(
+    harness: Harness, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    store = _FlakyStore(failures=10**6)
+    clock = iter(float(second) for second in range(0, 10**6, 10))
+    monkeypatch.setattr(seed_module.time, "monotonic", lambda: next(clock))
+    seeded = _seed_with_store(harness, monkeypatch, store)
+    assert seeded["demo-owner"] is None
+    # One wait for the whole run, not one per account.
+    assert store.calls <= 5
 
 
 def test_a_missing_picture_is_not_found(harness: Harness) -> None:
