@@ -410,7 +410,6 @@ export const SessionNotesList = ({
                               <NoteComposerActions $rail={isRail}>
                                 <Button
                                   type="button"
-                                  size="small"
                                   colorStyle="secondary"
                                   variant="outline"
                                   disabled={updatingNoteId === note.id}
@@ -423,7 +422,6 @@ export const SessionNotesList = ({
                                 </Button>
                                 <Button
                                   type="submit"
-                                  size="small"
                                   colorStyle="primary"
                                   variant="filled"
                                   loader={updatingNoteId === note.id}
@@ -498,7 +496,7 @@ SessionNotesList.propTypes = {
 // Rendered once, high in the tree, and deliberately NOT inside the Note &
 // Share popover: Magnet's Dialog portals to document.body, so a dialog owned
 // by the popover was torn down by the popover's own outside-click handler the
-// moment the user pressed Delete Note.
+// moment the user pressed Delete note.
 export const SessionNoteDeleteDialog = ({ controller }) => {
   const {
     closeDeleteNote,
@@ -516,9 +514,9 @@ export const SessionNoteDeleteDialog = ({ controller }) => {
       title="Delete note?"
       description="This note will be removed from the session for every reviewer."
       footer={deleteError ? <ReviewActionError role="alert">{deleteError}</ReviewActionError> : null}
-      confirmText="Delete Note"
+      confirmText="Delete note"
       confirmLoadingText="Deleting..."
-      confirmButtonProps={{ colorStyle: 'error' }}
+      confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
       onCancel={closeDeleteNote}
       onConfirm={confirmDeleteNote}
     />
@@ -554,12 +552,11 @@ export const SessionNotesStateGate = ({ children, controller }) => {
         <NoteComposerActions>
           <Button
             type="button"
-            size="small"
             colorStyle="secondary"
             variant="outline"
             onClick={loadNotes}
           >
-            Retry
+            Try again
           </Button>
         </NoteComposerActions>
       </>

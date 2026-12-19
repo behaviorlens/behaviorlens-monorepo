@@ -221,7 +221,7 @@ describe('ProjectSettingsPage', () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toMatch(/stops working at once/i);
     expect(service.rotateIngestKey).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole('button', { name: /issue new key/i }));
+    fireEvent.click(within(dialog).getByRole('button', { name: /issue a new key/i }));
     await waitFor(() => expect(screen.getByTestId('project-ingest-key').textContent).toBe('pk_new'));
     expect(service.rotateIngestKey).toHaveBeenCalledTimes(1);
   });

@@ -34,7 +34,8 @@ export const DEFAULT_SESSION_DETAIL_TAB = 'sessionSummary';
 export const SESSION_REPLAY_RAIL_VIEW_KEYS = Object.freeze({
   activityLog: 'activityLog',
   sessionSummary: 'sessionSummary',
-  aiSummary: 'aiSummary'
+  aiSummary: 'aiSummary',
+  taskEvaluation: 'taskEvaluation'
 });
 export const SESSION_REPLAY_RAIL_VIEWS = Object.freeze(
   Object.values(SESSION_REPLAY_RAIL_VIEW_KEYS)

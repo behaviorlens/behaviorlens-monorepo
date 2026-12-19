@@ -58,6 +58,11 @@ export const createSessionStore = ({
   const fresh = () => write({ id: generateId(), seq: 0, lastActivity: now() });
 
   return {
+    // The session events belong to right now, even after a long pause: what is still
+    // buffered then is the old session's, and goes out under its id.
+    open() {
+      return state || this.current();
+    },
     current() {
       if (!state || now() - state.lastActivity > idleMs) {
         state = fresh();
@@ -72,6 +77,10 @@ export const createSessionStore = ({
       state = fresh();
       return state;
     },
+    // Picks up what other pages of the visit stored since this one was last active.
+    reload() {
+      state = read() || state;
+    },
     touch() {
       const current = this.current();
       const time = now();
@@ -81,9 +90,21 @@ export const createSessionStore = ({
         : write({ ...current, lastActivity: time });
     },
     nextSeq() {
-      const current = this.current();
+      const current = this.open();
       state = write({ ...current, seq: current.seq + 1 });
       return current.seq;
+    },
+    // The task attempt under way, { id, taskId } and what its panel shows. It outlives
+    // page loads and ends with the session.
+    attempt() {
+      return (!this.isIdle() && state?.attempt) || null;
+    },
+    // True when a long pause ended the session while an attempt was under way.
+    attemptExpired() {
+      return this.isIdle() && Boolean(state.attempt);
+    },
+    setAttempt(attempt) {
+      state = write({ ...this.current(), attempt: attempt || undefined });
     }
   };
 };
@@ -96,13 +117,19 @@ export const createFixedSessionStore = id => {
   let seq = 0;
   const state = () => ({ id, seq, lastActivity: Date.now() });
   return {
+    open: state,
     current: state,
     isIdle: () => false,
     rotate: state,
+    reload() {},
     touch() {},
     nextSeq: () => {
       seq += 1;
       return seq - 1;
-    }
+    },
+    // The runner marks attempts itself (see recorder/node/attach.mjs).
+    attempt: () => null,
+    attemptExpired: () => false,
+    setAttempt() {}
   };
 };

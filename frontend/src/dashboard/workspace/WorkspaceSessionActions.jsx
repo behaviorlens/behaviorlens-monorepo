@@ -37,7 +37,6 @@ import {
   SessionBookmarkControl
 } from '../review/SessionReviewMetadataPanel';
 import SessionReviewQueuePanel from '../review/SessionReviewQueuePanel';
-import { canSetReviewStatus } from '../review/MarkReviewedControl';
 import {
   getReviewerAvatar,
   getReviewerFilterLabel,
@@ -77,8 +76,7 @@ const WorkspaceSessionActions = ({
   const reviewerAvatar = assignedToMe
     ? (userState?.user?.avatarUrl || '')
     : (reviewerDirectoryReady ? getReviewerAvatar(reviewerUsername) : '');
-  const popoverTitle = hasReview ? 'Review' : 'Add Reviewer';
-  const showStatusInPopover = canSetReviewStatus(review.record);
+  const popoverTitle = hasReview ? 'Review' : 'Add reviewer';
   const clusterRef = useRef(null);
   const onPopoverOpenChangeRef = useRef(onPopoverOpenChange);
   onPopoverOpenChangeRef.current = onPopoverOpenChange;
@@ -191,7 +189,7 @@ const WorkspaceSessionActions = ({
             aria-controls="behaviorlens-review-popover"
             onClick={() => togglePopover(POPOVER_REVIEW)}
           >
-            Add Reviewer
+            Add reviewer
           </Button>
         )}
         {openPopover === POPOVER_REVIEW && (
@@ -199,7 +197,6 @@ const WorkspaceSessionActions = ({
             id="behaviorlens-review-popover"
             role="dialog"
             aria-label={popoverTitle}
-            $hasStatus={showStatusInPopover}
             data-testid="behaviorlens-review-popover"
           >
             <WorkspaceActionPopoverHeader>

@@ -15,14 +15,19 @@ from tests.conftest import OTHER_PROJECT_KEY, Harness
 
 PROJECT_PREFIX = "/api/v1/projects/{project_ref}"
 # Routes that work without a sign-in: health, the sign-in routes themselves,
-# reading what an invitation link offers (the link is the secret), and profile
-# pictures, which are public like a profile picture on most sites.
+# reading what an invitation link offers (the link is the secret), profile pictures,
+# which are public like a profile picture on most sites, and taking part in a study,
+# whose link is the secret too.
 OPEN_ROUTES = {
     ("get", "/api/v1/health"),
     ("post", "/api/v1/auth/register"),
     ("post", "/api/v1/auth/login"),
     ("get", "/api/v1/auth/invitations/{token}"),
     ("get", "/api/v1/avatars/{user_id}"),
+    ("get", "/api/v1/study-links/{token}"),
+    ("post", "/api/v1/study-links/{token}/participants"),
+    ("post", "/api/v1/study-links/{token}/attempts"),
+    ("post", "/api/v1/study-links/{token}/attempts/{attempt_id}/tab-closed"),
 }
 # Routes for any signed-in user, whatever projects they belong to.
 SIGNED_IN_ROUTES = {

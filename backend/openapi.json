@@ -19,6 +19,371 @@
         "title": "AiSummaryState",
         "type": "object"
       },
+      "AllRules-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllRules-Input",
+                  "any": "#/components/schemas/AnyRule-Input",
+                  "custom_event": "#/components/schemas/CustomEvent",
+                  "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                  "url_matches": "#/components/schemas/UrlMatches"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UrlMatches"
+                },
+                {
+                  "$ref": "#/components/schemas/InteractionOccurred"
+                },
+                {
+                  "$ref": "#/components/schemas/CustomEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AllRules-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyRule-Input"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "type": {
+            "const": "all",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "rules"
+        ],
+        "title": "AllRules",
+        "type": "object"
+      },
+      "AllRules-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllRules-Output",
+                  "any": "#/components/schemas/AnyRule-Output",
+                  "custom_event": "#/components/schemas/CustomEvent",
+                  "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                  "url_matches": "#/components/schemas/UrlMatches"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UrlMatches"
+                },
+                {
+                  "$ref": "#/components/schemas/InteractionOccurred"
+                },
+                {
+                  "$ref": "#/components/schemas/CustomEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AllRules-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyRule-Output"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "type": {
+            "const": "all",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "rules"
+        ],
+        "title": "AllRules",
+        "type": "object"
+      },
+      "AnyRule-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllRules-Input",
+                  "any": "#/components/schemas/AnyRule-Input",
+                  "custom_event": "#/components/schemas/CustomEvent",
+                  "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                  "url_matches": "#/components/schemas/UrlMatches"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UrlMatches"
+                },
+                {
+                  "$ref": "#/components/schemas/InteractionOccurred"
+                },
+                {
+                  "$ref": "#/components/schemas/CustomEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AllRules-Input"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyRule-Input"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "type": {
+            "const": "any",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "rules"
+        ],
+        "title": "AnyRule",
+        "type": "object"
+      },
+      "AnyRule-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "rules": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "all": "#/components/schemas/AllRules-Output",
+                  "any": "#/components/schemas/AnyRule-Output",
+                  "custom_event": "#/components/schemas/CustomEvent",
+                  "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                  "url_matches": "#/components/schemas/UrlMatches"
+                },
+                "propertyName": "type"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UrlMatches"
+                },
+                {
+                  "$ref": "#/components/schemas/InteractionOccurred"
+                },
+                {
+                  "$ref": "#/components/schemas/CustomEvent"
+                },
+                {
+                  "$ref": "#/components/schemas/AllRules-Output"
+                },
+                {
+                  "$ref": "#/components/schemas/AnyRule-Output"
+                }
+              ]
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Rules",
+            "type": "array"
+          },
+          "type": {
+            "const": "any",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "rules"
+        ],
+        "title": "AnyRule",
+        "type": "object"
+      },
+      "AttemptList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AttemptOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "AttemptList",
+        "type": "object"
+      },
+      "AttemptOut": {
+        "properties": {
+          "end_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Reason"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "evaluation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EvaluationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "participant_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Participant Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
+          "signals": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "propertyNames": {
+                  "enum": [
+                    "rage_click",
+                    "dead_click",
+                    "inactivity",
+                    "backtrack",
+                    "quick_exit"
+                  ]
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signals"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_title": {
+            "title": "Task Title",
+            "type": "string"
+          },
+          "task_version": {
+            "title": "Task Version",
+            "type": "integer"
+          },
+          "variant": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "task_title",
+          "task_version",
+          "study_id",
+          "participant_id",
+          "session_id",
+          "started_at",
+          "ended_at",
+          "end_reason",
+          "variant",
+          "evaluation",
+          "signals"
+        ],
+        "title": "AttemptOut",
+        "type": "object"
+      },
       "BookmarkBody": {
         "properties": {
           "bookmarked": {
@@ -30,6 +395,166 @@
           "bookmarked"
         ],
         "title": "BookmarkBody",
+        "type": "object"
+      },
+      "CheckOut": {
+        "properties": {
+          "criteria": {
+            "title": "Criteria",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Evidence"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "met": {
+            "title": "Met",
+            "type": "boolean"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "criteria",
+          "path",
+          "description",
+          "met",
+          "evidence"
+        ],
+        "title": "CheckOut",
+        "type": "object"
+      },
+      "Criteria-Input": {
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllRules-Input",
+                "any": "#/components/schemas/AnyRule-Input",
+                "custom_event": "#/components/schemas/CustomEvent",
+                "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                "url_matches": "#/components/schemas/UrlMatches"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UrlMatches"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionOccurred"
+              },
+              {
+                "$ref": "#/components/schemas/CustomEvent"
+              },
+              {
+                "$ref": "#/components/schemas/AllRules-Input"
+              },
+              {
+                "$ref": "#/components/schemas/AnyRule-Input"
+              }
+            ],
+            "title": "Rule"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "Criteria",
+        "type": "object"
+      },
+      "Criteria-Output": {
+        "additionalProperties": false,
+        "properties": {
+          "rule": {
+            "discriminator": {
+              "mapping": {
+                "all": "#/components/schemas/AllRules-Output",
+                "any": "#/components/schemas/AnyRule-Output",
+                "custom_event": "#/components/schemas/CustomEvent",
+                "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                "url_matches": "#/components/schemas/UrlMatches"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UrlMatches"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionOccurred"
+              },
+              {
+                "$ref": "#/components/schemas/CustomEvent"
+              },
+              {
+                "$ref": "#/components/schemas/AllRules-Output"
+              },
+              {
+                "$ref": "#/components/schemas/AnyRule-Output"
+              }
+            ],
+            "title": "Rule"
+          },
+          "schema_version": {
+            "const": 1,
+            "default": 1,
+            "title": "Schema Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rule"
+        ],
+        "title": "Criteria",
+        "type": "object"
+      },
+      "CustomEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "title": "Name",
+            "type": "string"
+          },
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyMatch"
+            },
+            "maxItems": 10,
+            "title": "Properties",
+            "type": "array"
+          },
+          "type": {
+            "const": "custom_event",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "name"
+        ],
+        "title": "CustomEvent",
         "type": "object"
       },
       "EnteredBody": {
@@ -93,6 +618,102 @@
           "entered"
         ],
         "title": "EnteredOut",
+        "type": "object"
+      },
+      "EvaluationList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "EvaluationList",
+        "type": "object"
+      },
+      "EvaluationOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "evaluated_at": {
+            "title": "Evaluated At",
+            "type": "string"
+          },
+          "evaluator_version": {
+            "title": "Evaluator Version",
+            "type": "integer"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "recording_complete": {
+            "title": "Recording Complete",
+            "type": "boolean"
+          },
+          "task_version": {
+            "title": "Task Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "outcome",
+          "reason",
+          "recording_complete",
+          "checks",
+          "task_version",
+          "evaluator_version",
+          "evaluated_at"
+        ],
+        "title": "EvaluationOut",
+        "type": "object"
+      },
+      "Evidence": {
+        "description": "A recorded event that a result or a signal rests on.",
+        "properties": {
+          "chunk_seq": {
+            "title": "Chunk Seq",
+            "type": "integer"
+          },
+          "event_index": {
+            "title": "Event Index",
+            "type": "integer"
+          },
+          "replay_time_ms": {
+            "title": "Replay Time Ms",
+            "type": "integer"
+          },
+          "timestamp_ms": {
+            "title": "Timestamp Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "chunk_seq",
+          "event_index",
+          "timestamp_ms",
+          "replay_time_ms"
+        ],
+        "title": "Evidence",
         "type": "object"
       },
       "FlagBody": {
@@ -306,6 +927,38 @@
         "title": "InboxState",
         "type": "object"
       },
+      "InteractionOccurred": {
+        "additionalProperties": false,
+        "properties": {
+          "interaction": {
+            "enum": [
+              "click",
+              "change",
+              "submit"
+            ],
+            "title": "Interaction",
+            "type": "string"
+          },
+          "selector": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Selector",
+            "type": "string"
+          },
+          "type": {
+            "const": "interaction_occurred",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "interaction",
+          "selector"
+        ],
+        "title": "InteractionOccurred",
+        "type": "object"
+      },
       "InvitationAccepted": {
         "properties": {
           "project": {
@@ -407,6 +1060,32 @@
           }
         },
         "title": "InvitationRequest",
+        "type": "object"
+      },
+      "JoinRequest": {
+        "properties": {
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "consent_version"
+        ],
+        "title": "JoinRequest",
+        "type": "object"
+      },
+      "Joined": {
+        "properties": {
+          "participant_token": {
+            "title": "Participant Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "participant_token"
+        ],
+        "title": "Joined",
         "type": "object"
       },
       "LoginRequest": {
@@ -787,6 +1466,48 @@
         "title": "ProjectUsers",
         "type": "object"
       },
+      "PropertyMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "match": {
+            "enum": [
+              "equals",
+              "contains"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Za-z0-9_.:-]{1,64}$",
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "name",
+          "match",
+          "value"
+        ],
+        "title": "PropertyMatch",
+        "type": "object"
+      },
       "ReadBody": {
         "properties": {
           "read": {
@@ -798,6 +1519,155 @@
           "read"
         ],
         "title": "ReadBody",
+        "type": "object"
+      },
+      "RecordedRule": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "element": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Element"
+          },
+          "properties": {
+            "items": {
+              "$ref": "#/components/schemas/PropertyMatch"
+            },
+            "title": "Properties",
+            "type": "array"
+          },
+          "replay_time_ms": {
+            "title": "Replay Time Ms",
+            "type": "integer"
+          },
+          "rule": {
+            "discriminator": {
+              "mapping": {
+                "custom_event": "#/components/schemas/CustomEvent",
+                "interaction_occurred": "#/components/schemas/InteractionOccurred",
+                "url_matches": "#/components/schemas/UrlMatches"
+              },
+              "propertyName": "type"
+            },
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UrlMatches"
+              },
+              {
+                "$ref": "#/components/schemas/InteractionOccurred"
+              },
+              {
+                "$ref": "#/components/schemas/CustomEvent"
+              }
+            ],
+            "title": "Rule"
+          }
+        },
+        "required": [
+          "rule",
+          "description",
+          "element",
+          "properties",
+          "replay_time_ms"
+        ],
+        "title": "RecordedRule",
+        "type": "object"
+      },
+      "RecordedRuleList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedRule"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "RecordedRuleList",
+        "type": "object"
+      },
+      "RedeemRequest": {
+        "properties": {
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Code",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "RedeemRequest",
+        "type": "object"
+      },
+      "RedeemedAttempt": {
+        "description": "What the recorder needs to record a participant's attempt and show its task.",
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "task_id",
+          "title",
+          "instructions",
+          "time_limit_seconds"
+        ],
+        "title": "RedeemedAttempt",
         "type": "object"
       },
       "RegisterRequest": {
@@ -1239,11 +2109,58 @@
         "title": "SavedFilterOut",
         "type": "object"
       },
+      "SessionAttempt": {
+        "description": "A task attempted during a session, for the list's outcome badges.",
+        "properties": {
+          "ended": {
+            "title": "Ended",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "success",
+                  "failure",
+                  "inconclusive",
+                  "technical_interruption"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          },
+          "task_title": {
+            "title": "Task Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "task_id",
+          "task_title",
+          "ended",
+          "outcome"
+        ],
+        "title": "SessionAttempt",
+        "type": "object"
+      },
       "SessionList": {
         "properties": {
           "sessions": {
             "items": {
-              "$ref": "#/components/schemas/SessionRow"
+              "$ref": "#/components/schemas/SessionListRow"
             },
             "title": "Sessions",
             "type": "array"
@@ -1260,26 +2177,15 @@
         "title": "SessionList",
         "type": "object"
       },
-      "SessionMetadata": {
+      "SessionListRow": {
         "properties": {
-          "bookmarked": {
-            "title": "Bookmarked",
-            "type": "boolean"
+          "attempts": {
+            "items": {
+              "$ref": "#/components/schemas/SessionAttempt"
+            },
+            "title": "Attempts",
+            "type": "array"
           },
-          "session_id": {
-            "title": "Session Id",
-            "type": "string"
-          }
-        },
-        "required": [
-          "session_id",
-          "bookmarked"
-        ],
-        "title": "SessionMetadata",
-        "type": "object"
-      },
-      "SessionRow": {
-        "properties": {
           "country": {
             "anyOf": [
               {
@@ -1332,17 +2238,6 @@
           "raw_event_count": {
             "title": "Raw Event Count",
             "type": "integer"
-          },
-          "referrer": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Referrer"
           },
           "source": {
             "title": "Source",
@@ -1416,7 +2311,6 @@
           "id",
           "username",
           "url",
-          "referrer",
           "page_title",
           "user_agent",
           "started_at",
@@ -1428,9 +2322,28 @@
           "task_id",
           "study_id",
           "persona_run_id",
-          "processing_state"
+          "processing_state",
+          "attempts"
         ],
-        "title": "SessionRow",
+        "title": "SessionListRow",
+        "type": "object"
+      },
+      "SessionMetadata": {
+        "properties": {
+          "bookmarked": {
+            "title": "Bookmarked",
+            "type": "boolean"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "bookmarked"
+        ],
+        "title": "SessionMetadata",
         "type": "object"
       },
       "SessionStatsResponse": {
@@ -1459,6 +2372,126 @@
           "topPages"
         ],
         "title": "SessionStatsResponse",
+        "type": "object"
+      },
+      "SignalList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SignalOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ready",
+          "items"
+        ],
+        "title": "SignalList",
+        "type": "object"
+      },
+      "SignalOut": {
+        "description": "A moment that suggests trouble. Something to look at, never a verdict.",
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "rage_click",
+              "dead_click",
+              "inactivity",
+              "backtrack",
+              "quick_exit"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Url"
+          },
+          "replay_time_ms": {
+            "title": "Replay Time Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "attempt_id",
+          "page_url",
+          "replay_time_ms",
+          "duration_ms",
+          "count",
+          "events"
+        ],
+        "title": "SignalOut",
+        "type": "object"
+      },
+      "StartRequest": {
+        "properties": {
+          "task_id": {
+            "title": "Task Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task_id"
+        ],
+        "title": "StartRequest",
+        "type": "object"
+      },
+      "Started": {
+        "properties": {
+          "attempt_id": {
+            "title": "Attempt Id",
+            "type": "string"
+          },
+          "start_url": {
+            "title": "Start Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "start_url",
+          "attempt_id"
+        ],
+        "title": "Started",
         "type": "object"
       },
       "StatsDay": {
@@ -1562,6 +2595,499 @@
         "title": "StatsTotals",
         "type": "object"
       },
+      "StudyCreate": {
+        "properties": {
+          "consent_text": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Consent Text",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "StudyCreate",
+        "type": "object"
+      },
+      "StudyInvitation": {
+        "properties": {
+          "consent_text": {
+            "title": "Consent Text",
+            "type": "string"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/StudyStep"
+            },
+            "title": "Tasks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "consent_text",
+          "consent_version",
+          "joined",
+          "tasks"
+        ],
+        "title": "StudyInvitation",
+        "type": "object"
+      },
+      "StudyList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StudyOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "StudyList",
+        "type": "object"
+      },
+      "StudyOut": {
+        "properties": {
+          "consent_text": {
+            "title": "Consent Text",
+            "type": "string"
+          },
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "link_token": {
+            "title": "Link Token",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "participant_count": {
+            "title": "Participant Count",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Task Ids",
+            "type": "array"
+          },
+          "task_versions": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Task Versions",
+            "type": "array"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "consent_text",
+          "status",
+          "link_token",
+          "task_ids",
+          "task_versions",
+          "participant_count",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "StudyOut",
+        "type": "object"
+      },
+      "StudyStep": {
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "todo",
+              "running",
+              "finished"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "instructions",
+          "time_limit_seconds",
+          "state"
+        ],
+        "title": "StudyStep",
+        "type": "object"
+      },
+      "StudyUpdate": {
+        "properties": {
+          "consent_text": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Consent Text",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "open",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "task_ids": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Task Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "status"
+        ],
+        "title": "StudyUpdate",
+        "type": "object"
+      },
+      "TabClosed": {
+        "properties": {
+          "closed_at_ms": {
+            "exclusiveMaximum": 100000000000000.0,
+            "minimum": 0.0,
+            "title": "Closed At Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "closed_at_ms"
+        ],
+        "title": "TabClosed",
+        "type": "object"
+      },
+      "TaskBody": {
+        "properties": {
+          "failure_criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Criteria-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "title": "Instructions",
+            "type": "string"
+          },
+          "start_url": {
+            "maxLength": 2048,
+            "title": "Start Url",
+            "type": "string"
+          },
+          "success_criteria": {
+            "$ref": "#/components/schemas/Criteria-Input"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "maximum": 7200.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "instructions",
+          "start_url",
+          "success_criteria"
+        ],
+        "title": "TaskBody",
+        "type": "object"
+      },
+      "TaskList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "TaskList",
+        "type": "object"
+      },
+      "TaskOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "failure_criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Criteria-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "start_url": {
+            "title": "Start Url",
+            "type": "string"
+          },
+          "success_criteria": {
+            "$ref": "#/components/schemas/Criteria-Output"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "instructions",
+          "start_url",
+          "success_criteria",
+          "failure_criteria",
+          "time_limit_seconds",
+          "id",
+          "title",
+          "created_by",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TaskOut",
+        "type": "object"
+      },
+      "TaskVersionList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaskVersionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "items"
+        ],
+        "title": "TaskVersionList",
+        "type": "object"
+      },
+      "TaskVersionOut": {
+        "properties": {
+          "created_at": {
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "title": "Created By",
+            "type": "string"
+          },
+          "failure_criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Criteria-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "instructions": {
+            "title": "Instructions",
+            "type": "string"
+          },
+          "start_url": {
+            "title": "Start Url",
+            "type": "string"
+          },
+          "success_criteria": {
+            "$ref": "#/components/schemas/Criteria-Output"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "instructions",
+          "start_url",
+          "success_criteria",
+          "failure_criteria",
+          "time_limit_seconds",
+          "created_by",
+          "created_at"
+        ],
+        "title": "TaskVersionOut",
+        "type": "object"
+      },
       "TextBody": {
         "properties": {
           "text": {
@@ -1573,6 +3099,168 @@
           "text"
         ],
         "title": "TextBody",
+        "type": "object"
+      },
+      "Trial": {
+        "properties": {
+          "attempt_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Attempt Id"
+          },
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/CheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "outcome": {
+            "enum": [
+              "success",
+              "failure",
+              "inconclusive",
+              "technical_interruption"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "recording_complete": {
+            "title": "Recording Complete",
+            "type": "boolean"
+          },
+          "task_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Task Title"
+          }
+        },
+        "required": [
+          "attempt_id",
+          "task_title",
+          "outcome",
+          "reason",
+          "recording_complete",
+          "checks"
+        ],
+        "title": "Trial",
+        "type": "object"
+      },
+      "TrialList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Trial"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "scope": {
+            "enum": [
+              "attempts",
+              "visit"
+            ],
+            "title": "Scope",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "items"
+        ],
+        "title": "TrialList",
+        "type": "object"
+      },
+      "TryCriteria": {
+        "properties": {
+          "failure_criteria": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Criteria-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success_criteria": {
+            "$ref": "#/components/schemas/Criteria-Input"
+          },
+          "time_limit_seconds": {
+            "anyOf": [
+              {
+                "maximum": 7200.0,
+                "minimum": 10.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time Limit Seconds"
+          }
+        },
+        "required": [
+          "success_criteria"
+        ],
+        "title": "TryCriteria",
+        "type": "object"
+      },
+      "UrlMatches": {
+        "additionalProperties": false,
+        "properties": {
+          "match": {
+            "enum": [
+              "equals",
+              "starts_with",
+              "contains"
+            ],
+            "title": "Match",
+            "type": "string"
+          },
+          "part": {
+            "default": "path",
+            "enum": [
+              "path",
+              "url"
+            ],
+            "title": "Part",
+            "type": "string"
+          },
+          "type": {
+            "const": "url_matches",
+            "title": "Type",
+            "type": "string"
+          },
+          "value": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "type",
+          "match",
+          "value"
+        ],
+        "title": "UrlMatches",
         "type": "object"
       },
       "UserInfo": {
@@ -2096,6 +3784,193 @@
         "summary": "Update Project",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/attempts": {
+      "get": {
+        "operationId": "listAttempts",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "task_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Task Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "study_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Study Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "outcome",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "success",
+                    "failure",
+                    "inconclusive",
+                    "technical_interruption"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Outcome"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttemptList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Attempts",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/attempts/{attempt_id}/evaluations": {
+      "get": {
+        "description": "Every result the attempt has had, newest first.",
+        "operationId": "listAttemptEvaluations",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvaluationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Attempt Evaluations",
+        "tags": [
+          "studies"
         ]
       }
     },
@@ -4033,6 +5908,58 @@
         ]
       }
     },
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/recorded-rules": {
+      "get": {
+        "description": "The pages, interactions and site events of a recording, as rules it meets. Each\ndifferent one once, where it first happened.",
+        "operationId": "listRecordedRules",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedRuleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Recorded Rules",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
     "/api/v1/projects/{project_ref}/sessions/{session_id}/replay": {
       "get": {
         "operationId": "getReplay",
@@ -4079,6 +6006,704 @@
         "summary": "Get Replay",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/signals": {
+      "get": {
+        "description": "The session's signals, in the order they began.",
+        "operationId": "listSessionSignals",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Session Signals",
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/try-criteria": {
+      "post": {
+        "operationId": "tryCriteria",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TryCriteria"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Try Criteria",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/studies": {
+      "get": {
+        "operationId": "listStudies",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Studies",
+        "tags": [
+          "studies"
+        ]
+      },
+      "post": {
+        "operationId": "createStudy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Study",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/studies/{study_id}": {
+      "delete": {
+        "operationId": "deleteStudy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Study",
+        "tags": [
+          "studies"
+        ]
+      },
+      "get": {
+        "operationId": "getStudy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Study",
+        "tags": [
+          "studies"
+        ]
+      },
+      "put": {
+        "operationId": "updateStudy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "study_id",
+            "required": true,
+            "schema": {
+              "title": "Study Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Study",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/tasks": {
+      "get": {
+        "operationId": "listTasks",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Tasks",
+        "tags": [
+          "studies"
+        ]
+      },
+      "post": {
+        "operationId": "createTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Task",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/tasks/{task_id}": {
+      "delete": {
+        "operationId": "deleteTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Task",
+        "tags": [
+          "studies"
+        ]
+      },
+      "get": {
+        "operationId": "getTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Task",
+        "tags": [
+          "studies"
+        ]
+      },
+      "put": {
+        "operationId": "updateTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TaskBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Task",
+        "tags": [
+          "studies"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_ref}/tasks/{task_id}/versions": {
+      "get": {
+        "operationId": "listTaskVersions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "task_id",
+            "required": true,
+            "schema": {
+              "title": "Task Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "project_ref",
+            "required": true,
+            "schema": {
+              "title": "Project Ref",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaskVersionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Task Versions",
+        "tags": [
+          "studies"
         ]
       }
     },
@@ -4231,6 +6856,255 @@
         ]
       }
     },
+    "/api/v1/study-links/{token}": {
+      "get": {
+        "operationId": "getStudyInvitation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-BL-Participant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Bl-Participant"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudyInvitation"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Study Invitation",
+        "tags": [
+          "participants"
+        ]
+      }
+    },
+    "/api/v1/study-links/{token}/attempts": {
+      "post": {
+        "operationId": "startStudyTask",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-BL-Participant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Bl-Participant"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Started"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Study Task",
+        "tags": [
+          "participants"
+        ]
+      }
+    },
+    "/api/v1/study-links/{token}/attempts/{attempt_id}/tab-closed": {
+      "post": {
+        "description": "The study page saw that the task's tab is closed. The recorder cannot tell that from a\nreload, so this is what confirms that someone left; see app/attempts.py.",
+        "operationId": "reportTabClosed",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "attempt_id",
+            "required": true,
+            "schema": {
+              "title": "Attempt Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "X-BL-Participant",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Bl-Participant"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TabClosed"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Tab Closed",
+        "tags": [
+          "participants"
+        ]
+      }
+    },
+    "/api/v1/study-links/{token}/participants": {
+      "post": {
+        "operationId": "joinStudy",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Joined"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Study",
+        "tags": [
+          "participants"
+        ]
+      }
+    },
     "/health": {
       "get": {
         "operationId": "health_health_get",
@@ -4249,6 +7123,66 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/ingest/v1/attempts/redeem": {
+      "post": {
+        "description": "Exchanges the one-time code in a participant's address for their attempt.",
+        "operationId": "redeem_attempt_ingest_v1_attempts_redeem_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "origin",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Origin"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RedeemRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RedeemedAttempt"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Redeem Attempt",
+        "tags": [
+          "ingest"
         ]
       }
     },

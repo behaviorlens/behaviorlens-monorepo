@@ -44,7 +44,7 @@ test('a mention reaches a teammate, who opens the replay at that moment and answ
     });
 
     // Opening it lands in the session, at the note's moment, with the note in view.
-    // On a wide screen a row opens a preview with a Go to Session link; otherwise
+    // On a wide screen a row opens a preview with a Go to session link; otherwise
     // the row itself is the link.
     await member.page.getByTestId('behaviorlens-shared-item-link').first().click();
     const openSession = member.page.getByTestId('behaviorlens-shared-preview-open');

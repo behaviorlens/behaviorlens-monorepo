@@ -249,6 +249,10 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
   const bookmarkRequestRef = useRef(0);
   const bookmarkPendingRef = useRef(false);
   const metadataRef = useRef(null);
+  // Changes when the row shows another session or unmounts. An answer is kept
+  // only while it is unchanged, never dropped because the row scrolled out of
+  // view: the row asks once, so a dropped answer left it loading for good.
+  const sessionTokenRef = useRef(0);
   const observeRef = useCallback(node => setObservedNode(node), []);
   metadataRef.current = result.metadata;
 
@@ -259,6 +263,10 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
     bookmarkPendingRef.current = false;
     setBookmarkPending(false);
     setResult(getInitialState(sessionId));
+    sessionTokenRef.current += 1;
+    return () => {
+      sessionTokenRef.current += 1;
+    };
   }, [sessionId]);
 
   useEffect(() => {
@@ -275,7 +283,8 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
 
     requestedSessionRef.current = sessionId;
     const request = enqueueMetadataRequest(sessionId);
-    let current = true;
+    const token = sessionTokenRef.current;
+    const isCurrent = () => sessionTokenRef.current === token;
     setResult(previous => ({
       metadata: previous.metadata,
       review: previous.review,
@@ -284,11 +293,11 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
     }));
 
     request.then(metadata => {
-      if (current && metadata) {
+      if (isCurrent() && metadata) {
         setResult(previous => ({ ...previous, metadata, status: 'ready' }));
       }
     }).catch(() => {
-      if (current) {
+      if (isCurrent()) {
         setResult(previous => ({
           metadata: previous.metadata,
           review: previous.review,
@@ -297,10 +306,7 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
         }));
       }
     });
-
-    return () => {
-      current = false;
-    };
+    return undefined;
   }, [revalidate, result.metadata, sessionId, visible]);
 
   useEffect(() => {
@@ -314,20 +320,19 @@ const useSessionListReviewMetadata = (sessionId, revalidate = true, onMetadataCh
       return undefined;
     }
     requestedReviewSessionRef.current = sessionId;
-    let current = true;
+    const token = sessionTokenRef.current;
+    const isCurrent = () => sessionTokenRef.current === token;
     setResult(previous => ({ ...previous, reviewStatus: 'loading' }));
     enqueueReviewRequest(sessionId, true).then(review => {
-      if (current) {
+      if (isCurrent()) {
         setResult(previous => ({ ...previous, review, reviewStatus: 'ready' }));
       }
     }).catch(() => {
-      if (current) {
+      if (isCurrent()) {
         setResult(previous => ({ ...previous, reviewStatus: 'unavailable' }));
       }
     });
-    return () => {
-      current = false;
-    };
+    return undefined;
   }, [sessionId, visible]);
 
   const toggleBookmark = useCallback(async () => {

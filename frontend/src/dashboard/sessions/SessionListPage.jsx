@@ -74,6 +74,7 @@ import { buildSavedFilterFilters } from '../saved-filters/behaviorLensSavedFilte
 import { SessionListReviewMetadataProvider } from '../review/SessionListReviewMetadataSummary';
 import { loadSessionListReviewMetadata } from '../review/useSessionListReviewMetadata';
 import { loadSessionListReviewStatuses } from '../review/behaviorLensSessionReviewStatus';
+import { loadTaskFilterOptions } from '../evaluation/taskFilterOptions';
 import { loadReviewerFilterOptions } from '../review/behaviorLensSessionReviewers';
 import SessionListRow, { SessionListRowSkeleton } from './SessionListRow';
 import { getSessionContext } from './behaviorLensSessionRows';
@@ -240,15 +241,22 @@ const SessionListPage = () => {
     updateBookmarkedOnly,
     updateFilter
   } = useSessionListSearchParams();
-  const [reviewerDirectoryVersion, setReviewerDirectoryVersion] = useState(0);
+  // Goes up when the names behind the Reviewer and Task chips have loaded.
+  const [filterNamesVersion, setFilterNamesVersion] = useState(0);
   const appliedFilterChips = useMemo(
     () => buildAppliedFilterChips(filterValues),
-    [filterValues, reviewerDirectoryVersion]
+    [filterValues, filterNamesVersion]
   );
 
   useEffect(() => {
-    loadReviewerFilterOptions().then(() => setReviewerDirectoryVersion(version => version + 1));
+    loadReviewerFilterOptions().then(() => setFilterNamesVersion(version => version + 1));
   }, []);
+
+  const filteredTask = filterValues.task;
+  useEffect(() => {
+    if (!filteredTask) return;
+    loadTaskFilterOptions().then(() => setFilterNamesVersion(version => version + 1));
+  }, [filteredTask]);
 
   const { pageSize, setPageSize } = useSessionListEffectivePageSize();
   pageRef.current = page;
@@ -267,12 +275,14 @@ const SessionListPage = () => {
     duration: filterValues.duration || '',
     minEvents: filterValues.minEvents || '',
     os: filterValues.os || '',
+    outcome: filterValues.outcome || '',
     priority: filterValues.priority || '',
     q: search,
     reviewer: filterValues.reviewer || '',
     reviewStatus: filterValues.reviewStatus || '',
     retry: catalogRetryCount,
-    sort: getSortOption(sortBy).scope === 'server' ? '' : sortBy
+    sort: getSortOption(sortBy).scope === 'server' ? '' : sortBy,
+    task: filterValues.task || ''
   });
   const retryCatalog = useCallback(() => setCatalogRetryCount(count => count + 1), []);
   const catalogInputsRef = useRef({
@@ -849,14 +859,14 @@ const SessionListPage = () => {
                   type="button"
                   onClick={catalogFailedSessionIds.length > 0 ? retryCatalog : reviewMetadata.retry}
                 >
-                  Retry
+                  Try again
                 </RetryButton>
               </EmptyState>
               )}
               {catalogReviewStatusFailed && (
               <EmptyState role="status">
                 Review status information could not be loaded.
-                <RetryButton type="button" onClick={retryCatalog}>Retry</RetryButton>
+                <RetryButton type="button" onClick={retryCatalog}>Try again</RetryButton>
               </EmptyState>
               )}
               {!listError && totalSessions > 0 && (

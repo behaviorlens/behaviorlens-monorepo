@@ -3,10 +3,13 @@ import {
 } from 'vitest';
 import { createBatcher } from '../src/core/batcher';
 import { describeElement } from '../src/core/describe';
-import { createRecorder, INTERACTION_TAG, RRWEB_OPTIONS } from '../src/core/recorder';
+import {
+  ATTEMPT_END_TAG, ATTEMPT_START_TAG, ATTEMPT_VARIANT_TAG, createRecorder, INTERACTION_TAG, RRWEB_OPTIONS
+} from '../src/core/recorder';
 import {
   createFixedSessionStore, createSessionStore, generateSessionId, SESSION_IDLE_MS
 } from '../src/core/session';
+import { TRACK_TAG, trackedEvent } from '../src/core/track';
 
 const html = markup => {
   document.body.innerHTML = markup;
@@ -190,6 +193,252 @@ describe('createRecorder', () => {
     recorder.stop();
     expect(transport.send).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ seq: 0 }), { final: true });
     expect(transport.end).toHaveBeenCalledWith(recorder.getSessionId());
+  });
+});
+
+describe('trackedEvent', () => {
+  it('keeps approved properties that are codes, numbers, booleans or lists of them', () => {
+    const properties = { product_ids: ['p9', 'p2'], item_count: 2, total: 110.5, currency: 'USD' };
+    expect(trackedEvent('order_placed', properties)).toEqual({
+      event: { name: 'order_placed', properties }, dropped: []
+    });
+  });
+
+  it('leaves out everything that could be personal', () => {
+    const { event, dropped } = trackedEvent('order_placed', {
+      email: 'p9',
+      product_id: 'jo@example.com',
+      category: 'Jo Smith',
+      plan: '4000123456789010',
+      total: 4000123456789010,
+      product_ids: ['p9', 'not a code'],
+      step: { name: 'p9' }
+    });
+    expect(event.properties).toEqual({});
+    expect(dropped).toHaveLength(7);
+  });
+
+  it('refuses names that are not plain identifiers', () => {
+    ['', 'Order placed', 'jo@example.com', null, 'x'.repeat(65)].forEach(name => {
+      expect(trackedEvent(name).event).toBeNull();
+    });
+  });
+});
+
+describe('complete recordings and task attempts', () => {
+  const ATTEMPT = { id: 'a'.repeat(36), taskId: 'b'.repeat(36) };
+  let record;
+  let transport;
+  let recorder;
+
+  const event = () => ({ type: 3, timestamp: Date.now(), data: {} });
+  const batches = () => transport.send.mock.calls.map(([, batch]) => batch);
+  const marks = tag => batches().flatMap(batch => batch.events)
+    .filter(item => item.type === 5 && item.data.tag === tag).map(item => item.data.payload);
+  const start = () => {
+    record = vi.fn(options => {
+      record.emit = options.emit;
+      options.emit({ type: 4, timestamp: Date.now(), data: {} });
+      return vi.fn();
+    });
+    record.addCustomEvent = (tag, payload) => record.emit({ type: 5, timestamp: Date.now(), data: { tag, payload } });
+    record.takeFullSnapshot = vi.fn();
+    recorder = createRecorder({ record, transport });
+    recorder.start();
+  };
+
+  // What the browser's Navigation API says before a page goes away.
+  const navigate = (url, changes = {}) => window.navigation.dispatchEvent(
+    Object.assign(new Event('navigate'), { destination: { url, sameDocument: false }, ...changes })
+  );
+  const leave = (persisted = false) => window.dispatchEvent(Object.assign(new Event('pagehide'), { persisted }));
+  const switchTab = () => {
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    document.dispatchEvent(new Event('visibilitychange'));
+    visibility.mockRestore();
+  };
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.sessionStorage.clear();
+    window.navigation = new EventTarget();
+    transport = { send: vi.fn().mockResolvedValue(true), end: vi.fn() };
+    start();
+  });
+
+  afterEach(() => {
+    recorder.stop();
+    delete window.navigation;
+    vi.useRealTimers();
+  });
+
+  // What each batch says of the recording's end.
+  const ends = () => batches().map(({ checkpoint, exitAt }) => (checkpoint && 'end') || (exitAt && 'maybe') || 'no');
+
+  it('says when a page went away that was closed or reloaded, and claims no more', () => {
+    leave();
+    expect(batches()).toMatchObject([{ seq: 0, exitAt: Date.now() }]);
+    expect(ends()).toEqual(['maybe']);
+    expect(transport.send.mock.calls[0][2]).toEqual({ final: true });
+  });
+
+  it('says so even when everything was already sent', () => {
+    vi.advanceTimersByTime(5000);
+    leave();
+    expect(batches().at(-1)).toEqual({ seq: 1, events: [], exitAt: Date.now() });
+    expect(ends()).toEqual(['no', 'maybe']);
+  });
+
+  it('adds nothing once the recording has ended', async () => {
+    recorder.startAttempt(ATTEMPT);
+    await recorder.endAttempt('done');
+    const sent = batches().length;
+    leave();
+    expect(batches()).toHaveLength(sent);
+    expect(ends().at(-1)).toBe('end');
+  });
+
+  it('says nothing when the visitor only switches tabs, until the page goes away', () => {
+    switchTab();
+    expect(ends()).toEqual(['no']);
+    expect(transport.send.mock.calls[0][2]).toEqual({ final: true });
+    leave();
+    expect(ends()).toEqual(['no', 'maybe']);
+  });
+
+  it.each([
+    ['no', 'another page of the site', () => { navigate(`${window.location.origin}/cart`); leave(); }],
+    ['no', 'Back, when the browser keeps this page', () => leave(true)],
+    ['maybe', 'any page in a browser that does not say where it goes', () => {
+      recorder.stop();
+      delete window.navigation;
+      window.sessionStorage.clear();
+      transport.send.mockClear();
+      start();
+      leave();
+    }],
+    ['end', 'another site', () => { navigate('https://elsewhere.test/'); leave(true); }],
+    ['maybe', 'nowhere, after a route change and a download', () => {
+      navigate(`${window.location.origin}/cart`, { destination: { url: `${window.location.origin}/cart`, sameDocument: true } });
+      navigate(`${window.location.origin}/guide.pdf`, { downloadRequest: '' });
+      leave();
+    }],
+    ['maybe', 'nowhere, after a route change the site handled itself', () => {
+      navigate(`${window.location.origin}/cart`);
+      window.navigation.dispatchEvent(new Event('navigatesuccess'));
+      leave();
+    }]
+  ])('says "%s" to the recording ending on the way to %s', (said, _, go) => {
+    go();
+    expect(ends()).toEqual([said]);
+  });
+
+  it('marks nothing when the site stops recording in the middle of a task', () => {
+    recorder.startAttempt(ATTEMPT);
+    recorder.stop();
+    expect(batches().some(batch => batch.checkpoint)).toBe(false);
+  });
+
+  it('does not say so when the visitor merely goes quiet', () => {
+    vi.advanceTimersByTime(SESSION_IDLE_MS);
+    expect(batches().map(batch => Boolean(batch.checkpoint))).toEqual([false]);
+  });
+
+  it('takes it back as soon as the visitor turns out to be on another page', () => {
+    leave();
+    const first = recorder;
+    start();
+    expect(ends()).toEqual(['maybe', 'no']);
+    first.stop();
+  });
+
+  it('sends what is left after a long pause under the old session', () => {
+    const before = recorder.getSessionId();
+    vi.setSystemTime(Date.now() + SESSION_IDLE_MS + 1);
+    record.emit(event());
+    const [id, batch] = transport.send.mock.calls[0];
+    expect(id).toBe(before);
+    expect(batch).toMatchObject({ seq: 0, checkpoint: true });
+    expect(recorder.getSessionId()).not.toBe(before);
+  });
+
+  it('continues the numbering when Back revives an earlier page', () => {
+    vi.advanceTimersByTime(5000);
+    const stored = JSON.parse(window.sessionStorage.getItem('bl:session'));
+    window.sessionStorage.setItem('bl:session', JSON.stringify({ ...stored, seq: 7 }));
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(record.takeFullSnapshot).toHaveBeenCalledWith(true);
+    record.emit(event());
+    vi.advanceTimersByTime(5000);
+    expect(batches().at(-1).seq).toBe(7);
+  });
+
+  it('sends a tracked event at once', () => {
+    recorder.track('order_placed', { product_ids: ['p9'] });
+    expect(marks(TRACK_TAG)).toEqual([{ name: 'order_placed', properties: { product_ids: ['p9'] } }]);
+  });
+
+  it('warns about and drops properties that are not approved', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    recorder.track('order_placed', { email: 'jo@example.com' });
+    expect(marks(TRACK_TAG)).toEqual([{ name: 'order_placed', properties: {} }]);
+    expect(warn.mock.calls[0][0]).toContain('email');
+    expect(warn.mock.calls[0][0]).not.toContain('jo@');
+    warn.mockRestore();
+  });
+
+  it('keeps the attempt across a page load and ends it with a checkpoint that must arrive', async () => {
+    recorder.startAttempt(ATTEMPT);
+    expect(marks(ATTEMPT_START_TAG)).toEqual([{ attemptId: ATTEMPT.id, taskId: ATTEMPT.taskId }]);
+    window.dispatchEvent(new Event('pagehide'));
+    const first = recorder;
+    start();
+    expect(recorder.getAttempt()).toEqual(ATTEMPT);
+
+    await expect(recorder.endAttempt('done')).resolves.toBe(true);
+    expect(marks(ATTEMPT_END_TAG)).toEqual([{ attemptId: ATTEMPT.id, taskId: ATTEMPT.taskId, reason: 'done' }]);
+    expect(batches().at(-1).checkpoint).toBe(true);
+    expect(transport.send.mock.calls.at(-1)[2]).toEqual({ final: false, untilDelivered: true });
+    expect(recorder.getAttempt()).toBeNull();
+    await expect(recorder.endAttempt('done')).resolves.toBe(false);
+    first.stop();
+  });
+
+  it('stops recording when a long pause ends the attempt', async () => {
+    recorder.startAttempt(ATTEMPT);
+    const before = recorder.getSessionId();
+    vi.setSystemTime(Date.now() + SESSION_IDLE_MS + 1);
+    expect(recorder.getAttempt()).toBeNull();
+    expect(recorder.attemptExpired()).toBe(true);
+    record.emit(event());
+    record.emit(event());
+    vi.advanceTimersByTime(10_000);
+    // Only the old session, closed with a checkpoint, and nothing from after the pause.
+    expect(transport.send.mock.calls.every(([id]) => id === before)).toBe(true);
+    expect(batches().at(-1)).toEqual({ seq: 1, events: [], checkpoint: true });
+    expect(transport.end).toHaveBeenCalledWith(before);
+    await expect(recorder.endAttempt('done')).resolves.toBe(false);
+  });
+
+  it('names the version of the site an attempt ran on, whenever the site says it', () => {
+    recorder.setVariant('silent-search');
+    recorder.startAttempt(ATTEMPT);
+    expect(marks(ATTEMPT_START_TAG)).toEqual([{ attemptId: ATTEMPT.id, taskId: ATTEMPT.taskId, variant: 'silent-search' }]);
+    recorder.setVariant('silent-search');
+    expect(marks(ATTEMPT_VARIANT_TAG)).toEqual([]);
+    recorder.setVariant('hidden-checkout,silent-search');
+    expect(marks(ATTEMPT_VARIANT_TAG)).toEqual([
+      { attemptId: ATTEMPT.id, taskId: ATTEMPT.taskId, variant: 'hidden-checkout,silent-search' }
+    ]);
+  });
+
+  it('takes only a short code for the version', () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    recorder.setVariant('Jo Smith <jo@example.com>');
+    recorder.startAttempt(ATTEMPT);
+    expect(marks(ATTEMPT_START_TAG)).toEqual([{ attemptId: ATTEMPT.id, taskId: ATTEMPT.taskId }]);
+    expect(warn.mock.calls[0][0]).not.toContain('Jo');
+    warn.mockRestore();
   });
 });
 

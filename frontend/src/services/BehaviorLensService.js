@@ -49,6 +49,39 @@ export const acceptInvitation = token => api.post(
   `auth/invitations/${encodeURIComponent(token)}/accept`
 );
 
+// Taking part in a study. The token comes from the study's link (/study/<token>), and no
+// sign-in is needed. Joining answers the participant's own token, sent as a header after.
+const asParticipant = participantToken => ({
+  headers: participantToken ? { 'X-BL-Participant': participantToken } : {}
+});
+
+// { name, consent_text, consent_version, joined, tasks: [{ id, title, instructions,
+// time_limit_seconds, state: 'todo' | 'running' | 'finished' }] }
+export const getStudyInvitation = (token, participantToken = '') => api.get(
+  `study-links/${encodeURIComponent(token)}`,
+  asParticipant(participantToken)
+);
+
+// { participant_token }. consentVersion is of the text the person read.
+export const joinStudy = (token, consentVersion) => api.post(
+  `study-links/${encodeURIComponent(token)}/participants`,
+  { consent_version: consentVersion }
+);
+
+// { start_url, attempt_id }: the task's address with a code that works once.
+export const startStudyTask = (token, participantToken, taskId) => api.post(
+  `study-links/${encodeURIComponent(token)}/attempts`,
+  { task_id: taskId },
+  asParticipant(participantToken)
+);
+
+// The task's tab was closed at this time (milliseconds), which its recording cannot tell.
+export const reportTaskTabClosed = (token, participantToken, attemptId, closedAt) => api.post(
+  `study-links/${encodeURIComponent(token)}/attempts/${encodeURIComponent(attemptId)}/tab-closed`,
+  { closed_at_ms: closedAt },
+  asParticipant(participantToken)
+);
+
 // { token, role, project, expires_at }; owners only. The token is shown once.
 export const createInvitation = (role = 'member') => api.post(projectPath('/invitations'), { role });
 
@@ -153,6 +186,100 @@ export const listSessions = (limit = 50, offset = 0, filters = {}) => api.get(pr
 export const getReplay = sessionId => api.get(
   projectPath(`/sessions/${encodeURIComponent(sessionId)}/replay`)
 );
+
+// Tasks: what someone is asked to do on the site, and how an attempt at it is graded.
+// The criteria format is in backend/app/criteria.py.
+
+const taskPath = taskId => projectPath(`/tasks/${encodeURIComponent(taskId)}`);
+const studyPath = studyId => projectPath(`/studies/${encodeURIComponent(studyId)}`);
+const sessionSubpath = (sessionId, suffix) => projectPath(
+  `/sessions/${encodeURIComponent(sessionId)}${suffix}`
+);
+
+const taskBody = ({
+  title, instructions, startUrl, successCriteria, failureCriteria, timeLimitSeconds
+}) => ({
+  title,
+  instructions,
+  start_url: startUrl,
+  success_criteria: successCriteria,
+  failure_criteria: failureCriteria || null,
+  time_limit_seconds: timeLimitSeconds || null
+});
+
+export const listTasks = ({ limit = 200, offset = 0 } = {}) => api.get(projectPath('/tasks'), {
+  params: { limit, offset }
+});
+
+export const getTask = taskId => api.get(taskPath(taskId));
+
+export const createTask = task => api.post(projectPath('/tasks'), taskBody(task));
+
+// A change to anything but the title is a new version, which earlier attempts are graded
+// against again.
+export const updateTask = (taskId, task) => api.put(taskPath(taskId), taskBody(task));
+
+// Only a task that no study or attempt uses.
+export const deleteTask = taskId => api.delete(taskPath(taskId));
+
+export const listTaskVersions = taskId => api.get(`${taskPath(taskId)}/versions`);
+
+// The pages, interactions and site events of a recording, as rules to choose from.
+export const listRecordedRules = sessionId => api.get(sessionSubpath(sessionId, '/recorded-rules'));
+
+// What criteria would say about a recording. Stores nothing.
+export const tryCriteria = (sessionId, {
+  successCriteria, failureCriteria, timeLimitSeconds
+}) => api.post(sessionSubpath(sessionId, '/try-criteria'), {
+  success_criteria: successCriteria,
+  failure_criteria: failureCriteria || null,
+  time_limit_seconds: timeLimitSeconds || null
+});
+
+// Studies: tasks given to people through a link, in order.
+
+const studyBody = ({ name, consentText, taskIds }) => ({
+  name, consent_text: consentText, task_ids: taskIds
+});
+
+export const listStudies = ({ limit = 200, offset = 0 } = {}) => api.get(projectPath('/studies'), {
+  params: { limit, offset }
+});
+
+export const getStudy = studyId => api.get(studyPath(studyId));
+
+export const createStudy = study => api.post(projectPath('/studies'), studyBody(study));
+
+// status: 'draft', 'open' or 'closed'.
+export const updateStudy = (studyId, study) => api.put(
+  studyPath(studyId),
+  { ...studyBody(study), status: study.status }
+);
+
+// Only a study nobody has taken part in.
+export const deleteStudy = studyId => api.delete(studyPath(studyId));
+
+// Attempts at tasks, with their results. Filters: taskId, studyId, sessionId, outcome.
+export const listAttempts = ({
+  taskId, studyId, sessionId, outcome, limit = 200, offset = 0
+} = {}) => api.get(projectPath('/attempts'), {
+  params: {
+    ...(taskId ? { task_id: taskId } : {}),
+    ...(studyId ? { study_id: studyId } : {}),
+    ...(sessionId ? { session_id: sessionId } : {}),
+    ...(outcome ? { outcome } : {}),
+    limit,
+    offset
+  }
+});
+
+// Every result an attempt has had, newest first.
+export const listAttemptEvaluations = attemptId => api.get(
+  projectPath(`/attempts/${encodeURIComponent(attemptId)}/evaluations`)
+);
+
+// { ready, items }: what suggests trouble in a session. Never part of an outcome.
+export const listSessionSignals = sessionId => api.get(sessionSubpath(sessionId, '/signals'));
 
 // Collaboration: Saved Filters, session metadata, notes and replies, Mentions &
 // Notes, reviews and the project's users. Every function here has a caller in the

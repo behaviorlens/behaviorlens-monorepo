@@ -63,6 +63,9 @@ services:
       - ./backend/alembic:/app/alembic
       - ./backend/tests:/app/tests
       - ./recorder/dist:/app/recorder-dist:ro
+      # What the tests read from the rest of the repository.
+      - ./fixtures:/fixtures:ro
+      - ./recorder/src:/recorder/src:ro
     depends_on:
       postgres:
         condition: service_healthy

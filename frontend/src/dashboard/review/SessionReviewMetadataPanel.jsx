@@ -4,7 +4,7 @@ import React, {
 import PropTypes from 'prop-types';
 import styled from 'styled-components';
 import { UnstyledButton } from '../../ui';
-import { IconBookmarkFilled } from '../../ui/icons';
+import { IconBookmark, IconBookmarkFilled } from '../../ui/icons';
 import { UserContext } from '../../contexts/UserContext';
 import {
   Card,
@@ -34,10 +34,10 @@ const SessionNotesCard = styled(Card)`
   width: 100%;
 `;
 
-const BOOKMARKED_COLOR = '#2563eb';
-const BOOKMARKED_HOVER_COLOR = '#1d4ed8';
-const UNBOOKMARKED_COLOR = '#6f76a7';
-const UNBOOKMARKED_HOVER_COLOR = '#343c6a';
+const BOOKMARKED_COLOR = '#4276ff';
+const BOOKMARKED_HOVER_COLOR = '#2e60e8';
+const UNBOOKMARKED_COLOR = '#343c6a';
+const UNBOOKMARKED_HOVER_COLOR = '#4276ff';
 
 // Playlist ribbon colors/shape, sized up for the session card (20px vs 16px
 // on the list). Do not `disabled` while a save is in flight (`aria-busy`).
@@ -50,22 +50,22 @@ const BookmarkButton = styled(UnstyledButton)`
   height: ${({ $toolbar }) => ($toolbar ? '32px' : '20px')};
   padding: 0;
   border: ${({ $toolbar }) => ($toolbar ? '1px solid #d9e8ff' : '0')};
-  border-radius: ${({ $toolbar }) => ($toolbar ? '8px' : '0')};
+  border-radius: ${({ $toolbar }) => ($toolbar ? '4px' : '0')};
   background: ${({ $toolbar }) => ($toolbar ? '#ffffff' : 'transparent')};
   color: ${({ $bookmarked }) => ($bookmarked ? BOOKMARKED_COLOR : UNBOOKMARKED_COLOR)};
   cursor: pointer;
   user-select: none;
-  transition: color 120ms ease, background 120ms ease;
+  transition: color 120ms ease, background-color 120ms ease;
 
-  &:hover,
-  &:active {
-    background: ${({ $toolbar }) => ($toolbar ? '#f3f8ff' : 'transparent')};
+  &:hover:not(:disabled),
+  &:active:not(:disabled) {
+    background: ${({ $toolbar }) => ($toolbar ? '#e7edff' : 'transparent')};
     color: ${({ $bookmarked }) => ($bookmarked ? BOOKMARKED_HOVER_COLOR : UNBOOKMARKED_HOVER_COLOR)};
   }
 
   &:focus-visible {
-    outline: 2px solid ${BOOKMARKED_COLOR};
-    outline-offset: 1px;
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
   }
 
   &:disabled {
@@ -76,6 +76,7 @@ const BookmarkButton = styled(UnstyledButton)`
   svg {
     width: ${({ $toolbar }) => ($toolbar ? '16px' : '20px')};
     height: ${({ $toolbar }) => ($toolbar ? '16px' : '20px')};
+    stroke-width: ${({ $toolbar }) => ($toolbar ? 2.6 : 2)};
     pointer-events: none;
   }
 `;
@@ -138,7 +139,9 @@ export const SessionBookmarkControl = ({ variant = 'ribbon' }) => {
       aria-pressed={bookmarked}
       onClick={toggleBookmark}
     >
-      <IconBookmarkFilled aria-hidden="true" />
+      {bookmarked
+        ? <IconBookmarkFilled aria-hidden="true" />
+        : <IconBookmark aria-hidden="true" />}
     </BookmarkButton>
   );
 };

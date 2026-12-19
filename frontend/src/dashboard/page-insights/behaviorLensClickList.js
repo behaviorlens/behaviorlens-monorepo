@@ -31,12 +31,14 @@ export const groupClickTimes = (points, firstTimestamp) => {
       const existing = groups.get(second);
       if (existing) {
         existing.count += 1;
+        existing.eventIndexes.push(point.eventIndex);
         existing.rageClickCount += point.isRageClick ? 1 : 0;
         existing.isRageClick = existing.isRageClick || Boolean(point.isRageClick);
         return;
       }
       groups.set(second, {
         count: 1,
+        eventIndexes: [point.eventIndex],
         isRageClick: Boolean(point.isRageClick),
         key: `second-${second}`,
         offset,
@@ -100,6 +102,7 @@ export const buildClickListRows = ({
       count: list.length,
       id: `undrawn:${key}`,
       label,
+      nodeId: Number.isFinite(list[0]?.nodeId) ? list[0].nodeId : null,
       rageClickCount: list.filter(point => point.isRageClick).length,
       rank: null,
       times: groupClickTimes(list, firstTimestamp)

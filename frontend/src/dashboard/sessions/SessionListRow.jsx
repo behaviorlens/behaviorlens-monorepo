@@ -1,6 +1,7 @@
 import React from 'react';
 import PropTypes from 'prop-types';
 import { Tooltip } from '../../ui';
+import { RAIL_VIEW_QUERY_KEY, TASK_EVALUATION_RAIL_VIEW } from '../shared/behaviorLensPaths';
 import { IconPlayFilled } from '../../ui/icons';
 import {
   BookmarkBlock,
@@ -18,7 +19,8 @@ import {
   VisitorContextLabel,
   VisitorContextLabels
 } from './ScBehaviorLensSessionListVisitorContext';
-import { SessionRowLink } from './ScBehaviorLensSessionNavigation';
+import OutcomeBadge from '../evaluation/OutcomeBadge';
+import { SessionOutcomeLink, SessionRowLink } from './ScBehaviorLensSessionNavigation';
 import {
   SessionListBookmarkIndicator,
   SessionListReviewStatus,
@@ -30,6 +32,16 @@ import {
   formatSessionDurationCompact,
   getSessionIdentity
 } from './behaviorLensSessionRows';
+
+// A study visit usually holds one attempt; a row has room for a few.
+const MAX_OUTCOMES = 3;
+
+// The same session, opened at its Task evaluation tab.
+const withRailView = location => {
+  const params = new URLSearchParams(location.search);
+  params.set(RAIL_VIEW_QUERY_KEY, TASK_EVALUATION_RAIL_VIEW);
+  return { ...location, search: `?${params.toString()}` };
+};
 
 const PathUrlTooltip = ({ url }) => {
   const visibleUrl = url.replace(/^https?:\/\/[^/]+(?=\/|$)/iu, '');
@@ -88,6 +100,18 @@ const SessionListRow = ({
         <IdentityName>
           <span>{getSessionIdentity(session, sessionId)}</span>
           <SessionListReviewStatus />
+          {(session.attempts || []).slice(0, MAX_OUTCOMES).map(attempt => (
+            <SessionOutcomeLink
+              key={attempt.id}
+              to={withRailView(detailLocation)}
+              title={`${attempt.task_title}: open its evaluation`}
+            >
+              <OutcomeBadge ended={attempt.ended} outcome={attempt.outcome} />
+            </SessionOutcomeLink>
+          ))}
+          {session.attempts?.length > MAX_OUTCOMES && (
+            <RowSubText>{`+${session.attempts.length - MAX_OUTCOMES}`}</RowSubText>
+          )}
         </IdentityName>
         <RowSubText>{buildSessionMetaLine({ country, session })}</RowSubText>
       </IdentityBlock>

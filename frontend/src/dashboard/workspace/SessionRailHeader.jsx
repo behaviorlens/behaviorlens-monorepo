@@ -6,8 +6,7 @@ import {
   IconClock,
   IconDesktop,
   IconGlobeArrowPointerSimpleFilled,
-  IconKeyboard,
-  IconLinkDiagonal
+  IconKeyboard
 } from '../../ui/icons';
 import {
   RailHeaderCard,
@@ -151,12 +150,6 @@ const SessionRailHeader = ({
             iconSize={14}
             label="Page"
             value={pageLabel}
-          />
-          <DetailRow
-            href={hrefFor(meta.referrer)}
-            icon={IconLinkDiagonal}
-            label="Referrer"
-            value={meta.referrer || '-'}
           />
           <DetailRow
             href={hrefFor(meta.url)}

@@ -1,3 +1,4 @@
+import secrets
 import uuid
 from datetime import datetime
 from typing import Any
@@ -20,6 +21,8 @@ from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 # JSONB on Postgres, plain JSON elsewhere (tests run on SQLite).
 JsonType = JSON().with_variant(JSONB(), "postgresql")
+# The same for columns that may be empty: None is stored as NULL, not as the JSON value null.
+NullableJsonType = JSON(none_as_null=True).with_variant(JSONB(none_as_null=True), "postgresql")
 
 
 class Base(DeclarativeBase):
@@ -163,7 +166,6 @@ class RecordedSession(TimestampMixin, Base):
     username: Mapped[str | None] = mapped_column(String(200))
 
     url: Mapped[str | None] = mapped_column(String(4096))
-    referrer: Mapped[str | None] = mapped_column(String(4096))
     page_title: Mapped[str | None] = mapped_column(String(1024))
     user_agent: Mapped[str | None] = mapped_column(String(1024))
     browser_info: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
@@ -189,6 +191,16 @@ class RecordedSession(TimestampMixin, Base):
     activity_counted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     chunk_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     byte_size: Mapped[int] = mapped_column(BigInteger, nullable=False, default=0)
+    # The latest batch the recorder marked as the end of the recording: everything in it is
+    # in batches 0 to this one, unless the visitor came back. See app/attempts.py.
+    checkpoint_seq: Mapped[int | None] = mapped_column(Integer)
+    # The latest batch sent by a page that went away without saying where, because its tab
+    # was closed or reloaded, and when that was by the visitor's clock.
+    exit_seq: Mapped[int | None] = mapped_column(Integer)
+    exit_ms: Mapped[int | None] = mapped_column(BigInteger)
+    # The SIGNALS_VERSION that last looked at it (app/signals.py); null when it has changed
+    # since, or never was.
+    signals_version: Mapped[int | None] = mapped_column(Integer)
 
     chunks: Mapped[list["SessionChunk"]] = relationship(
         back_populates="session", order_by="SessionChunk.seq", cascade="all, delete-orphan"
@@ -422,3 +434,210 @@ class SavedFilter(Base):
     filters: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+# Tasks and studies (Phase 3). A task is what someone is asked to do on the site; an
+# attempt is one try at it. Sessions stay separate, so one visit can hold several
+# attempts, and a session with no attempt is never graded. Rows that an attempt points
+# to have no ON DELETE rule: the database refuses to delete what a result depends on.
+
+
+class Task(Base):
+    """Something to do on the site. What an attempt is graded against is in TaskVersion."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    # The TaskVersion.version that new attempts use.
+    current_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TaskVersion(Base):
+    """A task's instructions and criteria as they stood. Never changed once stored."""
+
+    __tablename__ = "task_versions"
+    __table_args__ = (UniqueConstraint("task_id", "version", name="uq_task_versions_version"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id", ondelete="CASCADE"), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False)
+    instructions: Mapped[str] = mapped_column(Text, nullable=False)
+    start_url: Mapped[str] = mapped_column(String(2048), nullable=False)
+    # Validated by app/criteria.py.
+    success_criteria: Mapped[dict[str, Any]] = mapped_column(JsonType, nullable=False)
+    failure_criteria: Mapped[dict[str, Any] | None] = mapped_column(NullableJsonType)
+    time_limit_seconds: Mapped[int | None] = mapped_column(Integer)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+def _link_token() -> str:
+    return secrets.token_urlsafe(32)
+
+
+class Study(Base):
+    """A set of tasks given to people, with the consent text they agree to first."""
+
+    __tablename__ = "studies"
+    __table_args__ = (UniqueConstraint("link_token", name="uq_studies_link_token"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    consent_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    # draft -> open (takes participants) <-> closed
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    # In the link participants get. Kept as it is, so members can copy the link again.
+    link_token: Mapped[str] = mapped_column(String(64), nullable=False, default=_link_token)
+    created_by_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class StudyTask(Base):
+    """A task's place in a study, and the version its participants get (app/study_tasks.py)."""
+
+    __tablename__ = "study_tasks"
+
+    study_id: Mapped[str] = mapped_column(
+        ForeignKey("studies.id", ondelete="CASCADE"), primary_key=True
+    )
+    task_id: Mapped[str] = mapped_column(ForeignKey("tasks.id"), primary_key=True, index=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Null until someone takes part: the study then still follows the task.
+    task_version_id: Mapped[str | None] = mapped_column(
+        ForeignKey("task_versions.id", name="fk_study_tasks_task_version_id")
+    )
+    title: Mapped[str | None] = mapped_column(String(200))
+
+
+class Participant(Base):
+    """A person taking part in a study. Anonymous: the id is all we know about them."""
+
+    __tablename__ = "participants"
+    __table_args__ = (UniqueConstraint("token_hash", name="uq_participants_token_hash"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    study_id: Mapped[str] = mapped_column(ForeignKey("studies.id"), nullable=False, index=True)
+    # SHA-256 of the token their study page holds, which lets them start the tasks.
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    consented_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class TaskAttempt(Base):
+    """One try at a task, by a study participant or an agent."""
+
+    __tablename__ = "task_attempts"
+    __table_args__ = (
+        Index("ix_task_attempts_started", "project_id", "started_at"),
+        UniqueConstraint("code_hash", name="uq_task_attempts_code_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False
+    )
+    # The version it ran under; the task is this version's task.
+    task_version_id: Mapped[str] = mapped_column(
+        ForeignKey("task_versions.id"), nullable=False, index=True
+    )
+    # Both null for an agent's attempt outside a study.
+    study_id: Mapped[str | None] = mapped_column(ForeignKey("studies.id"), index=True)
+    participant_id: Mapped[str | None] = mapped_column(ForeignKey("participants.id"), index=True)
+    # Null until the recorder reports the attempt's first events.
+    session_id: Mapped[str | None] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"), index=True
+    )
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    ended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Null while it runs, then how it ended: done | gave_up | time_limit | abandoned
+    # | interrupted (a crash or model error, not the participant's doing). The outcome is
+    # decided separately, from the recording.
+    end_reason: Mapped[str | None] = mapped_column(String(16))
+    # Which version of the site it ran on, such as the demo shop's "hidden-checkout".
+    variant: Mapped[str | None] = mapped_column(String(64))
+    # SHA-256 of the one-time code in the address a participant opened; gone once used.
+    code_hash: Mapped[str | None] = mapped_column(String(64))
+    code_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the study page saw the task's tab closed, by the participant's clock.
+    tab_closed_ms: Mapped[int | None] = mapped_column(BigInteger)
+
+
+class SessionSignal(Base):
+    """A moment in a recording that suggests trouble, found by app/signals.py."""
+
+    __tablename__ = "session_signals"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"), primary_key=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    session_id: Mapped[str] = mapped_column(
+        ForeignKey("sessions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The attempt it happened in, if any.
+    attempt_id: Mapped[str | None] = mapped_column(
+        ForeignKey("task_attempts.id", ondelete="SET NULL"), index=True
+    )
+    # rage_click | dead_click | inactivity | backtrack | quick_exit
+    kind: Mapped[str] = mapped_column(String(16), nullable=False)
+    # In the visitor's clock, as the recorded events are.
+    start_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    end_ms: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # How many clicks; 1 for the other kinds.
+    count: Mapped[int] = mapped_column(Integer, nullable=False)
+    page_url: Mapped[str | None] = mapped_column(Text)
+    # The recorded events it rests on, as a check's evidence.
+    events: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, nullable=False)
+
+
+class TaskEvaluation(Base):
+    """One grading of an attempt. Rows are only added: the newest is the attempt's result."""
+
+    __tablename__ = "task_evaluations"
+
+    id: Mapped[int] = mapped_column(
+        BigInteger().with_variant(Integer(), "sqlite"), primary_key=True
+    )
+    project_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    attempt_id: Mapped[str] = mapped_column(
+        ForeignKey("task_attempts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    # The version it was graded against, which can be newer than the one it ran under.
+    task_version_id: Mapped[str] = mapped_column(ForeignKey("task_versions.id"), nullable=False)
+    evaluator_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    # success | failure | inconclusive | technical_interruption, and why (app/evaluator.py).
+    outcome: Mapped[str] = mapped_column(String(32), nullable=False)
+    reason: Mapped[str] = mapped_column(String(32), nullable=False)
+    recording_complete: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    # Each rule of the criteria, whether it was met, and the recorded event that met it.
+    checks: Mapped[list[dict[str, Any]]] = mapped_column(JsonType, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

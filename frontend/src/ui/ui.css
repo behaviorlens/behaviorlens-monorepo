@@ -1,6 +1,24 @@
 /* Base look for the src/ui adapter. Page-level styled-components refine these
    through the bl-* class names. */
 
+/* A loading button: its label, unseen, holds the width; the loader sits on top. */
+.bl-button-stack {
+  display: inline-grid;
+}
+
+.bl-button-stack > * {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bl-button-hidden,
+.bl-button[data-bl-loading] .mantine-Button-section {
+  visibility: hidden;
+}
+
 /* A disabled filled button keeps its own colour, faded, instead of Mantine's
    grey-on-grey, so it still reads as the same button. Not while loading: the
    loader shows on the full colour. */
@@ -51,6 +69,19 @@
   border-radius: 4px;
   color: #0a1551;
   background: #ffffff;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+}
+
+/* The dropdowns' look: a darker border on hover; a blue border and light blue
+   ring when focused, in place of the browser's black outline. */
+.bl-input-number:hover:not(:focus):not(:disabled) {
+  border-color: #979dc6;
+}
+
+.bl-input-number:focus {
+  border-color: #0075e3;
+  outline-color: rgba(119, 207, 255, 0.5);
 }
 
 .bl-unstyled-input {
@@ -151,6 +182,12 @@
   font-size: 13px;
 }
 
+/* Hover darkens the border; focus and open give the blue border and ring.
+   The session filters' dropdowns set the look; every dropdown shares it. */
+.bl-dropdown:hover:not([data-disabled]):not([aria-expanded='true']):not(:focus-visible) {
+  border-color: #979dc6;
+}
+
 .bl-dropdown:focus-visible,
 .bl-dropdown[aria-expanded='true'] {
   border-color: #0075e3;
@@ -198,21 +235,55 @@
   background: #ffffff;
 }
 
+/* Looks like the session list's search: a magnifying glass, a grey border that
+   darkens on hover, and a blue border with a light blue ring when focused. */
 .bl-dropdown-search {
+  position: relative;
   flex: 0 0 auto;
   padding: 8px;
   border-bottom: 1px solid #e3e5f5;
+}
+
+.bl-dropdown-search-icon {
+  position: absolute;
+  top: 50%;
+  left: 16px;
+  width: 16px;
+  height: 16px;
+  color: #6f76a7;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 
 .bl-dropdown-search input {
   box-sizing: border-box;
   width: 100%;
   height: 32px;
-  padding: 0 8px;
+  padding: 0 12px 0 30px;
   border: 1px solid #c7c9dc;
   border-radius: 4px;
+  color: #0a1551;
+  background: #ffffff;
   font: inherit;
   font-size: 13px;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: border-color 120ms ease, outline-color 120ms ease;
+}
+
+.bl-dropdown-search input::placeholder {
+  color: #6f76a7;
+  opacity: 1;
+}
+
+.bl-dropdown-search input:hover:not(:focus) {
+  border-color: #979dc6;
+}
+
+.bl-dropdown-search input:focus,
+.bl-dropdown-search input:focus-visible {
+  border-color: #0075e3;
+  outline-color: rgba(119, 207, 255, 0.5);
 }
 
 .bl-dropdown-options {
@@ -240,15 +311,19 @@
   background: #f3f3fe;
 }
 
-.bl-dropdown-option[aria-selected='true'] {
-  color: #0075e3;
-  font-weight: 500;
+/* The project menu's selected look: pale blue row, navy text, blue check.
+   The text keeps the other options' weight. */
+.bl-dropdown-option[aria-selected='true'],
+.bl-dropdown-option[aria-selected='true']:hover {
+  color: #0a1551;
+  background: #eef5fe;
 }
 
 .bl-dropdown-option-check {
   flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+  color: #0075e3;
 }
 
 .bl-dropdown-status {

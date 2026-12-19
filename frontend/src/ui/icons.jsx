@@ -1,10 +1,10 @@
 import { forwardRef } from 'react';
 import {
   AppWindow, ArrowDown, ArrowDownUp, ArrowUp, ArrowUpDown, Bookmark, Check, ChevronDown,
-  ChevronLeft, ChevronRight, ChevronsUpDown, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FileCode, FilePen,
+  ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardCheck, ClipboardList, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FastForward, FileCode, FilePen,
   Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, LogOut, Maximize2, MessageSquareText,
   Minimize2, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
-  Search, Send, SlidersHorizontal, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
+  Search, Send, SlidersHorizontal, Target, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
   Wifi, Wrench, X, ZoomIn
 } from 'lucide-react';
 
@@ -25,11 +25,14 @@ export const IconArrowUp = ArrowUp;
 export const IconArrowsSwitchVertical = ArrowDownUp;
 export const IconArrowsSwitchVerticalReverse = ArrowUpDown;
 export const IconArrowsUpDown = ArrowUpDown;
+export const IconBookmark = Bookmark;
 export const IconBookmarkFilled = solid(Bookmark);
 export const IconBrowserFilled = AppWindow;
 export const IconCheck = Check;
 export const IconChevronDown = ChevronDown;
 export const IconChevronsUpDown = ChevronsUpDown;
+export const IconClipboardCheck = ClipboardCheck;
+export const IconClipboardList = ClipboardList;
 export const IconClock = Clock;
 export const IconClockEllipsis = ClockFading;
 export const IconCompress = Minimize2;
@@ -40,6 +43,8 @@ export const IconEllipsisVertical = EllipsisVertical;
 export const IconExpand = Maximize2;
 export const IconEye = Eye;
 export const IconEyeSlash = EyeOff;
+export const IconFastForward = FastForward;
+export const IconFastForwardFilled = solid(FastForward);
 export const IconFilePencilFilled = FilePen;
 export const IconFlagFilled = solid(Flag);
 export const IconFormCodeFilled = FileCode;
@@ -61,6 +66,7 @@ export const IconPencilLineFilled = PencilLine;
 export const IconPlayFilled = solid(Play);
 export const IconPlus = Plus;
 export const IconSliders = SlidersHorizontal;
+export const IconTarget = Target;
 export const IconTrashFilled = Trash2;
 export const IconTurnArrowLeftFilled = Reply;
 export const IconUserCheckFilled = UserCheck;

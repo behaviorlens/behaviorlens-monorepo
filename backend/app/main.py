@@ -10,12 +10,15 @@ from pydantic import BaseModel
 from app import (
     auth,
     avatars,
+    criteria_api,
     ingest,
     notes_api,
+    participants_api,
     projects_api,
     reviews_api,
     saved_filters_api,
     sessions_api,
+    studies_api,
 )
 from app.config import get_settings
 from app.db import database_is_reachable
@@ -88,7 +91,8 @@ def create_app() -> FastAPI:
         return response
 
     # /health for infrastructure checks; /api/v1 is what the dashboard calls. Everything
-    # under /api/v1 except health, sign-in and profile pictures needs a signed-in member.
+    # under /api/v1 except health, sign-in, profile pictures and taking part in a study
+    # needs a signed-in member.
     app.add_api_route(
         "/health", health, methods=["GET"], response_model=HealthResponse, tags=["health"]
     )
@@ -111,6 +115,9 @@ def create_app() -> FastAPI:
     app.include_router(notes_api.router)
     app.include_router(reviews_api.router)
     app.include_router(saved_filters_api.router)
+    app.include_router(studies_api.router)
+    app.include_router(criteria_api.router)
+    app.include_router(participants_api.router)
     app.include_router(ingest.router)
     return app
 

@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { Button, Menu } from '../../ui';
+import { Menu } from '../../ui';
 import { RailViewTab, RailViewTabs } from '../workspace/ScBehaviorLensEventRail';
 
 // Styled primitives for the Page Insights right rail: the selected-element
@@ -10,7 +10,9 @@ import { RailViewTab, RailViewTabs } from '../workspace/ScBehaviorLensEventRail'
 
 // Click Maps Interaction Overview / Click Summary elevation. Scroll Maps,
 // Inspect Mode, and AI Summary reuse this so the right-rail cards match.
-export const RAIL_CARD_SHADOW = '0 2px 6px rgba(84, 95, 111, 0.1), 0 1px 2px rgba(37, 45, 91, 0.04)';
+// The Session Replay rail's card: light blue border and this shadow.
+export const RAIL_CARD_BORDER = '#d9e8ff';
+export const RAIL_CARD_SHADOW = '0 2px 4px rgba(84, 95, 111, 0.16), 0 0 1px rgba(37, 45, 91, 0.04)';
 
 export const InsightsModeTabList = styled(RailViewTabs)`
   height: 73px;
@@ -262,34 +264,7 @@ export const InspectTargetGroupToggle = styled.button`
 `;
 
 // Two equal, clickable formats — a segmented control, not a dropdown.
-export const SelectorModeSwitch = styled.div`
-  box-sizing: border-box;
-  display: flex;
-  width: 100%;
-  padding: 4px;
-  border-radius: 8px;
-  background: #f3f5fe;
-`;
 
-export const SelectorModeButton = styled.button`
-  flex: 1 1 0;
-  margin: 0;
-  padding: 8px 10px;
-  border: 1px solid ${({ $active }) => ($active ? '#e6e7ed' : 'transparent')};
-  border-radius: 6px;
-  background: ${({ $active }) => ($active ? '#ffffff' : 'transparent')};
-  box-shadow: none;
-  color: ${({ $active }) => ($active ? '#404458' : '#6c73a8')};
-  font-size: 12px;
-  font-weight: 700;
-  line-height: normal;
-  cursor: pointer;
-
-  &:focus-visible {
-    outline: 2px solid #2e6fdb;
-    outline-offset: 1px;
-  }
-`;
 
 export const InspectTargetList = styled.div`
   display: flex;
@@ -344,7 +319,7 @@ export const InspectTargetsCard = styled.div`
   min-width: 0;
   min-height: 120px;
   margin: 0 0 16px;
-  border: 1px solid #e6e7ed;
+  border: 1px solid ${RAIL_CARD_BORDER};
   border-radius: 12px;
   background: #ffffff;
   padding: 16px;
@@ -434,20 +409,47 @@ export const SelectorBox = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   width: 100%;
-  height: 72px;
-  min-height: 72px;
+  min-width: 0;
+  height: 40px;
+  min-height: 40px;
   margin: 0;
-  border: 1px solid #e6e7ed;
-  border-radius: 8px;
-  padding: 12px 16px;
-  background: #fcfcfe;
+  /* The Selected Element name box's pale blue fill and faint border, with the
+     Copy selector button's corners. */
+  border: 1px solid rgba(10, 21, 81, 0.06);
+  border-radius: 4px;
+  padding: 0 12px;
+  background: #f3f5fe;
+  /* The Selected Element name box's text. */
   color: #0a1551;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 13px;
+  font-size: 14px;
+  font-weight: 500;
   line-height: normal;
   overflow: hidden;
+  cursor: ${({ $copyable }) => ($copyable ? 'pointer' : 'default')};
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+`;
+
+// The copy icon at the selector box's right. Hovering the box darkens only it.
+export const SelectorCopyIcon = styled.span`
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #6f76a7;
+  transition: color 120ms ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  ${SelectorBox}:hover & {
+    color: #0a1551;
+  }
 `;
 
 export const SelectorTextSlot = styled.div`
@@ -472,54 +474,6 @@ export const SelectorText = styled.span`
   }
 `;
 
-export const SelectorCopyButton = styled(Button)`
-  && {
-    flex: 0 0 24px;
-    width: 24px;
-    min-width: 24px;
-    height: 24px;
-    padding: 0;
-    border: 0;
-    border-radius: 4px;
-    background: transparent;
-    color: #6c73a8;
-  }
-
-  && .mantine-Button-inner {
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 100%;
-  }
-
-  && .mantine-Button-section {
-    margin: 0;
-  }
-
-  && .mantine-Button-label {
-    display: none;
-  }
-
-  &&:hover:not(:disabled) {
-    background: transparent;
-    color: #0a1551;
-  }
-
-  &&:focus {
-    outline: none;
-  }
-
-  &&:focus-visible {
-    outline: 2px solid #2e6fdb;
-    outline-offset: 2px;
-  }
-
-  && svg {
-    display: block;
-    width: 16px;
-    height: 16px;
-  }
-`;
 
 export const InspectSelectorCard = styled.div`
   box-sizing: border-box;
@@ -531,10 +485,10 @@ export const InspectSelectorCard = styled.div`
   margin: 0 0 16px;
   padding: 16px;
   overflow: hidden;
-  border: 1px solid #e6e7ed;
+  border: 1px solid ${RAIL_CARD_BORDER};
   border-radius: 12px;
-  background: #f3f5fe;
-  box-shadow: 0 2px 12px rgba(91, 85, 139, 0.05);
+  background: #ffffff;
+  box-shadow: ${RAIL_CARD_SHADOW};
 `;
 
 export const InspectCardTitle = styled.div`
@@ -713,8 +667,8 @@ export const ClickMapPanelCard = styled.div`
   width: 100%;
   min-width: 0;
   margin: 0 0 16px;
-  border: 1px solid #e6e7ed;
-  border-radius: 16px;
+  border: 1px solid ${RAIL_CARD_BORDER};
+  border-radius: 12px;
   padding: 24px;
   background: #ffffff;
   box-shadow: ${RAIL_CARD_SHADOW};

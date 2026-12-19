@@ -13,14 +13,12 @@ export const RailRoot = styled.div`
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 0 24px 8px;
+  /* 16px under the last card, the same as the gap between cards. */
+  padding: 0 24px 16px;
   border: 1px solid #e8e9ef;
   background: ${({ $view }) => {
     if ($view === 'sessionSummary') {
       return '#fff8f1';
-    }
-    if ($view === 'aiSummary') {
-      return '#faf7ff';
     }
     return RAIL_SURFACE;
   }};
@@ -542,22 +540,6 @@ export const RailEventTypesClear = styled.button`
   &:hover { color: #1463ff; }
 `;
 
-export const RailEventTypesApply = styled.button`
-  margin: 0;
-  border: 0;
-  border-radius: 6px;
-  padding: 7px 14px;
-  background: #1463ff;
-  color: #ffffff;
-  cursor: pointer;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  &:hover { background: #0f56d6; }
-  &:disabled { cursor: not-allowed; opacity: 0.55; }
-  &:focus-visible { outline: 2px solid #1463ff; outline-offset: 2px; }
-`;
-
 export const RailFilterAnchor = styled.div`
   position: relative;
   flex: 0 0 auto;
@@ -643,7 +625,8 @@ export const RailSecondaryBody = styled.div`
 
 const RAIL_VIEW_ACCENTS = {
   activityLog: '#4276ff',
-  aiSummary: '#8b5cf6'
+  aiSummary: '#0075e3',
+  taskEvaluation: '#0075e3'
 };
 
 const railViewAccent = (view, accent) => (
@@ -754,7 +737,7 @@ export const RailCard = styled.section`
   padding: ${({ $tone }) => ($tone === 'activityLog' ? '24px 20px' : '16px 20px')};
   overflow: hidden;
   border: 1px solid ${({ $tone }) => (
-    $tone === 'sessionSummary' ? '#fbd4a5' : $tone === 'aiSummary' ? '#e8d8ff' : '#d9e8ff'
+    $tone === 'sessionSummary' ? '#fbd4a5' : '#d9e8ff'
   )};
   border-radius: 12px;
   background: ${({ $tone }) => ($tone === 'activityLog' ? RAIL_SURFACE : '#ffffff')};
@@ -872,14 +855,15 @@ export const RailLogRow = styled.button`
   padding: 6px 8px;
   border: 0;
   border-radius: 6px;
-  background: ${({ $active }) => ($active ? '#eef4ff' : 'transparent')};
+  background: ${({ $active }) => ($active ? '#e2eeff' : 'transparent')};
   color: #0a1551;
   cursor: pointer;
   font: inherit;
   text-align: left;
+  transition: background-color 120ms ease;
 
   &:hover {
-    background: #f5f9ff;
+    background: ${({ $active }) => ($active ? '#d9e8ff' : '#e9f2ff')};
   }
 
   &:focus-visible {

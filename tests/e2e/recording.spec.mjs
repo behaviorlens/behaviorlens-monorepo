@@ -64,7 +64,6 @@ test('text typed into checkout fields never reaches storage', async () => {
   const secretCard = '4000 1234 5678 9010';
   const journey = {
     path: '/products/p1',
-    referrer: '',
     run: async page => {
       await page.getByTestId('add-to-cart').click();
       await page.getByTestId('go-to-cart').click();

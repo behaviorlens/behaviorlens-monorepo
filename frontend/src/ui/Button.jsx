@@ -3,7 +3,7 @@ import { Button as MantineButton, Loader as MantineLoader, UnstyledButton as Man
 import { cx, renderIcon } from './cx';
 
 const SIZE_VARS = {
-  small: { '--button-height': '32px', '--button-padding-x': '12px', '--button-fz': '14px' },
+  small: { '--button-height': '32px', '--button-padding-x': '16px', '--button-fz': '14px' },
   medium: { '--button-height': '40px', '--button-padding-x': '16px', '--button-fz': '14px' },
   large: { '--button-height': '48px', '--button-padding-x': '20px', '--button-fz': '16px' }
 };
@@ -66,9 +66,17 @@ export const Button = forwardRef(function Button({
     ...(colorStyle === 'secondary' && variant === 'outline' ? SECONDARY_OUTLINE_VARS : {})
   };
   const iconProps = { size: ICON_SIZE[size] || ICON_SIZE.medium };
-  const leftSection = loader
-    ? <MantineLoader size={14} color="currentColor" aria-hidden="true" />
-    : renderIcon(startIcon, iconProps);
+  // While loading, the label stays in place unseen and the loader is drawn over it, so the
+  // button keeps the width its label and padding give it.
+  const label = loader ? (
+    <span className="bl-button-stack">
+      <span className="bl-button-hidden">{children}</span>
+      <span className="bl-button-loading">
+        <MantineLoader size={14} color="currentColor" aria-hidden="true" />
+        {loaderText || children}
+      </span>
+    </span>
+  ) : children;
 
   return (
     <MantineButton
@@ -81,12 +89,12 @@ export const Button = forwardRef(function Button({
       disabled={disabled || loader}
       data-bl-loading={loader || undefined}
       fullWidth={fullWidth}
-      leftSection={leftSection}
+      leftSection={renderIcon(startIcon, iconProps)}
       rightSection={renderIcon(endIcon, iconProps)}
       style={{ ...vars, ...style }}
       {...rest}
     >
-      {loader && loaderText ? loaderText : children}
+      {label}
     </MantineButton>
   );
 });

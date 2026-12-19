@@ -2,6 +2,9 @@
 // browsers (an insecure origin, a denied permission, a sandboxed frame), so a
 // selection copy is tried next. Resolves true when the text was copied and
 // false when the browser blocked both, so the caller can say so.
+// How long a copy button shows that it copied.
+export const COPY_FEEDBACK_MS = 2000;
+
 export const copyToClipboard = async text => {
   const value = String(text ?? '');
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {

@@ -2,7 +2,7 @@ import {
   Children, cloneElement, forwardRef, isValidElement, useMemo, useState
 } from 'react';
 import { Loader as MantineLoader, Popover } from '@mantine/core';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown, Search, X } from 'lucide-react';
 import { cx } from './cx';
 import { useFormControl } from './Form';
 
@@ -99,6 +99,7 @@ export const Dropdown = forwardRef(function Dropdown({
   const [term, setTerm] = useState('');
   const [active, setActive] = useState(-1);
   const [targetWidth, setTargetWidth] = useState(0);
+  const [portalTarget, setPortalTarget] = useState(null);
 
   const options = useMemo(() => toOptions(children, optionsProp), [children, optionsProp]);
   const selectedValues = asArray(value);
@@ -117,6 +118,12 @@ export const Dropdown = forwardRef(function Dropdown({
     }
     if (next && anchor) {
       setTargetWidth(anchor.getBoundingClientRect().width);
+      // Portals on document.body sit behind a browser fullscreen element's top
+      // layer; mount inside the fullscreen element whenever the trigger is in it.
+      const fullscreenEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+      setPortalTarget(fullscreenEl && fullscreenEl.contains(anchor) ? fullscreenEl : null);
+    } else if (next) {
+      setPortalTarget(null);
     }
     setOpened(next);
     if (!next) {
@@ -238,6 +245,7 @@ export const Dropdown = forwardRef(function Dropdown({
       position={placement}
       width={forceWidth ? 'target' : undefined}
       withinPortal
+      portalProps={portalTarget ? { target: portalTarget } : undefined}
       zIndex={zIndex}
       shadow="md"
       offset={4}
@@ -252,6 +260,7 @@ export const Dropdown = forwardRef(function Dropdown({
       >
         {searchable && (
           <div className="bl-dropdown-search">
+            <Search className="bl-dropdown-search-icon" aria-hidden="true" />
             <input
               autoFocus
               type="search"
@@ -266,7 +275,14 @@ export const Dropdown = forwardRef(function Dropdown({
             />
           </div>
         )}
-        <div role="listbox" aria-multiselectable={multiple || undefined} className="bl-dropdown-options">
+        <div
+          role="listbox"
+          aria-multiselectable={multiple || undefined}
+          className="bl-dropdown-options"
+          // The pointer's highlight leaves with the pointer; the keyboard sets
+          // its own again with the arrow keys.
+          onMouseLeave={() => setActive(-1)}
+        >
           {loader && (
             <div className="bl-dropdown-status"><MantineLoader size={18} color="brand" /></div>
           )}

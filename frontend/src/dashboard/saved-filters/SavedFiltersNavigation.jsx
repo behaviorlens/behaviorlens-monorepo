@@ -131,12 +131,11 @@ const SavedFiltersNavigation = ({ collapsed = false, onExpandSidebar = null }) =
             <SavedFiltersMessage $error role="alert">{savedFiltersError}</SavedFiltersMessage>
             <Button
               type="button"
-              size="small"
               colorStyle="secondary"
               variant="outline"
               onClick={loadSavedFilters}
             >
-              Retry
+              Try again
             </Button>
           </SavedFiltersStatus>
         )}

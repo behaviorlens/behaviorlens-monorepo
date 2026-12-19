@@ -92,7 +92,7 @@ class ProjectDeletion(BaseModel):
     name: str = Field(max_length=200)
 
 
-def _origin(value: str) -> str:
+def origin_of(value: str) -> str:
     """`scheme://host[:port]` of an http(s) URL, lower-cased; raises ValueError otherwise."""
     parts = urlsplit(value.strip())
     if parts.scheme not in ("http", "https") or not parts.netloc:
@@ -102,7 +102,7 @@ def _origin(value: str) -> str:
 
 def _site_url(value: str) -> str:
     value = value.strip()
-    _origin(value)
+    origin_of(value)
     return value
 
 
@@ -139,7 +139,7 @@ class ProjectUpdate(BaseModel):
     def _origins(cls, values: list[str]) -> list[str]:
         origins: list[str] = []
         for value in values:
-            origin = _origin(value)
+            origin = origin_of(value)
             if origin not in origins:
                 origins.append(origin)
         return origins
@@ -236,7 +236,7 @@ def create_project(body: ProjectCreate, user: CurrentUser, db: Db) -> ProjectInf
         slug=slug,
         site_url=body.site_url,
         ingest_key=_new_ingest_key(),
-        allowed_origins=[_origin(body.site_url)],
+        allowed_origins=[origin_of(body.site_url)],
     )
     db.add(project)
     try:

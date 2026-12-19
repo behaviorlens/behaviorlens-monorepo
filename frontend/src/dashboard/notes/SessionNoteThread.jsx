@@ -563,7 +563,6 @@ const SessionNoteThread = ({
       <ReplyActions $composer $rail={isRail}>
         <Button
           type="button"
-          size="small"
           colorStyle="secondary"
           variant="outline"
           disabled={pending}
@@ -573,7 +572,6 @@ const SessionNoteThread = ({
         </Button>
         <Button
           type="submit"
-          size="small"
           colorStyle="primary"
           variant={isRail ? 'filled' : 'outline'}
           loader={pending}
@@ -597,7 +595,6 @@ const SessionNoteThread = ({
         <NoteActions $rail={isRail}>
           <Button
             type="button"
-            size="small"
             colorStyle="secondary"
             variant="ghost"
             startIcon={isRail ? IconTurnArrowLeftFilled : undefined}
@@ -810,7 +807,6 @@ const SessionNoteThread = ({
                           <NoteComposerActions $rail={isRail}>
                             <Button
                               type="button"
-                              size="small"
                               colorStyle="secondary"
                               variant="outline"
                               disabled={pending}
@@ -820,7 +816,6 @@ const SessionNoteThread = ({
                             </Button>
                             <Button
                               type="submit"
-                              size="small"
                               colorStyle="primary"
                               variant="filled"
                               loader={pending}
@@ -844,7 +839,6 @@ const SessionNoteThread = ({
                     <ReplyActions $comment $rail={isRail}>
                       <Button
                         type="button"
-                        size="small"
                         colorStyle="secondary"
                         variant="ghost"
                         startIcon={isRail ? IconTurnArrowLeftFilled : undefined}
@@ -859,9 +853,8 @@ const SessionNoteThread = ({
                         <Button
                           data-destructive="true"
                           type="button"
-                          size="small"
                           colorStyle="error"
-                          variant="ghost"
+                          variant="outline"
                           disabled={pending}
                           onClick={() => {
                             onReplyComposerOpen();
@@ -872,7 +865,6 @@ const SessionNoteThread = ({
                         </Button>
                         <Button
                           type="button"
-                          size="small"
                           colorStyle="secondary"
                           variant="outline"
                           disabled={pending}
@@ -921,9 +913,9 @@ const SessionNoteThread = ({
           showCloseButton={false}
           title="Delete reply?"
           description="This reply will be removed from the note for every reviewer."
-          confirmText="Delete Reply"
+          confirmText="Delete reply"
           confirmLoadingText="Deleting..."
-          confirmButtonProps={{ colorStyle: 'error' }}
+          confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
           onCancel={() => setConfirmingReplyId(null)}
           onConfirm={() => {
             const reply = replies.find(item => item.id === confirmingReplyId);

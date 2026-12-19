@@ -53,21 +53,11 @@ const AddReviewerFieldValue = styled.div`
     max-width: none;
   }
 
-  /* Match the Session Fields filter dropdown chrome. */
-  button {
-    height: 36px;
-    min-height: 36px;
-    padding: 0 11px;
-    border-color: #c8ceed;
-    border-radius: 4px;
-    color: #0a1551;
+  /* The Reviewer picker is a button: give it the small dropdown's padding and
+     text, so its text starts where Priority's does. */
+  && .bl-button {
+    padding: 0 8px;
     font-size: 13px;
-    font-weight: 500;
-    line-height: 20px;
-  }
-
-  button > span:first-of-type {
-    padding-inline-start: 0;
   }
 `;
 
@@ -123,7 +113,7 @@ const SaveAction = styled.div`
   justify-content: flex-end;
   margin-top: 12px;
 
-  /* In the Add Reviewer card, Save sits in the card's bottom-right corner. */
+  /* In the Add reviewer card, Save sits in the card's bottom-right corner. */
   ${({ $addReviewerMode }) => $addReviewerMode && `
     position: absolute;
     right: 16px;
@@ -132,21 +122,12 @@ const SaveAction = styled.div`
   `}
 `;
 
-// Keeps room under the fields for the Save button pinned to the card's corner.
+// Keeps room under the fields for the Save button pinned to the card's corner:
+// its 32px plus a 16px gap.
 const AddReviewerForm = styled.form`
-  padding-bottom: 44px;
+  padding-bottom: 48px;
 `;
 
-const SaveButton = styled(Button)`
-  && {
-    min-width: 80px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-`;
 
 const CompactReviewSummary = styled.div`
   display: grid;
@@ -208,7 +189,7 @@ const SessionReviewQueuePanel = ({
   const [draftReviewer, setDraftReviewer] = useState('');
   const [draftStatus, setDraftStatus] = useState('in_review');
   const [savePending, setSavePending] = useState(false);
-  // Add Reviewer can be filled in before the session is in Review; Save then
+  // Add reviewer can be filled in before the session is in Review; Save then
   // puts it there.
   const addingToReview = addReviewerMode && !compact && !record;
   const fieldsDisabled = !currentUsername
@@ -309,12 +290,11 @@ const SessionReviewQueuePanel = ({
             <PanelActions>
               <Button
                 type="button"
-                size="small"
                 colorStyle="secondary"
                 variant="outline"
                 onClick={load}
               >
-                Retry
+                Try again
               </Button>
             </PanelActions>
             )}
@@ -392,8 +372,7 @@ const SessionReviewQueuePanel = ({
                 </AddReviewerFields>
                 {onSave && (
                   <SaveAction $addReviewerMode>
-                    <SaveButton
-                      $addReviewerMode
+                    <Button
                       type="button"
                       colorStyle="primary"
                       variant="filled"
@@ -402,7 +381,7 @@ const SessionReviewQueuePanel = ({
                       onClick={handleSave}
                     >
                       Save
-                    </SaveButton>
+                    </Button>
                   </SaveAction>
                 )}
               </AddReviewerForm>
@@ -445,7 +424,7 @@ const SessionReviewQueuePanel = ({
                 </LastUpdated>
                 {onSave && (
                   <SaveAction>
-                    <SaveButton
+                    <Button
                       type="button"
                       colorStyle="primary"
                       variant="filled"
@@ -454,7 +433,7 @@ const SessionReviewQueuePanel = ({
                       onClick={handleSave}
                     >
                       Save
-                    </SaveButton>
+                    </Button>
                   </SaveAction>
                 )}
               </>

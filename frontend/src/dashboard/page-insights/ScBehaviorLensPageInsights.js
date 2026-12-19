@@ -1,5 +1,6 @@
 import styled from 'styled-components';
-import { RAIL_CARD_SHADOW } from './ScBehaviorLensInsightsRail';
+import { Dropdown } from '../../ui';
+import { RAIL_CARD_BORDER, RAIL_CARD_SHADOW } from './ScBehaviorLensInsightsRail';
 
 // Rail primitives live in their own module; re-exported here so every
 // existing import of ScBehaviorLensPageInsights keeps working. Keep this list
@@ -24,8 +25,6 @@ export {
   TimestampChipRow,
   TimestampChip,
   InspectTargetGroupToggle,
-  SelectorModeSwitch,
-  SelectorModeButton,
   InspectTargetList,
   InsightsListViewport,
   InsightsListFade,
@@ -37,7 +36,7 @@ export {
   SelectorBox,
   SelectorTextSlot,
   SelectorText,
-  SelectorCopyButton,
+  SelectorCopyIcon,
   InspectSelectorCard,
   InspectCardTitle,
   InspectMetricCard,
@@ -319,7 +318,10 @@ export const InsightsRail = styled.div`
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 0 24px 16px;
+  /* 16px under the last card, like the gap between cards and the Session
+     Replay rail: 12px here plus the 4px the scrolling body keeps for the
+     cards' shadow. */
+  padding: 0 24px 12px;
   background: #f5f9ff;
   border-left: 1px solid #e7ecf4;
   overflow: hidden;
@@ -343,8 +345,14 @@ export const InsightsRailBody = styled.div`
      (click list, inspect targets) shrink to their min-height first. */
   overflow-y: auto;
   overflow-anchor: none;
-  margin-top: 16px;
-  padding: 0;
+  /* A little room inside the scroll area so it does not clip the cards' shadow. */
+  margin: 16px -4px 0;
+  padding: 0 4px 4px;
+
+  /* The last card's own 16px margin would double the gap under it. */
+  > :last-child {
+    margin-bottom: 0;
+  }
 
   @media (max-width: 1180px) {
     overflow: visible;
@@ -357,6 +365,9 @@ export const ClickMapRailLayout = styled.div`
   flex-direction: column;
   min-width: 0;
   min-height: 240px;
+  /* It hides what overflows, so it keeps 4px of room for the cards' shadow. */
+  margin: 0 -4px -4px;
+  padding: 0 4px 4px;
   overflow: hidden;
 `;
 
@@ -365,7 +376,7 @@ export const InsightsCard = styled.div`
   width: 100%;
   min-width: 0;
   margin: 0 0 16px;
-  border: 1px solid #e6e7ed;
+  border: 1px solid ${RAIL_CARD_BORDER};
   border-radius: 12px;
   background: #ffffff;
   padding: 16px;
@@ -377,7 +388,107 @@ export const InsightsCard = styled.div`
 // Mode); it keeps its full height instead of shrinking under its button.
 export const PageScopeCard = styled(InsightsCard)`
   flex: 0 0 auto;
+  padding: 12px 16px;
   overflow: visible;
+`;
+
+export const PageScopeHeader = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+`;
+
+// The rail's other card titles (Element Selector, Selected Element, Click Map).
+export const PageScopeTitle = styled.div`
+  color: #6c73a8;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: normal;
+  text-transform: uppercase;
+`;
+
+export const PageScopeMeta = styled.span`
+  color: #6f76a7;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+`;
+
+export const PageViewHeaderControls = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+`;
+
+// Header pager matching SessionListPage's PagerButton / PagerLabel tokens:
+// 28px borderless buttons, 6px radius, #4276ff on #e7edff hover, #c7c9dc disabled.
+export const PageViewStepper = styled.div`
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+`;
+
+export const PageViewPagerCount = styled.span`
+  color: #6f76a7;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+`;
+
+export const PageViewStepButton = styled.button`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #343c6a;
+  font-family: inherit;
+  cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+
+  svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  &:hover:not(:disabled) {
+    color: #4276ff;
+    background: #e7edff;
+  }
+
+  &:disabled {
+    color: #c7c9dc;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+`;
+
+export const PageViewDropdown = styled(Dropdown)`
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+
+  .bl-dropdown-value {
+    display: block;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+  }
 `;
 
 export const ScrollMapCard = styled(InsightsCard)`
@@ -385,9 +496,6 @@ export const ScrollMapCard = styled(InsightsCard)`
   flex-direction: column;
   gap: 20px;
   padding: 14px 16px;
-  border-color: #e8e9ef;
-  border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(13, 20, 51, 0.05);
 `;
 
 export const InsightsCardHeader = styled.div`

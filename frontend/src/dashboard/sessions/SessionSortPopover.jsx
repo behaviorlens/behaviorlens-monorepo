@@ -5,6 +5,7 @@ import {
   IconArrowPointerClickFilled,
   IconArrowsSwitchVerticalReverse,
   IconAngleDown,
+  IconCheck,
   IconClockEllipsis,
   IconHourglassHalf,
   IconWrenchScrewdriver
@@ -95,6 +96,7 @@ const SessionSortPopover = ({
                 >
                   <Icon aria-hidden="true" />
                   <span>{option.label}</span>
+                  {selected && <IconCheck className="sort-option-check" aria-hidden="true" />}
                 </SortOptionButton>
               );
             })}

@@ -31,6 +31,8 @@ import { createBridgeTransport } from '../transports/bridge';
   });
   window.BehaviorLens = {
     version: '0.1.0',
+    // The site's own call, so agents leave the same evidence as people.
+    track: (name, properties) => recorder.track(name, properties),
     flush: () => recorder.flush(),
     stop: () => recorder.stop(),
     getSessionId: () => recorder.getSessionId()

@@ -4,28 +4,10 @@ import styled, { css } from 'styled-components';
 import { Textarea } from '../../ui';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 
+// The rail's composer buttons keep the standard size; only the spacing differs.
 export const railComposerActions = css`
   margin-top: 0;
   gap: 8px;
-
-  .bl-button {
-    justify-content: center;
-    width: max-content;
-    height: auto;
-    min-width: 0;
-    min-height: 0;
-    padding: 6px 10px;
-    font-size: 12px;
-    font-weight: 700;
-    /* Mantine's line-height: 1 plus its overflow-hidden label clips descenders. */
-    line-height: 16px;
-  }
-
-  .bl-button > span {
-    padding: 0;
-    font-size: 12px;
-    line-height: inherit;
-  }
 `;
 
 export const NoteComposerActions = styled.div`

@@ -16,11 +16,10 @@ import {
 import {
   apiErrorMessage, parseOrigins, PROJECT_NAME_MIN_LENGTH, toOrigin
 } from './projectHelpers';
-import { copyToClipboard } from '../../lib/clipboard';
+import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 import DeleteProjectDialog from './DeleteProjectDialog';
 import LeaveProjectDialog from './LeaveProjectDialog';
 
-const COPY_FEEDBACK_MS = 1800;
 const MIN_SAVING_MS = 500;
 
 const toForm = project => ({
@@ -172,7 +171,6 @@ const ProjectSettingsPage = () => {
         <CodeBlock data-testid="project-snippet">{project.snippet}</CodeBlock>
         <ProjectActions>
           <Button
-            size="small"
             variant="outline"
             colorStyle="secondary"
             startIcon={copiedField === 'snippet' ? IconCheck : IconCopyFilled}
@@ -197,7 +195,6 @@ const ProjectSettingsPage = () => {
         <CodeBlock data-testid="project-ingest-key">{project.ingest_key}</CodeBlock>
         <ProjectActions>
           <Button
-            size="small"
             variant="outline"
             colorStyle="secondary"
             startIcon={copiedField === 'key' ? IconCheck : IconCopyFilled}
@@ -211,7 +208,7 @@ const ProjectSettingsPage = () => {
             </CopyFailedNote>
           )}
           {isOwner && (
-            <Button size="small" variant="outline" colorStyle="error" onClick={() => setConfirmingKey(true)}>
+            <Button variant="outline" colorStyle="error" onClick={() => setConfirmingKey(true)}>
               Issue a new key
             </Button>
           )}
@@ -268,7 +265,6 @@ const ProjectSettingsPage = () => {
                 type="submit"
                 loader={saving}
                 loaderText="Saving"
-                style={{ minWidth: 124 }}
               >
                 Save settings
               </Button>
@@ -320,9 +316,9 @@ const ProjectSettingsPage = () => {
         isOpen={confirmingKey}
         title="Issue a new ingest key?"
         description="The current key stops working at once. Recording stops on every site and agent runner until they use the new key."
-        confirmText="Issue new key"
+        confirmText="Issue a new key"
         confirmLoadingText="Issuing"
-        confirmButtonProps={{ colorStyle: 'error' }}
+        confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
         isConfirming={rotating}
         onCancel={() => setConfirmingKey(false)}
         onConfirm={rotate}

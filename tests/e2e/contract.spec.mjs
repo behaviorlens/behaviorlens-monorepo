@@ -3,7 +3,10 @@
 // listed in NOT_CALLED_HERE with the reason, so a new service function fails this
 // file until it has a contract test. docs/api-contract.md describes the shapes.
 import { expect, test } from '@playwright/test';
+import { randomBytes } from 'node:crypto';
+import { DEFAULTS } from '../../scripts/run-journey.mjs';
 import { recordStubSession, signInToDashboard, withService } from './helpers.mjs';
+import { callProjects } from './studyHelpers.mjs';
 
 const ID = /^[0-9a-f]{36}$/;
 const TIME = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/;
@@ -18,11 +21,91 @@ const NOT_CALLED_HERE = {
   onSignedOut: 'not an API call: registers the 401 handler'
 };
 
+const START_URL = 'https://contract.example.test/start';
+const OPENED_CART = {
+  type: 'url_matches', part: 'path', match: 'equals', value: '/cart'
+};
+
+let studyProject;
+
+test.afterEach(async () => {
+  if (studyProject) await callProjects('DELETE', `/${studyProject.slug}`, { name: studyProject.name });
+  studyProject = null;
+});
+
+// Opens a study in a project of its own, for the participant's calls, and records a short
+// agent's attempt at its task, graded before this returns.
+const openStudy = async () => {
+  const project = await callProjects('POST', '', {
+    name: `Contract study ${Date.now()}`, site_url: 'https://contract.example.test'
+  });
+  studyProject = project;
+  const base = `/${project.slug}`;
+  const task = await callProjects('POST', `${base}/tasks`, {
+    title: 'Contract task',
+    instructions: 'Do it.',
+    start_url: START_URL,
+    success_criteria: { rule: OPENED_CART },
+    time_limit_seconds: 60
+  });
+  const study = { name: 'Contract study', consent_text: 'You are recorded.', task_ids: [task.id] };
+  const { id, link_token: token } = await callProjects('POST', `${base}/studies`, study);
+  await callProjects('PUT', `${base}/studies/${id}`, { ...study, status: 'open' });
+
+  const sessionId = randomBytes(18).toString('hex');
+  const attemptId = randomBytes(18).toString('hex');
+  const start = Date.now() - 5000;
+  const opened = (offset, href) => ({
+    type: 4, timestamp: start + offset, data: { href, width: 1280, height: 800 }
+  });
+  const mark = (offset, tag, payload) => ({
+    type: 5, timestamp: start + offset, data: { tag, payload: { attemptId, taskId: task.id, ...payload } }
+  });
+  const ingest = async (path, body) => {
+    const response = await fetch(`${DEFAULTS.api}/ingest/v1/sessions/${sessionId}/${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-BL-Project-Key': project.ingest_key },
+      body: JSON.stringify(body)
+    });
+    expect(response.ok, `${path}: ${response.status}`).toBe(true);
+  };
+  await ingest('events', {
+    seq: 0,
+    checkpoint: true,
+    meta: {
+      url: START_URL, title: 'Contract attempt', username: 'contract-attempt', source: 'persona'
+    },
+    events: [
+      opened(0, START_URL),
+      mark(500, 'bl.task.start', {}),
+      opened(1500, 'https://contract.example.test/cart'),
+      mark(2000, 'bl.task.end', { reason: 'done' })
+    ]
+  });
+  await ingest('end', {});
+  await expect.poll(async () => {
+    const { items: [attempt] } = await callProjects('GET', `${base}/attempts`);
+    const signals = await callProjects('GET', `${base}/sessions/${sessionId}/signals`);
+    return Boolean(attempt?.evaluation) && signals.ready;
+  }, { timeout: 60_000 }).toBe(true);
+
+  return {
+    token,
+    slug: project.slug,
+    taskId: task.id,
+    studyId: id,
+    sessionId,
+    attemptId
+  };
+};
+
 test('every service function the dashboard calls matches the API', async ({ page }) => {
+  test.setTimeout(120_000);
   const sessionId = await recordStubSession();
+  const study = await openStudy();
   await signInToDashboard(page);
 
-  const result = await withService(page, async (real, attempt, session) => {
+  const result = await withService(page, async (real, attempt, session, made) => {
     const called = new Set();
     const service = {};
     Object.entries(real).forEach(([name, value]) => {
@@ -61,6 +144,64 @@ test('every service function the dashboard calls matches the API', async ({ page
     try {
       out.deletedProject = await attempt(service.deleteProject(out.created.name));
       out.deletedGone = await attempt(service.getProject());
+    } finally {
+      service.setActiveProject(demoShop);
+    }
+
+    // Taking part in a study.
+    const { token: studyLink, taskId: studyTask } = made;
+    out.study = await service.getStudyInvitation(studyLink);
+    out.staleConsent = await attempt(service.joinStudy(studyLink, 'old'));
+    out.joined = await service.joinStudy(studyLink, out.study.consent_version);
+    out.notJoined = await attempt(service.startStudyTask(studyLink, '', studyTask));
+    out.started = await service.startStudyTask(studyLink, out.joined.participant_token, studyTask);
+    await service.reportTaskTabClosed(studyLink, out.joined.participant_token, out.started.attempt_id, Date.now());
+    out.notMyTab = await attempt(service.reportTaskTabClosed(studyLink, '', out.started.attempt_id, Date.now()));
+    out.studyAfter = await service.getStudyInvitation(studyLink, out.joined.participant_token);
+
+    // Tasks, studies and attempts, in the study's project.
+    service.setActiveProject(made.slug);
+    try {
+      const rule = { type: 'custom_event', name: 'order_placed', properties: [] };
+      const task = {
+        title: 'Second task',
+        instructions: 'Order something.',
+        startUrl: 'https://contract.example.test/shop',
+        successCriteria: { schema_version: 1, rule },
+        failureCriteria: null,
+        timeLimitSeconds: null
+      };
+      out.taskCreated = await service.createTask(task);
+      const secondId = out.taskCreated.id;
+      out.taskRenamed = await service.updateTask(secondId, { ...task, title: 'Renamed task' });
+      out.taskChanged = await service.updateTask(secondId, { ...task, timeLimitSeconds: 90 });
+      out.taskFetched = await service.getTask(secondId);
+      out.taskVersions = await service.listTaskVersions(secondId);
+      out.tasks = await service.listTasks();
+      out.taskInUse = await attempt(service.deleteTask(studyTask));
+
+      const study = { name: 'Second study', consentText: '', taskIds: [secondId] };
+      out.studyCreated = await service.createStudy(study);
+      const secondStudy = out.studyCreated.id;
+      out.studyNotReady = await attempt(service.updateStudy(secondStudy, { ...study, status: 'open' }));
+      out.studyUpdated = await service.updateStudy(secondStudy, {
+        ...study, consentText: 'You are recorded.', status: 'open'
+      });
+      out.studyFetched = await service.getStudy(secondStudy);
+      out.studies = await service.listStudies();
+      out.studyInUse = await attempt(service.deleteStudy(made.studyId));
+      out.studyDeleted = await attempt(service.deleteStudy(secondStudy));
+      out.taskDeleted = await attempt(service.deleteTask(secondId));
+      out.taskGone = await attempt(service.getTask(secondId));
+
+      out.attempts = await service.listAttempts({ sessionId: made.sessionId });
+      out.otherAttempts = await service.listAttempts({ taskId: studyTask, outcome: 'failure' });
+      out.evaluations = await service.listAttemptEvaluations(made.attemptId);
+      out.attemptGone = await attempt(service.listAttemptEvaluations('no-such-attempt'));
+      out.signals = await service.listSessionSignals(made.sessionId);
+      out.recordedRules = await service.listRecordedRules(made.sessionId);
+      out.trial = await service.tryCriteria(made.sessionId, { successCriteria: { schema_version: 1, rule } });
+      out.attemptSessions = await service.listSessions(50, 0, {});
     } finally {
       service.setActiveProject(demoShop);
     }
@@ -136,7 +277,7 @@ test('every service function the dashboard calls matches the API', async ({ page
     out.exported = Object.keys(real).filter(name => typeof real[name] === 'function');
     out.called = [...called];
     return out;
-  }, sessionId);
+  }, sessionId, study);
 
   // Coverage: nothing exported goes untested without a stated reason.
   const uncalled = result.exported.filter(name => !result.called.includes(name)).sort();
@@ -174,6 +315,132 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.created).toMatchObject({ name: 'Contract project', site_url: 'https://contract.example.test' });
   expect(result.deletedProject.error).toBeUndefined();
   expect(result.deletedGone.error).toMatchObject({ status: 404 });
+
+  const step = {
+    id: study.taskId, title: 'Contract task', instructions: 'Do it.', time_limit_seconds: 60
+  };
+  expect(result.study).toEqual({
+    name: 'Contract study',
+    consent_text: 'You are recorded.',
+    consent_version: expect.any(String),
+    joined: false,
+    tasks: [{ ...step, state: 'todo' }]
+  });
+  expect(result.staleConsent.error).toMatchObject({ status: 409, data: { errorCode: 'CONSENT_CHANGED' } });
+  expect(result.joined).toEqual({ participant_token: expect.any(String) });
+  expect(result.notJoined.error).toMatchObject({ status: 403, data: { errorCode: 'NOT_A_PARTICIPANT' } });
+  expect(result.notMyTab.error).toMatchObject({ status: 403, data: { errorCode: 'NOT_A_PARTICIPANT' } });
+  expect(result.started.attempt_id).toMatch(/^[0-9a-f]{36}$/);
+  expect(result.started.start_url).toMatch(/^https:\/\/contract\.example\.test\/start\?bl_code=[\w-]+$/);
+  expect(result.studyAfter).toMatchObject({ joined: true, tasks: [{ ...step, state: 'running' }] });
+
+  expect(result.taskCreated).toEqual({
+    id: expect.stringMatching(ID),
+    title: 'Second task',
+    version: 1,
+    instructions: 'Order something.',
+    start_url: 'https://contract.example.test/shop',
+    success_criteria: {
+      schema_version: 1, rule: { type: 'custom_event', name: 'order_placed', properties: [] }
+    },
+    failure_criteria: null,
+    time_limit_seconds: null,
+    created_by: 'demo-reviewer',
+    created_at: expect.stringMatching(TIME),
+    updated_at: expect.stringMatching(TIME)
+  });
+  // Only a change of title makes no new version.
+  expect(result.taskRenamed).toMatchObject({ title: 'Renamed task', version: 1 });
+  expect(result.taskChanged).toMatchObject({ title: 'Second task', version: 2, time_limit_seconds: 90 });
+  expect(result.taskFetched).toEqual(result.taskChanged);
+  expect(result.taskVersions).toMatchObject({
+    total: 2, items: [{ version: 2, time_limit_seconds: 90 }, { version: 1, time_limit_seconds: null }]
+  });
+  expect(result.taskVersions.items[0].created_by).toBe('demo-reviewer');
+  expect(result.tasks.total).toBe(2);
+  expect(result.tasks.items).toContainEqual(result.taskChanged);
+  expect(result.taskInUse.error).toMatchObject({ status: 409, data: { errorCode: 'TASK_IN_USE' } });
+  expect(result.taskDeleted).toEqual({ value: '' });
+  expect(result.taskGone.error).toMatchObject({ status: 404, data: { errorCode: 'TASK_NOT_FOUND' } });
+
+  expect(result.studyCreated).toEqual({
+    id: expect.stringMatching(ID),
+    name: 'Second study',
+    consent_text: '',
+    status: 'draft',
+    link_token: expect.any(String),
+    task_ids: [result.taskCreated.id],
+    task_versions: [null],
+    participant_count: 0,
+    created_by: 'demo-reviewer',
+    created_at: expect.stringMatching(TIME),
+    updated_at: expect.stringMatching(TIME)
+  });
+  expect(result.studyNotReady.error).toMatchObject({ status: 422, data: { errorCode: 'STUDY_NOT_READY' } });
+  expect(result.studyUpdated).toMatchObject({ status: 'open', consent_text: 'You are recorded.' });
+  expect(result.studyFetched).toEqual(result.studyUpdated);
+  expect(result.studies).toMatchObject({ total: 2 });
+  expect(result.studies.items.find(item => item.id === study.studyId)).toMatchObject({
+    participant_count: 1, task_versions: [1]
+  });
+  expect(result.studyInUse.error).toMatchObject({ status: 409, data: { errorCode: 'STUDY_HAS_PARTICIPANTS' } });
+  expect(result.studyDeleted).toEqual({ value: '' });
+
+  const evidence = {
+    chunk_seq: 0, event_index: 2, timestamp_ms: expect.any(Number), replay_time_ms: 1500
+  };
+  const evaluation = {
+    outcome: 'success',
+    reason: 'criteria_met',
+    recording_complete: true,
+    checks: [{
+      criteria: 'success', path: '', description: expect.any(String), met: true, evidence
+    }],
+    task_version: 1,
+    evaluator_version: expect.any(Number),
+    evaluated_at: expect.stringMatching(TIME)
+  };
+  expect(result.attempts).toEqual({
+    total: 1,
+    items: [{
+      id: study.attemptId,
+      task_id: study.taskId,
+      task_title: 'Contract task',
+      task_version: 1,
+      study_id: null,
+      participant_id: null,
+      session_id: study.sessionId,
+      started_at: expect.stringMatching(TIME),
+      ended_at: expect.stringMatching(TIME),
+      end_reason: 'done',
+      variant: null,
+      evaluation,
+      signals: expect.any(Object)
+    }]
+  });
+  expect(result.otherAttempts).toEqual({ total: 0, items: [] });
+  expect(result.evaluations).toEqual({ total: 1, items: [evaluation] });
+  expect(result.attemptGone.error).toMatchObject({ status: 404, data: { errorCode: 'ATTEMPT_NOT_FOUND' } });
+  expect(result.signals).toEqual({ ready: true, items: [] });
+  expect(result.recordedRules).toEqual({
+    total: 1,
+    items: [{
+      rule: OPENED_CART, description: expect.any(String), element: null, properties: [], replay_time_ms: 1500
+    }]
+  });
+  // Tried on the attempt, which was done without an order.
+  expect(result.trial).toMatchObject({
+    scope: 'attempts',
+    items: [{
+      attempt_id: study.attemptId,
+      task_title: 'Contract task',
+      outcome: 'failure',
+      checks: [{ criteria: 'success', met: false, evidence: null }]
+    }]
+  });
+  expect(result.attemptSessions.sessions[0].attempts).toEqual([{
+    id: study.attemptId, task_id: study.taskId, task_title: 'Contract task', ended: true, outcome: 'success'
+  }]);
 
   expect(result.sessions.total).toBe(1);
   expect(result.sessions.sessions[0]).toMatchObject({ id: sessionId, username: 'contract-test', source: 'human' });

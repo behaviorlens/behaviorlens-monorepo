@@ -19,7 +19,7 @@ export const recordHumanVisit = async (browser, journey, { site = DEFAULTS.site,
   const context = await browser.newContext({ viewport: VIEWPORT, locale: 'en-US' });
   const page = await context.newPage();
   try {
-    await page.goto(`${site}${journey.path}`, { referer: journey.referrer || undefined });
+    await page.goto(`${site}${journey.path}`);
     // The snippet loads asynchronously and starts recording as soon as it runs.
     await page.waitForFunction(() => window.BehaviorLens?.getSessionId(), null, { timeout: 15000 });
     const name = visitor ?? VISITORS[journey.user];
@@ -49,7 +49,7 @@ export const recordAgentVisit = async (browser, journey, {
   });
   const page = await context.newPage();
   try {
-    await page.goto(`${site}${journey.path}`, { referer: journey.referrer || undefined });
+    await page.goto(`${site}${journey.path}`);
     await settle(800);
     await journey.run(page);
     await settle(500);

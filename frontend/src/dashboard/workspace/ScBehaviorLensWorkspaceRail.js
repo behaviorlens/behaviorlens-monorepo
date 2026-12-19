@@ -28,7 +28,6 @@ export const RailHeaderIdentity = styled.div`
   flex-direction: column;
   gap: 6px;
   min-width: 0;
-  height: 88px;
 `;
 
 export const RailHeaderTopRow = styled.div`
@@ -80,7 +79,6 @@ export const RailHeaderDetails = styled.dl`
   flex-direction: column;
   gap: 12px;
   width: 100%;
-  height: 216px;
   margin: 0;
   border: 1px solid #d9e8ff;
   border-radius: 12px;

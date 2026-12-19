@@ -75,11 +75,11 @@ def _not_signed_in() -> AuthError:
     return AuthError(401, "NOT_SIGNED_IN", "Sign in to continue.")
 
 
-def _too_many_attempts() -> AuthError:
+def too_many_attempts() -> AuthError:
     return AuthError(429, "RATE_LIMITED", "Too many attempts. Wait a minute and try again.")
 
 
-def _client(request: Request) -> str:
+def client_address(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
@@ -107,7 +107,7 @@ def verify_password(password_hash: str, password: str) -> bool:
         return False
 
 
-def _token_hash(token: str) -> str:
+def token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
@@ -231,7 +231,7 @@ def start_session(db: Session, user: User) -> tuple[AuthSession, str]:
     token = secrets.token_urlsafe(32)
     session = AuthSession(
         user_id=user.id,
-        token_hash=_token_hash(token),
+        token_hash=token_hash(token),
         csrf_token=secrets.token_urlsafe(24),
         expires_at=datetime.now(UTC) + timedelta(days=get_settings().session_days),
     )
@@ -243,7 +243,7 @@ def current_session(request: Request, db: Db) -> AuthSession:
     token = request.cookies.get(get_settings().session_cookie_name)
     if not token:
         raise _not_signed_in()
-    session = db.scalar(select(AuthSession).where(AuthSession.token_hash == _token_hash(token)))
+    session = db.scalar(select(AuthSession).where(AuthSession.token_hash == token_hash(token)))
     if session is None or _utc(session.expires_at) <= datetime.now(UTC):
         raise _not_signed_in()
     if request.method not in SAFE_METHODS:
@@ -371,8 +371,8 @@ def _me(db: Session, user: User, session: AuthSession) -> MeResponse:
 def register(
     body: RegisterRequest, request: Request, response: Response, db: Db, limiter: AttemptLimiter
 ) -> MeResponse:
-    if not limiter.allow_client(_client(request)):
-        raise _too_many_attempts()
+    if not limiter.allow_client(client_address(request)):
+        raise too_many_attempts()
     if db.scalar(select(User.id).where(User.username == body.username)):
         raise AuthError(409, "USERNAME_TAKEN", "That username is taken.")
     if db.scalar(select(User.id).where(User.email == body.email)):
@@ -401,10 +401,10 @@ def login(
     body: LoginRequest, request: Request, response: Response, db: Db, limiter: AttemptLimiter
 ) -> MeResponse:
     name = body.username.strip().lower()
-    client = _client(request)
+    client = client_address(request)
     # Both budgets are spent on every attempt, right or wrong.
     if not (limiter.allow_client(client) and limiter.allow_account(client, name)):
-        raise _too_many_attempts()
+        raise too_many_attempts()
     user = db.scalar(select(User).where((User.username == name) | (User.email == name)))
     # Verify against a decoy when there is no such user, so timing does not reveal it.
     password_ok = verify_password(user.password_hash if user else _decoy_hash(), body.password)
@@ -455,7 +455,7 @@ def create_invitation(
     invitation = Invitation(
         project_id=project.id,
         role=body.role,
-        token_hash=_token_hash(token),
+        token_hash=token_hash(token),
         created_by=user.id,
         expires_at=datetime.now(UTC) + timedelta(days=get_settings().invitation_days),
     )
@@ -472,7 +472,7 @@ def _invitation_invalid() -> AuthError:
 
 def _live_invitation(db: Session, token: str) -> Invitation:
     """The invitation a link names, unless it is unknown or expired."""
-    invitation = db.scalar(select(Invitation).where(Invitation.token_hash == _token_hash(token)))
+    invitation = db.scalar(select(Invitation).where(Invitation.token_hash == token_hash(token)))
     if invitation is None or _utc(invitation.expires_at) <= datetime.now(UTC):
         raise _invitation_invalid()
     return invitation

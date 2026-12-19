@@ -120,6 +120,7 @@ const PageInsightsWorkspace = ({
   const scrollStageFrameRef = useRef(null);
   const [filter, setFilter] = useState(HEATMAP_FILTER_ALL);
   const [selectedHotspotId, setSelectedHotspotId] = useState(null);
+  const pendingHotspotSelectionRef = useRef(null);
   const [clickAnalysis, setClickAnalysis] = useState(EMPTY_ANALYSIS);
   const [documentGeometry, setDocumentGeometry] = useState(null);
   const [selectedElement, setSelectedElement] = useState(null);
@@ -193,9 +194,40 @@ const PageInsightsWorkspace = ({
     playback.pause();
     setSelectedElement(element);
   }, [playback.pause]);
+  const handleSelectHotspot = useCallback(id => {
+    pendingHotspotSelectionRef.current = null;
+    setSelectedHotspotId(id);
+  }, []);
+  const handleFilterChange = useCallback(nextFilter => {
+    pendingHotspotSelectionRef.current = null;
+    setFilter(nextFilter);
+  }, []);
+  const handleSeekClick = useCallback((offset, pendingSelection = null) => {
+    const eventIndexes = Array.isArray(pendingSelection?.eventIndexes)
+      ? pendingSelection.eventIndexes
+      : [];
+    let targetOffset = Math.max(0, Number(offset) || 0);
+    if (eventIndexes.length > 0) {
+      pendingHotspotSelectionRef.current = { eventIndexes };
+      // If a click triggered a same-millisecond DOM removal (e.g. SPA route
+      // change), stop 1ms earlier so the clicked element is still on screen.
+      const nodeId = pendingSelection?.nodeId;
+      if (Number.isFinite(nodeId) && targetOffset > 0) {
+        const targetTimestamp = firstTimestamp + targetOffset;
+        const spans = presence.get(nodeId) || [];
+        if (spans.some(span => span.from < targetTimestamp && span.to === targetTimestamp)) {
+          targetOffset = Math.max(0, targetOffset - 1);
+        }
+      }
+    } else {
+      pendingHotspotSelectionRef.current = null;
+    }
+    playback.seek(targetOffset);
+  }, [firstTimestamp, playback.seek, presence]);
   const handleHotspotsChange = useCallback(analysis => setClickAnalysis(analysis), []);
   const handlePageViewChange = useCallback(id => {
     const nextPageView = findPageViewById(pageViews, id);
+    pendingHotspotSelectionRef.current = null;
     setSelectedPageViewId(id);
     setSelectedElement(null);
     setSelectedHotspotId(null);
@@ -212,6 +244,7 @@ const PageInsightsWorkspace = ({
     onTimeChange?.(offsetMs);
     const currentPageView = findPageViewAtOffset(pageViews, offsetMs);
     if (currentPageView && currentPageView.id !== pageView?.id) {
+      pendingHotspotSelectionRef.current = null;
       setSelectedPageViewId(currentPageView.id);
       setSelectedElement(null);
       setSelectedHotspotId(null);
@@ -219,6 +252,7 @@ const PageInsightsWorkspace = ({
     }
   }, [inspect.reset, onTimeChange, pageView?.id, pageViews]);
   const handleModeChange = useCallback(nextMode => {
+    pendingHotspotSelectionRef.current = null;
     const enteringScroll = nextMode === INSIGHTS_MODE_SCROLL_MAPS;
     if (scrollStageFrameRef.current != null
       && typeof cancelAnimationFrame === 'function') {
@@ -257,6 +291,7 @@ const PageInsightsWorkspace = ({
   }, []);
 
   useEffect(() => {
+    pendingHotspotSelectionRef.current = null;
     setSelectedPageViewId(null);
     setSelectedElement(null);
     setDocumentGeometry(null);
@@ -265,8 +300,20 @@ const PageInsightsWorkspace = ({
     playback.seek(entryOffsetMs);
   }, [entryOffsetMs, inspect.reset, payload.session_id, playback.seek]);
 
-  // Drop a selection the current filter, frame or page view no longer contains.
+  // Resolve a pending selection from an undrawn click once the seek brings it
+  // onto the page, or drop a selection the current frame no longer contains.
   useEffect(() => {
+    const pending = pendingHotspotSelectionRef.current;
+    if (pending) {
+      const match = clickAnalysis.hotspots.find(hotspot => (
+        hotspot.points?.some(point => pending.eventIndexes.includes(point.eventIndex))
+      ));
+      if (match) {
+        pendingHotspotSelectionRef.current = null;
+        setSelectedHotspotId(match.id);
+        return;
+      }
+    }
     setSelectedHotspotId(current => {
       if (current && clickAnalysis.hotspots.some(hotspot => hotspot.id === current)) {
         return current;
@@ -303,7 +350,7 @@ const PageInsightsWorkspace = ({
         filter={filter}
         nodeIndex={nodeIndex}
         onHotspotsChange={handleHotspotsChange}
-        onSelectHotspot={setSelectedHotspotId}
+        onSelectHotspot={handleSelectHotspot}
         pageView={pageView}
         recordedViewport={viewport}
         selectedHotspotId={selectedHotspotId}
@@ -384,17 +431,17 @@ const PageInsightsWorkspace = ({
           clickAnalysis={clickAnalysis}
           clickList={clickList}
           filter={filter}
-          onFilterChange={setFilter}
+          onFilterChange={handleFilterChange}
           clickCountsByNode={clickCountsByNode}
           hoveredTargetNodeId={inspect.hoveredNodeId}
           inspectTargets={inspectCatalog}
           onHoverTarget={inspect.setHoveredNodeId}
           onModeChange={handleModeChange}
           onPageViewChange={handlePageViewChange}
-          onSelectHotspot={setSelectedHotspotId}
+          onSelectHotspot={handleSelectHotspot}
           onSelectTarget={handleInspectTargetSelect}
           onSelectorModeChange={setSelectorMode}
-          onSeek={playback.seek}
+          onSeek={handleSeekClick}
           pageView={pageView}
           pageViews={pageViews}
           scrollMap={scrollMap}

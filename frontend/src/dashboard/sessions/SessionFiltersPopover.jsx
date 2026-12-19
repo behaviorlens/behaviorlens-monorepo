@@ -3,11 +3,12 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import PropTypes from 'prop-types';
-import { DropdownOption, Tooltip } from '../../ui';
+import { Button, DropdownOption, Tooltip } from '../../ui';
 import { IconAngleDown, IconTrashFilled, IconXmark } from '../../ui/icons';
 import { listReviewUsers } from '../../services/BehaviorLensService';
 import { ReviewerDisplay } from '../review/ReviewInlineControls';
 import { loadReviewerFilterOptions, matchesReviewerDirectoryQuery } from '../review/behaviorLensSessionReviewers';
+import { loadTaskFilterOptions } from '../evaluation/taskFilterOptions';
 import { ToolbarTrigger, ToolbarTriggerBadge, ToolbarTriggerLabel } from './ScBehaviorLensSessionListPage';
 import {
   FilterAddCondition,
@@ -29,15 +30,14 @@ import {
   PopoverCard,
   PopoverClose,
   PopoverFooter,
-  PopoverGhostButton,
-  PopoverPrimaryButton
 } from './ScBehaviorLensSessionPopovers';
 import useSessionListPopover from './useSessionListPopover';
 import {
   CUSTOM_FIELD_KEYS,
   FILTER_FIELD_BY_KEY,
   REVIEW_FIELD_KEYS,
-  SESSION_FIELD_KEYS
+  SESSION_FIELD_KEYS,
+  TASK_FIELD_KEYS
 } from './behaviorLensSessionFilters';
 import { NOOP } from '../../lib/propDefaults';
 
@@ -66,6 +66,12 @@ const SECTIONS = [
     fieldKeys: SESSION_FIELD_KEYS
   },
   {
+    id: 'task',
+    title: 'Task Fields',
+    clearLabel: 'Task Fields',
+    fieldKeys: TASK_FIELD_KEYS
+  },
+  {
     id: 'review',
     title: 'Review Fields',
     clearLabel: 'Review Fields',
@@ -79,7 +85,7 @@ const SECTIONS = [
   }
 ];
 
-// The popup edits a draft; nothing reaches the URL until Apply Filter or until
+// The popup edits a draft; nothing reaches the URL until Apply filter or until
 // the named Saved Filter is successfully created.
 const buildDraft = values => Object.keys(values).map(key => ({
   id: createConditionId(),
@@ -186,6 +192,60 @@ FilterReviewerValue.propTypes = {
   value: PropTypes.string.isRequired
 };
 
+const FilterTaskValue = ({ id, onChange, value }) => {
+  const [tasks, setTasks] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    loadTaskFilterOptions().then(options => {
+      if (active) {
+        setTasks(options);
+        setLoading(false);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const term = query.trim().toLocaleLowerCase();
+
+  return (
+    <FilterValueSelect
+      id={id}
+      zIndex={FILTER_DROPDOWN_Z_INDEX}
+      value={value}
+      $placeholder={!value}
+      searchable="Search tasks"
+      noResultFoundText="No tasks found"
+      loader={loading}
+      placeholder="Select Task"
+      aria-label="Task value"
+      data-behaviorlens-filter-value="task"
+      style={{ maxHeight: `${REVIEWER_MENU_MAX_HEIGHT}px` }}
+      onOpenChange={open => open && setQuery('')}
+      onSearch={setQuery}
+      onChange={onChange}
+    >
+      <DropdownOption value="">Select Task</DropdownOption>
+      {value && !tasks.some(task => task.value === value) && (
+        <DropdownOption value={value}>A task</DropdownOption>
+      )}
+      {tasks.filter(task => task.label.toLocaleLowerCase().includes(term)).map(task => (
+        <DropdownOption key={task.value} value={task.value}>{task.label}</DropdownOption>
+      ))}
+    </FilterValueSelect>
+  );
+};
+
+FilterTaskValue.propTypes = {
+  id: PropTypes.string,
+  onChange: PropTypes.func.isRequired,
+  value: PropTypes.string.isRequired
+};
+
 const useRevealFilterValue = (autoOpen, field, id, onOpened) => {
   useEffect(() => {
     if (!autoOpen) {
@@ -220,6 +280,9 @@ const ConditionValue = ({
   useRevealFilterValue(autoOpen, field, id, onOpened);
   if (field.control === 'reviewer') {
     return <FilterReviewerValue id={id} value={value} onChange={onChange} />;
+  }
+  if (field.control === 'task') {
+    return <FilterTaskValue id={id} value={value} onChange={onChange} />;
   }
 
   if (field.control === 'select') {
@@ -353,7 +416,7 @@ const SessionFiltersPopover = ({
   }, []);
 
   // Draft-only, like + Add condition and the per-row ×: nothing reaches the
-  // URL until Apply Filter. Other sections are left untouched.
+  // URL until Apply filter. Other sections are left untouched.
   const clearSection = useCallback(sectionId => {
     setDraft(previous => previous.filter(condition => (
       FILTER_FIELD_BY_KEY.get(condition.key)?.section !== sectionId
@@ -498,10 +561,10 @@ const SessionFiltersPopover = ({
             })}
           </PopoverBody>
           <PopoverFooter>
-            <PopoverPrimaryButton type="button" onClick={applyDraft}>Apply Filter</PopoverPrimaryButton>
-            <PopoverGhostButton type="button" disabled={saveDisabled} onClick={saveDraft}>
-              Save Filter
-            </PopoverGhostButton>
+            <Button onClick={applyDraft}>Apply filter</Button>
+            <Button variant="outline" colorStyle="secondary" disabled={saveDisabled} onClick={saveDraft}>
+              Save filter
+            </Button>
           </PopoverFooter>
         </PopoverCard>,
         document.body

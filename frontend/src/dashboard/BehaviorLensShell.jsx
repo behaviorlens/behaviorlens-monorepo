@@ -7,9 +7,11 @@ import {
   IconAngleLeft,
   IconAngleRight,
   IconChevronDown,
+  IconClipboardList,
   IconHouseFilled,
   IconNotificationTextFilled,
   IconSliders,
+  IconTarget,
   IconUsersFilled
 } from '../ui/icons';
 import BrandMark from '../auth/BrandMark';
@@ -18,7 +20,7 @@ import SavedFiltersNavigation from './saved-filters/SavedFiltersNavigation';
 import SavedFiltersDialogs from './saved-filters/SavedFiltersDialogs';
 import { useBehaviorLensSavedFiltersContext } from './saved-filters/BehaviorLensSavedFiltersContext';
 import {
-  mentionsAndNotesPath, projectMembersPath, projectSettingsPath, sessionListPath
+  mentionsAndNotesPath, projectMembersPath, projectSettingsPath, sessionListPath, studiesPath, tasksPath
 } from './shared/behaviorLensPaths';
 import { readSidebarCollapsed, writeSidebarCollapsed } from './shared/behaviorLensLayoutPreferences';
 import { SHELL_COMPACT_MAX_WIDTH, useCompactShellNav } from './useCompactShellNav';
@@ -35,7 +37,9 @@ import {
 const getPrimaryNavigation = () => [
   {
     label: 'Sessions', path: sessionListPath(), icon: IconHouseFilled, exact: true
-  }
+  },
+  { label: 'Tasks', path: tasksPath(), icon: IconTarget },
+  { label: 'Studies', path: studiesPath(), icon: IconClipboardList }
 ];
 
 const getSecondaryNavigationGroups = () => [

@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gunzipSync } from 'node:zlib';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SKIP_DIRS = new Set(['node_modules', '.git', '.venv', 'dist', '__pycache__', '.pytest_cache', '.ruff_cache']);
@@ -51,7 +52,8 @@ for (const file of listFiles()) {
   }
   let text;
   try {
-    text = readFileSync(join(root, file), 'utf8');
+    const bytes = readFileSync(join(root, file));
+    text = (file.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8');
   } catch (error) {
     continue;
   }

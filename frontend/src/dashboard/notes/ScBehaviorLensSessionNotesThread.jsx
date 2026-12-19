@@ -71,7 +71,7 @@ export const NoteBody = styled.div`
 
 /* Content-sized containing block for the reply spine. NoteBody can inherit
    leftover preview/rail height; pinning the line to that box ran it down to
-   Go to Session. */
+   Go to session. */
 export const NoteThreadStack = styled.div`
   position: relative;
   width: 100%;

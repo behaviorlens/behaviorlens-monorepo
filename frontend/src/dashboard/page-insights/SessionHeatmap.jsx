@@ -134,12 +134,11 @@ class HeatmapOverlayErrorBoundary extends Component {
           <HeatmapStatus role="status">
             Heatmap could not be rendered.
             <Button
-              size="small"
               variant="outline"
               colorStyle="secondary"
               onClick={onReturnToReplay}
             >
-              View Replay
+              View replay
             </Button>
           </HeatmapStatus>
         </HeatmapOverlay>
@@ -253,12 +252,11 @@ const SessionHeatmapLayer = ({
         <HeatmapStatus role="status">
           {drawFailed ? 'Heatmap could not be rendered.' : (status.message || 'Heatmap could not be rendered.')}
           <Button
-            size="small"
             variant="outline"
             colorStyle="secondary"
             onClick={onReturnToReplay}
           >
-            View Replay
+            View replay
           </Button>
         </HeatmapStatus>
       )}

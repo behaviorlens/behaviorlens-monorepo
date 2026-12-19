@@ -24,7 +24,7 @@ and the agent session from the Phase 2 spike (section 14).
 - [ ] Cross-project isolation:
   - Switching to a second project shows none of the first project's sessions, notes, mentions, reviews, bookmarks, or Saved Filters.
   - Opening a session ID (or shared-moment link) from Project A under Project B's URL (`/app/p/<project-b>/<session-from-a>`) → not found (404), not Project A's replay.
-  - `@mention` autocomplete and the Add Reviewer picker list only members of the current project.
+  - `@mention` autocomplete and the Add reviewer picker list only members of the current project.
 - [ ] `/app` → opens the last project used in this browser.
 - [ ] An address for a project you're not in → "Project not found".
 - [ ] Account menu → shows your name, photo and role (Owner, Admin or Member); Sign out returns you to Sign in.
@@ -73,7 +73,7 @@ and the agent session from the Phase 2 spike (section 14).
   - Username, Site Path, Status (Active / Completed / Limit reached), Date Range (Today / 7 / 30 days)
   - Events, Duration (30 s to 30 min), Review Status, Reviewer, Priority
   - Device, Country (also shown next to date before events count and searchable), OS
-- [ ] Apply Filter → chips appear under Active Filters.
+- [ ] Apply filter → chips appear under Active Filters.
 - [ ] Click a chip → the popover opens on that field; ✕ on a chip → that filter is removed.
 - [ ] Sort menu → Most Recent / Oldest, Longest / Shortest Duration, Most / Fewest Events, A to Z / Z to A username.
 - [ ] "Only Bookmarked Sessions" switch → only bookmarked sessions; a "Bookmarked only" chip appears; its ✕ turns the switch off.
@@ -85,10 +85,10 @@ and the agent session from the Phase 2 spike (section 14).
 - [ ] Agent and persona sessions show their label (e.g. "Low curiosity · run 15").
 
 ### 6. Saved Filters
-- [ ] Filters popover → Save Filter → name dialog (Cancel is a navy outline) → it appears in the sidebar under Saved Filters.
+- [ ] Filters popover → Save filter → name dialog (Cancel is a navy outline) → it appears in the sidebar under Saved Filters.
 - [ ] Click a saved filter → its filters apply and the subtitle reads "Showing only filtered data".
 - [ ] Saved filter with no matching sessions → the empty screen, with no pop-up.
-- [ ] Delete a saved filter → confirmation dialog (red Delete Filter) → removed from the sidebar.
+- [ ] Delete a saved filter → confirmation dialog (red Delete filter) → removed from the sidebar.
 - [ ] Clicking Saved Filters with none saved → nothing happens.
 - [ ] Collapsed sidebar → clicking Saved Filters expands the sidebar.
 - [ ] Another member doesn't see your saved filters.
@@ -128,7 +128,7 @@ and the agent session from the Phase 2 spike (section 14).
 - [ ] The Activity Log count matches the session's event count in the list.
 
 ### 10. Review: reviewer, priority, status, bookmark
-- [ ] Add Reviewer → a 260px box, opening under the button.
+- [ ] Add reviewer → a 260px box, opening under the button.
   - The Reviewer picker opens under the field with a search box; choosing someone shows their photo and name, centred and left-aligned.
   - Priority dropdown (Low / Medium / High / Critical).
   - Once a reviewer is picked, Status appears below Priority: an In review / Reviewed switch, In review by default.
@@ -152,7 +152,7 @@ and the agent session from the Phase 2 spike (section 14).
 - [ ] Session Notes rail: notes newest first with time and author.
   - Clicking a note's time → jumps the replay.
   - Edit your own note (Cancel is a navy outline) → saved.
-  - Delete → dialog with "Delete Note" in red → removed, along with its replies.
+  - Delete → dialog with "Delete note" in red → removed, along with its replies.
 - [ ] Another member's note → no Edit or Delete for you.
 - [ ] Reply: the composer opens (the Reply icon is 8px from its text) → Reply.
   - An empty reply has the button disabled.
@@ -169,7 +169,7 @@ and the agent session from the Phase 2 spike (section 14).
 - [ ] Flag a note → the flag icon turns on; "Only Flagged Notes" switch → only flagged ones, on every tab.
 - [ ] Only flagged, tab has notes but none flagged → "No flagged notes yet" with the switch visible.
 - [ ] Only flagged, tab completely empty → that tab's own empty screen ("You're all caught up", "No notes from you yet", "No notes yet") with no switch.
-- [ ] Wide window → a preview pane opens beside the list; "Go to Session" opens the replay at that moment.
+- [ ] Wide window → a preview pane opens beside the list; "Go to session" opens the replay at that moment.
 - [ ] Preview pane fullscreen button → modal opens with the timeline and playback controls visible and working; closing returns to the note's timestamp.
 - [ ] Narrow window → rows link straight to the replay.
 - [ ] Replying from the preview → the reply appears in the session thread; replying to a reply, editing, and deleting a reply work cleanly with intact thread connector lines and unclipped focus ring.

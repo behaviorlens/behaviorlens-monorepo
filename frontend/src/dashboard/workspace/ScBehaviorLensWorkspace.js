@@ -145,18 +145,13 @@ export const WorkspaceActionCluster = styled.div`
 
 `;
 
-// Holds the review trigger (Add Reviewer or the review pill) and its popover, so the
+// Holds the review trigger (Add reviewer or the review pill) and its popover, so the
 // popover lines up with whichever trigger is showing rather than the whole row.
 export const WorkspaceReviewAnchor = styled.div`
   position: relative;
   display: inline-flex;
 
-  /* Add Reviewer: 8px from each edge (7px plus the 1px border) and 8px
-     between icon and label, instead of Mantine's 12px padding and 10px. */
-  > .bl-button {
-    padding: 0 7px;
-  }
-
+  /* Add reviewer: 8px between icon and label, instead of Mantine's 10px. */
   > .bl-button .mantine-Button-section {
     margin: 0;
     margin-inline-end: 8px;
@@ -300,10 +295,11 @@ export const WorkspaceIconButton = styled.button`
   margin: 0;
   padding: 0;
   border: 1px solid #d9e8ff;
-  border-radius: 8px;
-  background: ${({ $muted }) => ($muted ? '#f9fafc' : '#ffffff')};
-  color: #0075e3;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #343c6a;
   cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
 
   svg {
     width: ${({ $chevron }) => ($chevron ? '24px' : '16px')};
@@ -312,8 +308,8 @@ export const WorkspaceIconButton = styled.button`
   }
 
   &:hover:not(:disabled) {
-    background: #f3f8ff;
-    color: #0066c3;
+    background: #e7edff;
+    color: #4276ff;
   }
 
   &:disabled {
@@ -323,7 +319,7 @@ export const WorkspaceIconButton = styled.button`
 
   &:focus-visible {
     outline: 2px solid #0075e3;
-    outline-offset: 1px;
+    outline-offset: 2px;
   }
 `;
 
@@ -335,10 +331,11 @@ export const WorkspaceActionPopover = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
-  width: min(260px, calc(100vw - 32px));
+  width: min(232px, calc(100vw - 32px));
   /* Tall enough for the reviewer menu, which ends at the card's bottom, to show
-     about two to three people. */
-  min-height: ${({ $hasStatus }) => ($hasStatus ? 'min(324px, 70vh)' : 'min(264px, 70vh)')};
+     about two to three people. With Status the fields are taller than this, so
+     Save sits 16px under the Status switch. */
+  min-height: min(264px, 70vh);
   max-height: min(70vh, 520px);
   overflow: auto;
   border-radius: 12px;

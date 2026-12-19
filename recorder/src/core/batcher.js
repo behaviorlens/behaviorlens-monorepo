@@ -11,11 +11,13 @@ export const createBatcher = ({
   let buffer = [];
   let timer = null;
 
-  const flush = ({ final = false } = {}) => {
-    if (!buffer.length) return;
+  // Returns what onBatch returns. `evenIfEmpty` sends a batch without events, for
+  // what else the batch has to say.
+  const flush = ({ final = false, evenIfEmpty = false, ...info } = {}) => {
+    if (!buffer.length && !evenIfEmpty) return undefined;
     const events = buffer;
     buffer = [];
-    onBatch(events, { final });
+    return onBatch(events, { final, ...info });
   };
 
   return {

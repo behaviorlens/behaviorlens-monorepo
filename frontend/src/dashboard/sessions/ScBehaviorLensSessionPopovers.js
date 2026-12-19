@@ -1,5 +1,5 @@
 import styled, { css } from 'styled-components';
-import { Button, Dropdown, InputNumber } from '../../ui';
+import { Dropdown, InputNumber } from '../../ui';
 import { WorkspaceActionPopoverClose } from '../workspace/ScBehaviorLensWorkspace';
 
 const focusRing = css`
@@ -70,61 +70,15 @@ export const PopoverFooter = styled.div`
   padding: 16px 12px 16px 24px;
   border-top: 1px solid #e5e8f0;
 
-  @media (max-width: 720px) {
-    gap: 8px 10px;
-    padding: 12px 16px;
-  }
-`;
-
-// The dashboard's primary Button (its colours, hover and disabled look), at
-// the size of the popover's Save Filter button beside it.
-export const PopoverPrimaryButton = styled(Button)`
-  && {
-    height: 36px;
-    padding: 0 16px;
-    font-size: 13px;
-    font-weight: 600;
-  }
-
   @media (max-width: 560px) {
-    && {
+    > .bl-button {
       flex: 1 1 auto;
     }
   }
-`;
 
-export const PopoverGhostButton = styled.button`
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 36px;
-  padding: 0 16px;
-  border: 1px solid #d0d2de;
-  border-radius: 4px;
-  color: #343c6a;
-  font-family: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  background: #e8e9f1;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    border-color: #bfc2d1;
-    background: #d8dae5;
-  }
-
-  &:focus-visible {
-    ${focusRing}
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-
-  @media (max-width: 560px) {
-    flex: 1 1 auto;
+  @media (max-width: 720px) {
+    gap: 8px 10px;
+    padding: 12px 16px;
   }
 `;
 
@@ -507,15 +461,21 @@ export const SortOptionButton = styled.button`
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
-  background: ${({ $selected }) => ($selected ? '#e7edff' : 'transparent')};
+  /* Selected: the project menu's pale blue row and a blue check at the end. */
+  background: ${({ $selected }) => ($selected ? '#eef5fe' : 'transparent')};
   cursor: pointer;
 
   span {
     flex: 0 0 auto;
   }
 
+  .sort-option-check {
+    margin-left: auto;
+    color: #0075e3;
+  }
+
   &:hover {
-    background: ${({ $selected }) => ($selected ? '#e7edff' : '#f2f5fb')};
+    background: ${({ $selected }) => ($selected ? '#eef5fe' : '#f3f3fe')};
   }
 
   &:focus-visible {

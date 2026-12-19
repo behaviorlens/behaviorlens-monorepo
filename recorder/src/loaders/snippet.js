@@ -3,9 +3,12 @@
 //   <script async src="https://<api>/recorder/bl.js"
 //     data-project-key="pk_..." data-api="https://<api>"></script>
 //
-// Starts recording as soon as it loads. Exposes window.BehaviorLens:
-// identify(name), setTask(id), tag(name), stop(), getSessionId().
+// Starts recording as soon as it loads. A study participant's visit first exchanges the
+// one-time code in the address, and shows the task (core/participant.js). Exposes window.BehaviorLens:
+// identify(name), setTask(id), setVariant(name), tag(name), track(name, properties), stop(),
+// getSessionId(). The 'behaviorlens:ready' event on window says that it is there.
 import { record } from 'rrweb';
+import { startVisit } from '../core/participant';
 import { createRecorder } from '../core/recorder';
 import { createHttpTransport } from '../transports/http';
 
@@ -35,11 +38,13 @@ import { createHttpTransport } from '../transports/http';
     version: '0.1.0',
     identify: username => recorder.identify(username),
     setTask: taskId => recorder.setTask(taskId),
+    setVariant: name => recorder.setVariant(name),
     tag: name => recorder.tag(name),
+    track: (name, properties) => recorder.track(name, properties),
     stop: () => recorder.stop(),
     getSessionId: () => recorder.getSessionId() || null
   };
 
-  recorder.start();
+  startVisit({ recorder, api, key });
   window.dispatchEvent(new CustomEvent('behaviorlens:ready'));
 })();

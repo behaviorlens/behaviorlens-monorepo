@@ -2,8 +2,18 @@
 
 "Harbor & Pine" is a small, deterministic shop used as the target site for
 recordings, task evaluation, persona runs and tests. It loads the BehaviorLens
-recorder snippet and records every visit. It has switchable usability defects (`?defect=hidden-checkout`,
-`?defect=silent-search`), off by default.
+recorder snippet and records every visit. An order that passes checkout validation is
+reported as an `order_placed` event with the products in it.
+
+The shop has switchable usability defects, off by default:
+
+| Defect | Effect | How to tell that a fix worked |
+| --- | --- | --- |
+| `?defect=hidden-checkout` | The checkout button is faint, small and below a long note | Repeated runs: a script still finds the button |
+| `?defect=silent-search` | Search is case-sensitive and says nothing when it finds nothing | A generated test or repeated runs |
+
+The shop reports its active defects as its version (`BehaviorLens.setVariant`), so a study's
+attempts show which shop each participant had. The clean shop reports none.
 
 ## Layout
 

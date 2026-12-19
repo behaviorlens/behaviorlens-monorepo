@@ -1,5 +1,5 @@
 import styled from 'styled-components';
-import { Dropdown, Tag } from '../../ui';
+import { Dropdown, SegmentedControl, Tag } from '../../ui';
 
 export const ProjectPage = styled.div`
   display: flex;
@@ -59,10 +59,9 @@ export const ProjectForm = styled.form`
     width: 120px;
     height: 36px;
     padding: 0 12px;
-    border: 1px solid #c7c9dc;
-    border-radius: 4px;
     color: #0a1551;
     font-size: 14px;
+    /* Border, hover and focus come from ui.css, like the dropdowns'. */
   }
 
   .bl-textarea {
@@ -155,15 +154,39 @@ const MEMBER_CONTROL_WIDTH = '96px';
 
 // A fixed-width cell at the end of a member row: Remove or Leave, or the role (a tag,
 // centered, or the owner's dropdown), so every row lines up.
+// Member / Admin for an invitation, as tall as the Create invitation link
+// button beside it (40px) with the same 14px text.
+export const InviteRoleSwitch = styled(SegmentedControl)`
+  && {
+    box-sizing: border-box;
+    height: 40px;
+    align-items: stretch;
+  }
+
+  && .mantine-SegmentedControl-control {
+    display: flex;
+  }
+
+  && .mantine-SegmentedControl-label {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+`;
+
 export const MemberAction = styled.div`
   display: flex;
   flex: 0 0 auto;
   justify-content: center;
   width: ${MEMBER_CONTROL_WIDTH};
+`;
 
-  > .bl-button {
-    width: 100%;
-  }
+// The Remove / Leave column: the button keeps the standard 16px each side of
+// its text, at the column's right edge beside the role.
+export const MemberButtonSlot = styled(MemberAction)`
+  justify-content: flex-end;
 `;
 
 // The owner's role picker on everyone else's row: the size of the Remove button beside it.

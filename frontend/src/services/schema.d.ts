@@ -186,6 +186,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_ref}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Attempts */
+        get: operations["listAttempts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/attempts/{attempt_id}/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Attempt Evaluations
+         * @description Every result the attempt has had, newest first.
+         */
+        get: operations["listAttemptEvaluations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_ref}/entered-sessions": {
         parameters: {
             query?: never;
@@ -525,6 +562,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/recorded-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recorded Rules
+         * @description The pages, interactions and site events of a recording, as rules it meets. Each
+         *     different one once, where it first happened.
+         */
+        get: operations["listRecordedRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/projects/{project_ref}/sessions/{session_id}/replay": {
         parameters: {
             query?: never;
@@ -534,6 +592,134 @@ export interface paths {
         };
         /** Get Replay */
         get: operations["getReplay"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/signals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Session Signals
+         * @description The session's signals, in the order they began.
+         */
+        get: operations["listSessionSignals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/sessions/{session_id}/try-criteria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Try Criteria */
+        post: operations["tryCriteria"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/studies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Studies */
+        get: operations["listStudies"];
+        put?: never;
+        /** Create Study */
+        post: operations["createStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/studies/{study_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study */
+        get: operations["getStudy"];
+        /** Update Study */
+        put: operations["updateStudy"];
+        post?: never;
+        /** Delete Study */
+        delete: operations["deleteStudy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Tasks */
+        get: operations["listTasks"];
+        put?: never;
+        /** Create Task */
+        post: operations["createTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/tasks/{task_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Task */
+        get: operations["getTask"];
+        /** Update Task */
+        put: operations["updateTask"];
+        post?: never;
+        /** Delete Task */
+        delete: operations["deleteTask"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/tasks/{task_id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Task Versions */
+        get: operations["listTaskVersions"];
         put?: never;
         post?: never;
         delete?: never;
@@ -586,6 +772,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/study-links/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Study Invitation */
+        get: operations["getStudyInvitation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-links/{token}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Study Task */
+        post: operations["startStudyTask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-links/{token}/attempts/{attempt_id}/tab-closed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Tab Closed
+         * @description The study page saw that the task's tab is closed. The recorder cannot tell that from a
+         *     reload, so this is what confirms that someone left; see app/attempts.py.
+         */
+        post: operations["reportTabClosed"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/study-links/{token}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Join Study */
+        post: operations["joinStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -597,6 +855,26 @@ export interface paths {
         get: operations["health_health_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ingest/v1/attempts/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Redeem Attempt
+         * @description Exchanges the one-time code in a participant's address for their attempt.
+         */
+        post: operations["redeem_attempt_ingest_v1_attempts_redeem_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -648,10 +926,133 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** AllRules */
+        "AllRules-Input": {
+            /** Rules */
+            rules: (components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Input"] | components["schemas"]["AnyRule-Input"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "all";
+        };
+        /** AllRules */
+        "AllRules-Output": {
+            /** Rules */
+            rules: (components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Output"] | components["schemas"]["AnyRule-Output"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "all";
+        };
+        /** AnyRule */
+        "AnyRule-Input": {
+            /** Rules */
+            rules: (components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Input"] | components["schemas"]["AnyRule-Input"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "any";
+        };
+        /** AnyRule */
+        "AnyRule-Output": {
+            /** Rules */
+            rules: (components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Output"] | components["schemas"]["AnyRule-Output"])[];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "any";
+        };
+        /** AttemptList */
+        AttemptList: {
+            /** Items */
+            items: components["schemas"]["AttemptOut"][];
+            /** Total */
+            total: number;
+        };
+        /** AttemptOut */
+        AttemptOut: {
+            /** End Reason */
+            end_reason: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            evaluation: components["schemas"]["EvaluationOut"] | null;
+            /** Id */
+            id: string;
+            /** Participant Id */
+            participant_id: string | null;
+            /** Session Id */
+            session_id: string | null;
+            /** Signals */
+            signals: {
+                [key: string]: number;
+            } | null;
+            /** Started At */
+            started_at: string;
+            /** Study Id */
+            study_id: string | null;
+            /** Task Id */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+            /** Task Version */
+            task_version: number;
+            /** Variant */
+            variant: string | null;
+        };
         /** BookmarkBody */
         BookmarkBody: {
             /** Bookmarked */
             bookmarked: boolean;
+        };
+        /** CheckOut */
+        CheckOut: {
+            /** Criteria */
+            criteria: string;
+            /** Description */
+            description: string;
+            evidence: components["schemas"]["Evidence"] | null;
+            /** Met */
+            met: boolean;
+            /** Path */
+            path: string;
+        };
+        /** Criteria */
+        "Criteria-Input": {
+            /** Rule */
+            rule: components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Input"] | components["schemas"]["AnyRule-Input"];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
+        /** Criteria */
+        "Criteria-Output": {
+            /** Rule */
+            rule: components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"] | components["schemas"]["AllRules-Output"] | components["schemas"]["AnyRule-Output"];
+            /**
+             * Schema Version
+             * @default 1
+             * @constant
+             */
+            schema_version: 1;
+        };
+        /** CustomEvent */
+        CustomEvent: {
+            /** Name */
+            name: string;
+            /** Properties */
+            properties?: components["schemas"]["PropertyMatch"][];
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "custom_event";
         };
         /** EnteredBody */
         EnteredBody: {
@@ -679,6 +1080,44 @@ export interface components {
             entered: boolean;
             /** Session Id */
             session_id: string;
+        };
+        /** EvaluationList */
+        EvaluationList: {
+            /** Items */
+            items: components["schemas"]["EvaluationOut"][];
+            /** Total */
+            total: number;
+        };
+        /** EvaluationOut */
+        EvaluationOut: {
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /** Evaluated At */
+            evaluated_at: string;
+            /** Evaluator Version */
+            evaluator_version: number;
+            /** Outcome */
+            outcome: string;
+            /** Reason */
+            reason: string;
+            /** Recording Complete */
+            recording_complete: boolean;
+            /** Task Version */
+            task_version: number;
+        };
+        /**
+         * Evidence
+         * @description A recorded event that a result or a signal rests on.
+         */
+        Evidence: {
+            /** Chunk Seq */
+            chunk_seq: number;
+            /** Event Index */
+            event_index: number;
+            /** Replay Time Ms */
+            replay_time_ms: number;
+            /** Timestamp Ms */
+            timestamp_ms: number;
         };
         /** FlagBody */
         FlagBody: {
@@ -760,6 +1199,21 @@ export interface components {
             /** Read */
             read: boolean;
         };
+        /** InteractionOccurred */
+        InteractionOccurred: {
+            /**
+             * Interaction
+             * @enum {string}
+             */
+            interaction: "click" | "change" | "submit";
+            /** Selector */
+            selector: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "interaction_occurred";
+        };
         /** InvitationAccepted */
         InvitationAccepted: {
             project: components["schemas"]["ProjectMembership"];
@@ -800,6 +1254,16 @@ export interface components {
              * @enum {string}
              */
             role: "admin" | "member";
+        };
+        /** JoinRequest */
+        JoinRequest: {
+            /** Consent Version */
+            consent_version: string;
+        };
+        /** Joined */
+        Joined: {
+            /** Participant Token */
+            participant_token: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -938,10 +1402,65 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PropertyMatch */
+        PropertyMatch: {
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "equals" | "contains";
+            /** Name */
+            name: string;
+            /** Value */
+            value: string | boolean | number;
+        };
         /** ReadBody */
         ReadBody: {
             /** Read */
             read: boolean;
+        };
+        /** RecordedRule */
+        RecordedRule: {
+            /** Description */
+            description: string;
+            /** Element */
+            element: string | null;
+            /** Properties */
+            properties: components["schemas"]["PropertyMatch"][];
+            /** Replay Time Ms */
+            replay_time_ms: number;
+            /** Rule */
+            rule: components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"];
+        };
+        /** RecordedRuleList */
+        RecordedRuleList: {
+            /** Items */
+            items: components["schemas"]["RecordedRule"][];
+            /** Total */
+            total: number;
+        };
+        /** RedeemRequest */
+        RedeemRequest: {
+            /** Code */
+            code: string;
+            /** Key */
+            key?: string | null;
+        };
+        /**
+         * RedeemedAttempt
+         * @description What the recorder needs to record a participant's attempt and show its task.
+         */
+        RedeemedAttempt: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Instructions */
+            instructions: string;
+            /** Task Id */
+            task_id: string;
+            /** Time Limit Seconds */
+            time_limit_seconds: number | null;
+            /** Title */
+            title: string;
         };
         /** RegisterRequest */
         RegisterRequest: {
@@ -1083,22 +1602,33 @@ export interface components {
             /** Updated At */
             updated_at: string;
         };
+        /**
+         * SessionAttempt
+         * @description A task attempted during a session, for the list's outcome badges.
+         */
+        SessionAttempt: {
+            /** Ended */
+            ended: boolean;
+            /** Id */
+            id: string;
+            /** Outcome */
+            outcome: ("success" | "failure" | "inconclusive" | "technical_interruption") | null;
+            /** Task Id */
+            task_id: string;
+            /** Task Title */
+            task_title: string;
+        };
         /** SessionList */
         SessionList: {
             /** Sessions */
-            sessions: components["schemas"]["SessionRow"][];
+            sessions: components["schemas"]["SessionListRow"][];
             /** Total */
             total: number;
         };
-        /** SessionMetadata */
-        SessionMetadata: {
-            /** Bookmarked */
-            bookmarked: boolean;
-            /** Session Id */
-            session_id: string;
-        };
-        /** SessionRow */
-        SessionRow: {
+        /** SessionListRow */
+        SessionListRow: {
+            /** Attempts */
+            attempts: components["schemas"]["SessionAttempt"][];
             /** Country */
             country?: string | null;
             /** Duration S */
@@ -1115,8 +1645,6 @@ export interface components {
             processing_state: string;
             /** Raw Event Count */
             raw_event_count: number;
-            /** Referrer */
-            referrer: string | null;
             /** Source */
             source: string;
             /** Started At */
@@ -1134,6 +1662,13 @@ export interface components {
             /** Username */
             username: string | null;
         };
+        /** SessionMetadata */
+        SessionMetadata: {
+            /** Bookmarked */
+            bookmarked: boolean;
+            /** Session Id */
+            session_id: string;
+        };
         /** SessionStatsResponse */
         SessionStatsResponse: {
             /** Timeseries */
@@ -1141,6 +1676,48 @@ export interface components {
             /** Toppages */
             topPages: components["schemas"]["StatsPage"][];
             totals: components["schemas"]["StatsTotals"];
+        };
+        /** SignalList */
+        SignalList: {
+            /** Items */
+            items: components["schemas"]["SignalOut"][];
+            /** Ready */
+            ready: boolean;
+        };
+        /**
+         * SignalOut
+         * @description A moment that suggests trouble. Something to look at, never a verdict.
+         */
+        SignalOut: {
+            /** Attempt Id */
+            attempt_id: string | null;
+            /** Count */
+            count: number;
+            /** Duration Ms */
+            duration_ms: number;
+            /** Events */
+            events: components["schemas"]["Evidence"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "rage_click" | "dead_click" | "inactivity" | "backtrack" | "quick_exit";
+            /** Page Url */
+            page_url: string | null;
+            /** Replay Time Ms */
+            replay_time_ms: number;
+        };
+        /** StartRequest */
+        StartRequest: {
+            /** Task Id */
+            task_id: string;
+        };
+        /** Started */
+        Started: {
+            /** Attempt Id */
+            attempt_id: string;
+            /** Start Url */
+            start_url: string;
         };
         /** StatsDay */
         StatsDay: {
@@ -1179,10 +1756,228 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** StudyCreate */
+        StudyCreate: {
+            /**
+             * Consent Text
+             * @default
+             */
+            consent_text: string;
+            /** Name */
+            name: string;
+            /** Task Ids */
+            task_ids?: string[];
+        };
+        /** StudyInvitation */
+        StudyInvitation: {
+            /** Consent Text */
+            consent_text: string;
+            /** Consent Version */
+            consent_version: string;
+            /** Joined */
+            joined: boolean;
+            /** Name */
+            name: string;
+            /** Tasks */
+            tasks: components["schemas"]["StudyStep"][];
+        };
+        /** StudyList */
+        StudyList: {
+            /** Items */
+            items: components["schemas"]["StudyOut"][];
+            /** Total */
+            total: number;
+        };
+        /** StudyOut */
+        StudyOut: {
+            /** Consent Text */
+            consent_text: string;
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            /** Id */
+            id: string;
+            /** Link Token */
+            link_token: string;
+            /** Name */
+            name: string;
+            /** Participant Count */
+            participant_count: number;
+            /** Status */
+            status: string;
+            /** Task Ids */
+            task_ids: string[];
+            /** Task Versions */
+            task_versions: (number | null)[];
+            /** Updated At */
+            updated_at: string;
+        };
+        /** StudyStep */
+        StudyStep: {
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "todo" | "running" | "finished";
+            /** Time Limit Seconds */
+            time_limit_seconds: number | null;
+            /** Title */
+            title: string;
+        };
+        /** StudyUpdate */
+        StudyUpdate: {
+            /**
+             * Consent Text
+             * @default
+             */
+            consent_text: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "open" | "closed";
+            /** Task Ids */
+            task_ids?: string[];
+        };
+        /** TabClosed */
+        TabClosed: {
+            /** Closed At Ms */
+            closed_at_ms: number;
+        };
+        /** TaskBody */
+        TaskBody: {
+            failure_criteria?: components["schemas"]["Criteria-Input"] | null;
+            /** Instructions */
+            instructions: string;
+            /** Start Url */
+            start_url: string;
+            success_criteria: components["schemas"]["Criteria-Input"];
+            /** Time Limit Seconds */
+            time_limit_seconds?: number | null;
+            /** Title */
+            title: string;
+        };
+        /** TaskList */
+        TaskList: {
+            /** Items */
+            items: components["schemas"]["TaskOut"][];
+            /** Total */
+            total: number;
+        };
+        /** TaskOut */
+        TaskOut: {
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            failure_criteria: components["schemas"]["Criteria-Output"] | null;
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: string;
+            /** Start Url */
+            start_url: string;
+            success_criteria: components["schemas"]["Criteria-Output"];
+            /** Time Limit Seconds */
+            time_limit_seconds: number | null;
+            /** Title */
+            title: string;
+            /** Updated At */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** TaskVersionList */
+        TaskVersionList: {
+            /** Items */
+            items: components["schemas"]["TaskVersionOut"][];
+            /** Total */
+            total: number;
+        };
+        /** TaskVersionOut */
+        TaskVersionOut: {
+            /** Created At */
+            created_at: string;
+            /** Created By */
+            created_by: string;
+            failure_criteria: components["schemas"]["Criteria-Output"] | null;
+            /** Instructions */
+            instructions: string;
+            /** Start Url */
+            start_url: string;
+            success_criteria: components["schemas"]["Criteria-Output"];
+            /** Time Limit Seconds */
+            time_limit_seconds: number | null;
+            /** Version */
+            version: number;
+        };
         /** TextBody */
         TextBody: {
             /** Text */
             text: string;
+        };
+        /** Trial */
+        Trial: {
+            /** Attempt Id */
+            attempt_id: string | null;
+            /** Checks */
+            checks: components["schemas"]["CheckOut"][];
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "success" | "failure" | "inconclusive" | "technical_interruption";
+            /** Reason */
+            reason: string;
+            /** Recording Complete */
+            recording_complete: boolean;
+            /** Task Title */
+            task_title: string | null;
+        };
+        /** TrialList */
+        TrialList: {
+            /** Items */
+            items: components["schemas"]["Trial"][];
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "attempts" | "visit";
+        };
+        /** TryCriteria */
+        TryCriteria: {
+            failure_criteria?: components["schemas"]["Criteria-Input"] | null;
+            success_criteria: components["schemas"]["Criteria-Input"];
+            /** Time Limit Seconds */
+            time_limit_seconds?: number | null;
+        };
+        /** UrlMatches */
+        UrlMatches: {
+            /**
+             * Match
+             * @enum {string}
+             */
+            match: "equals" | "starts_with" | "contains";
+            /**
+             * Part
+             * @default path
+             * @enum {string}
+             */
+            part: "path" | "url";
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "url_matches";
+            /** Value */
+            value: string;
         };
         /** UserInfo */
         UserInfo: {
@@ -1556,6 +2351,76 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listAttempts: {
+        parameters: {
+            query?: {
+                task_id?: string | null;
+                study_id?: string | null;
+                session_id?: string | null;
+                outcome?: ("success" | "failure" | "inconclusive" | "technical_interruption") | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttemptList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listAttemptEvaluations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attempt_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvaluationList"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -2564,6 +3429,38 @@ export interface operations {
             };
         };
     };
+    listRecordedRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedRuleList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     getReplay: {
         parameters: {
             query?: never;
@@ -2583,6 +3480,440 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listSessionSignals: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignalList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    tryCriteria: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_ref: string;
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TryCriteria"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listStudies: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                study_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listTasks: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskList"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    createTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    getTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    updateTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TaskBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    deleteTask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    listTaskVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                task_id: string;
+                project_ref: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskVersionList"];
                 };
             };
             /** @description Validation Error */
@@ -2693,6 +4024,147 @@ export interface operations {
             };
         };
     };
+    getStudyInvitation: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-BL-Participant"?: string | null;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyInvitation"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    startStudyTask: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-BL-Participant"?: string | null;
+            };
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Started"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reportTabClosed: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-BL-Participant"?: string | null;
+            };
+            path: {
+                token: string;
+                attempt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabClosed"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    joinStudy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JoinRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Joined"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     health_health_get: {
         parameters: {
             query?: never;
@@ -2709,6 +4181,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthResponse"];
+                };
+            };
+        };
+    };
+    redeem_attempt_ingest_v1_attempts_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                origin?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RedeemRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RedeemedAttempt"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -1,0 +1,54 @@
+{
+  "buy-lamp": {
+    "id": "000000000000000000000000000000000001",
+    "title": "Buy the desk lamp",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "custom_event", "name": "order_placed", "properties": [{ "name": "product_ids", "match": "contains", "value": "p9" }] } },
+    "failure_criteria": null,
+    "time_limit_seconds": 300
+  },
+  "buy-lamp-not-kettle": {
+    "id": "000000000000000000000000000000000002",
+    "title": "Buy the desk lamp, not the kettle",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "custom_event", "name": "order_placed", "properties": [{ "name": "product_ids", "match": "contains", "value": "p9" }] } },
+    "failure_criteria": { "schema_version": 1, "rule": { "type": "custom_event", "name": "order_placed", "properties": [{ "name": "product_ids", "match": "contains", "value": "p2" }] } },
+    "time_limit_seconds": null
+  },
+  "buy-lamp-quickly": {
+    "id": "000000000000000000000000000000000003",
+    "title": "Buy the desk lamp within 10 seconds",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "custom_event", "name": "order_placed", "properties": [{ "name": "product_ids", "match": "contains", "value": "p9" }] } },
+    "failure_criteria": null,
+    "time_limit_seconds": 10
+  },
+  "buy-both": {
+    "id": "000000000000000000000000000000000004",
+    "title": "Buy the kettle and the desk lamp in one order",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "custom_event", "name": "order_placed", "properties": [{ "name": "product_ids", "match": "contains", "value": "p2" }, { "name": "product_ids", "match": "contains", "value": "p9" }] } },
+    "failure_criteria": null,
+    "time_limit_seconds": 300
+  },
+  "find-outdoor": {
+    "id": "000000000000000000000000000000000005",
+    "title": "Find the outdoor products",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "url_matches", "part": "url", "match": "contains", "value": "category=outdoor" } },
+    "failure_criteria": null,
+    "time_limit_seconds": 300
+  },
+  "open-cart": {
+    "id": "000000000000000000000000000000000007",
+    "title": "Open the cart",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "url_matches", "part": "path", "match": "equals", "value": "/cart" } },
+    "failure_criteria": null,
+    "time_limit_seconds": 300
+  },
+  "add-lamp": {
+    "id": "000000000000000000000000000000000006",
+    "title": "Put the desk lamp in the cart",
+    "success_criteria": { "schema_version": 1, "rule": { "type": "all", "rules": [
+      { "type": "url_matches", "part": "path", "match": "equals", "value": "/products/p9" },
+      { "type": "interaction_occurred", "interaction": "click", "selector": "[data-testid=\"add-to-cart\"]" }
+    ] } },
+    "failure_criteria": null,
+    "time_limit_seconds": 300
+  }
+}

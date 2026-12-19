@@ -18,7 +18,7 @@ from app.ratelimit import (
     get_auth_rate_limiter,
     get_rate_limiter,
 )
-from app.session_lifecycle import get_enqueue
+from app.session_lifecycle import get_enqueue, get_enqueue_evaluation
 from app.storage import MemoryObjectStore, get_object_store
 
 PROJECT_KEY = "pk_test_project"
@@ -35,6 +35,8 @@ class Harness:
     project_id: str
     app: FastAPI
     enqueued: list[str] = field(default_factory=list)
+    # Sessions queued for grading; nothing grades them unless the test does.
+    evaluations: list[str] = field(default_factory=list)
 
     def anonymous(self) -> TestClient:
         """A client with no sign-in."""
@@ -129,6 +131,7 @@ def harness(monkeypatch: pytest.MonkeyPatch) -> Iterator[Harness]:
     app.dependency_overrides[get_rate_limiter] = AllowAllRateLimiter
     app.dependency_overrides[get_auth_rate_limiter] = AllowAllAuthRateLimiter
     app.dependency_overrides[get_enqueue] = lambda: harness.enqueued.append
+    app.dependency_overrides[get_enqueue_evaluation] = lambda: harness.evaluations.append
     # Background jobs reach the same database and store.
     monkeypatch.setattr(tasks, "get_sessionmaker", lambda: make_session)
     monkeypatch.setattr(tasks, "get_object_store", lambda: store)

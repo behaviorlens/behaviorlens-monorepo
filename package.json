@@ -17,6 +17,7 @@
     "scan": "node scripts/scan-forbidden.mjs",
     "generate:api": "node scripts/generate-api-client.mjs",
     "dev:recorder": "npm run dev --workspace recorder",
+    "record:golden": "node scripts/record-golden.mjs",
     "seed:sessions": "node scripts/seed-sessions.mjs",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
     "load:ingest": "node scripts/load-ingest.mjs",

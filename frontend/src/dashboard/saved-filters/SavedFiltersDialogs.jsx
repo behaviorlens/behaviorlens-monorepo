@@ -96,7 +96,7 @@ const SavedFiltersDialogs = () => {
             loaderText="Saving..."
             disabled={!savedFilterName.trim() || hasReachedSavedFiltersLimit}
           >
-            Save Filter
+            Save filter
           </Button>
         </SavedFilterModalActions>
       </Modal>
@@ -110,9 +110,9 @@ const SavedFiltersDialogs = () => {
           ? 'Session filters will return to their defaults.'
           : 'This saved filter will be removed without changing the current filters.'}
         footer={deleteError ? <SavedFiltersMessage $error role="alert">{deleteError}</SavedFiltersMessage> : null}
-        confirmText="Delete Filter"
+        confirmText="Delete filter"
         confirmLoadingText="Deleting..."
-        confirmButtonProps={{ colorStyle: 'error' }}
+        confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
         onCancel={closeDeleteDialog}
         onConfirm={handleDeleteSavedFilter}
       />

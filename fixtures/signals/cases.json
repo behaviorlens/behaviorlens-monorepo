@@ -1,0 +1,201 @@
+[
+  {
+    "name": "4 clicks on one element in 0.8 s",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001270,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001530,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001800,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [{"start_ms":1000,"end_ms":1800,"count":4}],
+    "inactivity": []
+  },
+  {
+    "name": "3 clicks over 5 s",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000003500,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000006000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "3 clicks in exactly 1 s",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001500,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000002000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [{"start_ms":1000,"end_ms":2000,"count":3}],
+    "inactivity": []
+  },
+  {
+    "name": "3 clicks in just over 1 s",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001500,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000002001,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "2 quick clicks",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001100,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "3 quick clicks, exactly 30 px from the last",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":2,"type":2,"id":9,"x":130,"y":100}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":2,"type":2,"id":9,"x":130,"y":130}},
+      {"type":3,"timestamp":1700000001600,"data":{"source":2,"type":2,"id":9,"x":130,"y":100}}
+    ],
+    "rage_clicks": [{"start_ms":1000,"end_ms":1600,"count":4}],
+    "inactivity": []
+  },
+  {
+    "name": "3 quick clicks in different places",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":2,"type":2,"id":9,"x":200,"y":100}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":2,"type":2,"id":9,"x":300,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "a quick click elsewhere in between",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":2,"type":2,"id":9,"x":500,"y":100}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001600,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [{"start_ms":1000,"end_ms":1600,"count":3}],
+    "inactivity": []
+  },
+  {
+    "name": "two bursts 2 s apart are one, then one later",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000003400,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000003600,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000003800,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000005801,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000006000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000006200,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [{"start_ms":1000,"end_ms":3800,"count":6},{"start_ms":5801,"end_ms":6200,"count":3}],
+    "inactivity": []
+  },
+  {
+    "name": "pressing and moving the mouse are not clicks",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":1,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":1,"positions":[]}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":2,"type":1,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001200,"data":{"source":1,"positions":[]}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":2,"type":1,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001400,"data":{"source":1,"positions":[]}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "exactly 10 s without activity",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000011000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "just over 10 s without activity",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000011001,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": [{"start_ms":1000,"end_ms":11001}]
+  },
+  {
+    "name": "the first action comes late",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000012000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": [{"start_ms":0,"end_ms":12000}]
+  },
+  {
+    "name": "nothing after the last action",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000060000,"data":{"source":0,"adds":[],"removes":[],"texts":[],"attributes":[]}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "moving the mouse, selecting and page changes are not activity",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000005000,"data":{"source":1,"positions":[]}},
+      {"type":3,"timestamp":1700000007000,"data":{"source":14,"ranges":[]}},
+      {"type":3,"timestamp":1700000008000,"data":{"source":0,"adds":[],"removes":[],"texts":[],"attributes":[]}},
+      {"type":5,"timestamp":1700000009000,"data":{"tag":"bl.track","payload":{"name":"a"}}},
+      {"type":3,"timestamp":1700000013000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": [{"start_ms":1000,"end_ms":13000}]
+  },
+  {
+    "name": "scrolling, typing, touching, dragging and resizing are activity",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000009000,"data":{"source":3,"id":1,"x":0,"y":40}},
+      {"type":3,"timestamp":1700000017000,"data":{"source":5,"id":8,"text":"*","isChecked":false}},
+      {"type":3,"timestamp":1700000025000,"data":{"source":6,"positions":[]}},
+      {"type":3,"timestamp":1700000033000,"data":{"source":12,"positions":[]}},
+      {"type":3,"timestamp":1700000041000,"data":{"source":4,"width":800,"height":600}},
+      {"type":3,"timestamp":1700000049000,"data":{"source":2,"type":5,"id":8}}
+    ],
+    "rage_clicks": [],
+    "inactivity": []
+  },
+  {
+    "name": "events out of order",
+    "events": [
+      {"type":4,"timestamp":1700000000000,"data":{"href":"https://site.test/","width":1280,"height":720}},
+      {"type":3,"timestamp":1700000013000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}},
+      {"type":3,"timestamp":1700000001000,"data":{"source":2,"type":2,"id":9,"x":100,"y":100}}
+    ],
+    "rage_clicks": [],
+    "inactivity": [{"start_ms":1000,"end_ms":13000}]
+  }
+]

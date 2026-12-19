@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import PropTypes from 'prop-types';
 import {
+  IconClipboardCheck,
   IconClockEllipsis,
   IconMagnifyingGlass,
   IconWandMagicFilled
@@ -34,6 +35,8 @@ import {
   writeSessionReplayRailView
 } from '../shared/behaviorLensLayoutPreferences';
 import SessionAiSummaryFeature from '../ai-summary/SessionAiSummaryFeature';
+import SessionEvaluationPanel from '../evaluation/SessionEvaluationPanel';
+import useSessionHasAttempts from '../evaluation/useSessionHasAttempts';
 import SessionRailHeader from './SessionRailHeader';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 
@@ -42,6 +45,11 @@ const RAIL_VIEW_OPTIONS = [
     value: SESSION_REPLAY_RAIL_VIEW_KEYS.activityLog,
     label: 'Activity Log',
     icon: IconClockEllipsis
+  },
+  {
+    value: SESSION_REPLAY_RAIL_VIEW_KEYS.taskEvaluation,
+    label: 'Task evaluation',
+    icon: IconClipboardCheck
   },
   {
     value: SESSION_REPLAY_RAIL_VIEW_KEYS.aiSummary,
@@ -138,6 +146,7 @@ const SessionEventRail = ({
   eventFilter,
   filteredInsights,
   firstEventTimestamp,
+  initialView = '',
   meta,
   onHoverEvent = null,
   onSeekToEvent,
@@ -149,10 +158,10 @@ const SessionEventRail = ({
   stop,
   viewport = null
 }) => {
+  // A link can open the rail at one view; that is not remembered as a preference.
   const [railView, setRailView] = useState(() => (
-    readSessionReplayRailView() === SESSION_REPLAY_RAIL_VIEW_KEYS.aiSummary
-      ? SESSION_REPLAY_RAIL_VIEW_KEYS.aiSummary
-      : SESSION_REPLAY_RAIL_VIEW_KEYS.activityLog
+    RAIL_VIEW_OPTIONS.find(option => option.value === initialView)?.value
+      || readSessionReplayRailView()
   ));
   const [detailsOpen, setDetailsOpen] = useState(false);
   const changeRailView = value => {
@@ -160,16 +169,30 @@ const SessionEventRail = ({
     writeSessionReplayRailView(value);
   };
 
+  // Task evaluation is only offered for a session with a task attempt. Until
+  // that is known the tab shows only if it is the view being opened, so it
+  // never flashes in; a session without attempts falls back to Activity Log
+  // without changing the remembered view.
+  const hasAttempts = useSessionHasAttempts(sessionId);
+  const isEvaluation = railView === SESSION_REPLAY_RAIL_VIEW_KEYS.taskEvaluation;
+  const showEvaluation = hasAttempts === true || (hasAttempts === null && isEvaluation);
+  const view = isEvaluation && hasAttempts === false
+    ? SESSION_REPLAY_RAIL_VIEW_KEYS.activityLog
+    : railView;
+  const viewOptions = RAIL_VIEW_OPTIONS.filter(option => (
+    option.value !== SESSION_REPLAY_RAIL_VIEW_KEYS.taskEvaluation || showEvaluation
+  ));
+
   return (
-    <RailRoot $view={railView}>
+    <RailRoot $view={view}>
       <RailViewTabs
         role="tablist"
         aria-label="Session replay view"
         data-testid="behaviorlens-rail-view-tabs"
       >
-        {RAIL_VIEW_OPTIONS.map(option => {
+        {viewOptions.map(option => {
           const Icon = option.icon;
-          const active = railView === option.value;
+          const active = view === option.value;
           return (
             <RailViewTab
               key={option.value}
@@ -187,14 +210,20 @@ const SessionEventRail = ({
         })}
       </RailViewTabs>
       <RailMain>
-        {railView === SESSION_REPLAY_RAIL_VIEW_KEYS.aiSummary && (
+        {view === SESSION_REPLAY_RAIL_VIEW_KEYS.aiSummary && (
           <SessionAiSummaryFeature
             payload={payload}
             seekReplay={seekReplay}
             sessionId={sessionId}
           />
         )}
-        {railView === SESSION_REPLAY_RAIL_VIEW_KEYS.activityLog && (
+        {view === SESSION_REPLAY_RAIL_VIEW_KEYS.taskEvaluation && (
+          <SessionEvaluationPanel
+            onSeek={offsetMs => seekReplay(offsetMs, false)}
+            sessionId={sessionId}
+          />
+        )}
+        {view === SESSION_REPLAY_RAIL_VIEW_KEYS.activityLog && (
           <RailActivityView>
             <SessionRailHeader
               detailsOpen={detailsOpen}
@@ -227,6 +256,7 @@ SessionEventRail.propTypes = {
   eventFilter: PropTypes.string.isRequired,
   filteredInsights: PropTypes.array.isRequired,
   firstEventTimestamp: PropTypes.number.isRequired,
+  initialView: PropTypes.string,
   meta: PropTypes.object.isRequired,
   onHoverEvent: PropTypes.func,
   onSeekToEvent: PropTypes.func.isRequired,

@@ -15,7 +15,9 @@ UX recommendations. CS491/CS492 senior design project.
 | `examples/experiment-1-persona-openness` | Experiment 1: validated high vs low Big Five Openness personas on WebArena-Verified Reddit (Python, BrowserGym), recorded into BehaviorLens |
 | `examples/experiment-2-persona-curiosity` | Experiment 2: validated high vs low curiosity personas in an LLM shopping agent (Node, Playwright), with its own headphone shop, recorded into BehaviorLens |
 | `examples/agent-spike` | Experiment 1's agent loop on the demo shop, in BrowserGym's open-ended environment; findings in [docs/agent-spike-report.md](docs/agent-spike-report.md) |
-| `scripts` | Seeding sessions, load testing, API client generation, forbidden-content scan |
+| `scripts` | Seeding sessions, recording the golden set, load testing, API client generation, forbidden-content scan |
+| `fixtures/golden` | Recorded shop visits with known results, which the task evaluator must match |
+| `fixtures/signals` | Short recordings in which the server and the dashboard must find the same signals |
 | `tests/e2e` | End-to-end tests against the running stack |
 | `infra` | Shared Docker images |
 
@@ -92,6 +94,23 @@ npx playwright install chromium
 npm run seed:sessions
 ```
 
+## Tasks and studies
+
+A task says what someone should do on the site and what counts as a success. A study gives
+tasks to people through a link. Each attempt is recorded and graded from its recording.
+
+1. On **Tasks**, choose **New task**. Write the instructions and the success rules, or use
+   **Choose from a session** to take a rule from a visit you already have. **Try the rules**
+   shows what they would say about a visit, without saving anything.
+2. On **Studies**, choose **New study**. Write the consent text, add the tasks, open the study
+   and send its participant link. People need no account.
+3. The study's page lists every attempt with its outcome. **Open session** shows the replay
+   with the **Task evaluation** tab: the outcome, which rules were met and when, and signs of
+   trouble such as rage clicks.
+
+The session list shows each outcome too, and filters by task and outcome. Changing a task's
+rules grades its earlier attempts again, usually within a minute; earlier results are kept.
+
 ## Recording your own site
 
 ### Visitors
@@ -107,7 +126,8 @@ Add this tag to every page, inside the `<head>`:
 Every visit is recorded from the moment the script loads.
 
 Optional calls: `BehaviorLens.identify(name)` names the visitor,
-`BehaviorLens.setTask(id)` links the visit to a study task, and
+`BehaviorLens.setTask(id)` links the visit to a study task,
+`BehaviorLens.setVariant(code)` names the version of the site, and
 `BehaviorLens.stop()` ends the session. Text typed into fields is always
 masked; add the class `bl-block` to anything that must not be recorded at all.
 

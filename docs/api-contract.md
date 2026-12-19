@@ -16,8 +16,9 @@ Two tests keep this document honest:
 
 ## Rules that hold everywhere
 
-- **Base path.** Every route is under `/api/v1`. Every route except health, sign-in and profile
-  pictures is under `/api/v1/projects/{project_ref}`, where `project_ref` is the project's slug or id.
+- **Base path.** Every route is under `/api/v1`. Every route except health, sign-in, profile
+  pictures and taking part in a study is under `/api/v1/projects/{project_ref}`, where
+  `project_ref` is the project's slug or id.
   "`…/x`" below means `/api/v1/projects/{project_ref}/x`.
 - **Sign-in.** A session cookie (`bl_session`, httpOnly). Without it: `401`.
 - **Profile pictures** are public. A user's `avatar_url` (`avatar` in the people list) is
@@ -42,7 +43,7 @@ Two tests keep this document honest:
   `mentioned_usernames` are usernames: lower-case, 3 to 32 of `[a-z0-9_-]`, fixed once
   chosen. Mentions are stored as user ids on the server.
 - **Ids.** Session ids are the recorder's: 8 to 64 of `[A-Za-z0-9_-]`. Note, reply,
-  inbox item and Saved Filter ids are 36 hexadecimal characters.
+  inbox item, Saved Filter, task, study and attempt ids are 36 hexadecimal characters.
 - **Times** are ISO 8601 in UTC with milliseconds and a trailing `Z`
   (`2026-11-13T09:48:40.123Z`). Session `started_at` has no milliseconds.
 - **Responses are plain JSON.** There is no envelope: the HTTP client resolves with the
@@ -106,6 +107,8 @@ picker and reviewer menus; `listProjectMembers` maps it to
 | `setSessionBookmark` | `PUT …/sessions/{session_id}/metadata` `{bookmarked}` | `{session_id, bookmarked}` |
 
 `event_count` is the Activity Log count; `raw_event_count` is the rrweb event count.
+Each `SessionRow` has `attempts: [{id, task_id, task_title, ended, outcome}]`, the tasks
+attempted in that session in order; `outcome` is `null` until the attempt is graded.
 
 ## Notes and replies
 
@@ -211,6 +214,106 @@ Generation arrives in Phase 5. Until then the routes exist and say so.
 | `createSessionAiSummary`, `regenerateSessionAiSummary` | `POST`, `PUT` the same path | `503 AI_SUMMARY_UNAVAILABLE` |
 
 The card shows "AI Summary Is Not Available Yet" and no Generate button.
+
+## Tasks
+
+| Service function | Request | Answers |
+| --- | --- | --- |
+| `listTasks` | `GET …/tasks?limit&offset` | `{total, items: [Task]}` |
+| `getTask` | `GET …/tasks/{task_id}` | `Task`; `404 TASK_NOT_FOUND` |
+| `createTask` | `POST …/tasks` `{title, instructions, start_url, success_criteria, failure_criteria, time_limit_seconds}` | `201 Task` |
+| `updateTask` | `PUT …/tasks/{task_id}`, the same body, whole | `Task`; `404`; `409 TASK_CHANGED` (someone saved at the same moment) |
+| `deleteTask` | `DELETE …/tasks/{task_id}` | `204`; `404`; `409 TASK_IN_USE` (part of a study, or has attempts) |
+| `listTaskVersions` | `GET …/tasks/{task_id}/versions` | `{total, items: [TaskVersion]}`, newest first |
+| `listRecordedRules` | `GET …/sessions/{session_id}/recorded-rules` | `{total, items: [RecordedRule]}`: the pages, interactions and site events of a recording as rules, each once; `409 RECORDING_EXPIRED`; `413 BEHAVIORLENS_REPLAY_TOO_LARGE` |
+| `tryCriteria` | `POST …/sessions/{session_id}/try-criteria` `{success_criteria, failure_criteria, time_limit_seconds}` | `{scope, items: [Trial]}`, and nothing is stored; `409` and `413` as above |
+
+```
+Task         { id, title, version, instructions, start_url, success_criteria,
+               failure_criteria: null | Criteria, time_limit_seconds: null | 10..7200,
+               created_by, created_at, updated_at }
+TaskVersion  Task without id, title and updated_at
+Criteria     { schema_version: 1, rule }
+RecordedRule { rule, description, element: null | string, properties, replay_time_ms }
+Trial        { attempt_id, task_title, outcome, reason, recording_complete, checks: [Check] }
+```
+
+- A rule is `url_matches`, `interaction_occurred` or `custom_event`, or a group (`all`,
+  `any`) of rules. `backend/app/criteria.py` defines the format.
+- A change to anything but the title makes a new version. Earlier attempts are then graded
+  again within about a minute, and keep their earlier results. Every attempt also has a
+  result for the version it ran under, even when the task changed before it was graded.
+- `scope` is `"attempts"` when the session has finished attempts, each tried by itself, and
+  `"visit"` when it has none and the whole visit is tried as one.
+
+## Studies
+
+| Service function | Request | Answers |
+| --- | --- | --- |
+| `listStudies` | `GET …/studies?limit&offset` | `{total, items: [Study]}` |
+| `getStudy` | `GET …/studies/{study_id}` | `Study`; `404 STUDY_NOT_FOUND` |
+| `createStudy` | `POST …/studies` `{name, consent_text, task_ids}` | `201 Study`, a draft; `422 STUDY_TASK_REPEATED` or `STUDY_TASK_UNKNOWN` |
+| `updateStudy` | `PUT …/studies/{study_id}` `{name, consent_text, task_ids, status}`, whole | `Study`; `404`; `409 STUDY_HAS_PARTICIPANTS` (tasks and consent text are fixed once someone took part); `422 STUDY_NOT_READY` (opened without consent text, tasks, or with a start address outside the allowed origins) |
+| `deleteStudy` | `DELETE …/studies/{study_id}` | `204`; `404`; `409 STUDY_HAS_PARTICIPANTS` |
+
+```
+Study { id, name, consent_text, status, link_token, task_ids, task_versions: [null | int],
+        participant_count, created_by, created_at, updated_at }
+        status: "draft" | "open" | "closed"
+```
+
+`task_versions` goes with `task_ids`. It is `null` while a study follows its tasks. The first
+participant fixes the version and the title of each task for everyone in the study, and
+editing a task no longer changes what they are asked or where they are sent.
+
+The participant link is `/study/{link_token}` on the dashboard.
+
+## Attempts, results and signals
+
+| Service function | Request | Answers |
+| --- | --- | --- |
+| `listAttempts` | `GET …/attempts?task_id&study_id&session_id&outcome&limit&offset` | `{total, items: [Attempt]}`, newest first |
+| `listAttemptEvaluations` | `GET …/attempts/{attempt_id}/evaluations` | `{total, items: [Evaluation]}`, newest first; `404 ATTEMPT_NOT_FOUND` |
+| `listSessionSignals` | `GET …/sessions/{session_id}/signals` | `{ready, items: [Signal]}`; `ready` is `false` until the session has closed and been looked at |
+
+```
+Attempt    { id, task_id, task_title, task_version, study_id, participant_id, session_id,
+             started_at, ended_at, end_reason, variant,
+             evaluation: null | Evaluation, signals: null | {kind: count} }
+Evaluation { outcome, reason, recording_complete, checks: [Check], task_version,
+             evaluator_version, evaluated_at }
+Check      { criteria: "success" | "failure", path, description, met,
+             evidence: null | Evidence }
+Evidence   { chunk_seq, event_index, timestamp_ms, replay_time_ms }
+Signal     { kind, attempt_id, page_url, replay_time_ms, duration_ms, count,
+             events: [Evidence] }
+```
+
+- `outcome` is `"success"`, `"failure"`, `"inconclusive"` or `"technical_interruption"`.
+  `backend/README.md` says when each applies.
+- `signals` counts only what happened within the attempt, and a `Signal` never spans two
+  attempts. The replay's timeline marks the whole session by itself.
+- `variant` is the version of the site, as the site (or the agent's runner) named it.
+- `kind` is `"rage_click"`, `"dead_click"`, `"inactivity"`, `"backtrack"` or
+  `"quick_exit"`. A signal never affects an outcome.
+- Seek the replay to `replay_time_ms`, never to a time worked out from `timestamp_ms`.
+
+## Taking part in a study
+
+The page at `/study/{token}` is for participants: no account, no sign-in cookie, no CSRF
+token. The study's link holds `token`. Joining answers a participant token, which the page
+keeps for its tab and sends as `X-BL-Participant` (*participant* below). A study that is a
+draft, or no study, answers `404 STUDY_LINK_INVALID`.
+
+| Service function | Request | Answers |
+| --- | --- | --- |
+| `getStudyInvitation` | `GET /study-links/{token}`, *participant* if joined | `{name, consent_text, consent_version, joined, tasks: [{id, title, instructions, time_limit_seconds, state}]}` (`state`: `"todo"`, `"running"` or `"finished"`, never the outcome); `409 STUDY_CLOSED` unless joined |
+| `joinStudy` | `POST /study-links/{token}/participants` `{consent_version}` | `201 {participant_token}`, shown once; `409 CONSENT_CHANGED` when the text is not the one that was read; `409 STUDY_CLOSED`; `409 STUDY_UNAVAILABLE` when a task starts outside the project's allowed origins |
+| `startStudyTask` | `POST /study-links/{token}/attempts` `{task_id}`, *participant* | `201 {start_url, attempt_id}`, the task's address with a code that works once within 10 minutes; `403 NOT_A_PARTICIPANT`; `404 TASK_NOT_FOUND`; `409 TASK_FINISHED`, `STUDY_CLOSED` or `STUDY_UNAVAILABLE` |
+| `reportTaskTabClosed` | `POST /study-links/{token}/attempts/{attempt_id}/tab-closed` `{closed_at_ms}`, *participant* | `204`; the study page saw the task's tab closed, at this time by the participant's clock, which confirms that they left; `403 NOT_A_PARTICIPANT`; `404 ATTEMPT_NOT_FOUND` |
+
+A task can be started again until the participant finishes it, gives up or runs out of time.
+The recorder, not the dashboard, exchanges the code: `POST /ingest/v1/attempts/redeem`.
 
 ## Not in the contract
 

@@ -3,8 +3,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import { Button, Loader } from '../../ui';
-import { IconPlayFilled, IconWandMagicFilled } from '../../ui/icons';
-import aiSummaryEmptyIllustration from '../../assets/behaviorlens-ai-summary-empty.png';
+import { IconWandMagicFilled } from '../../ui/icons';
 import {
   AiSummaryBottomFade,
   AiSummaryCard,
@@ -22,8 +21,6 @@ import {
   AiSummaryEmptyContent,
   AiSummaryEmptyCopy,
   AiSummaryEmptyDescription,
-  AiSummaryEmptyIllustration,
-  AiSummaryEmptyIllustrationFrame,
   AiSummaryEmptyState,
   AiSummaryEmptyTitle,
   AiSummaryGenerateButton,
@@ -39,18 +36,14 @@ import {
   AiSummaryPanelContent,
   AiSummaryPanelScroll,
   AiSummarySectionTitle,
-  AiSummarySeekChip,
-  AiSummarySeekMore,
-  AiSummarySeekRow,
   AiSummarySignal,
   AiSummarySignalRow,
   AiSummaryStack,
-  AiSummaryStatus,
   AiSummaryTakeaways,
   AiSummaryTopFade
 } from './ScBehaviorLensAiSummary';
+import SeekClocks from './SeekClocks';
 import { resolveCitationParts } from './behaviorLensAiSummaryCitations';
-import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 import { EMPTY_OBJECT } from '../../lib/propDefaults';
 
@@ -72,45 +65,6 @@ export const collectSeekOffsets = (item, evidenceAnchors) => {
 export const getKeyMomentSeekOffset = (moment, evidenceAnchors) => {
   const offsets = collectSeekOffsets(moment, evidenceAnchors);
   return offsets.length > 0 ? offsets[0] : null;
-};
-
-const VISIBLE_SEEK_CHIPS = 3;
-
-const SeekClocks = ({ offsets, onSeek }) => {
-  const [expanded, setExpanded] = useState(false);
-  const hiddenCount = offsets.length - VISIBLE_SEEK_CHIPS;
-  const visibleOffsets = expanded || hiddenCount <= 0
-    ? offsets
-    : offsets.slice(0, VISIBLE_SEEK_CHIPS);
-
-  return (
-    <AiSummarySeekRow>
-      {visibleOffsets.map(offset => {
-        const clock = formatReplayTimestamp(offset);
-        return (
-          <AiSummarySeekChip
-            key={offset}
-            type="button"
-            aria-label={`Jump replay to ${clock}`}
-            onClick={() => onSeek(offset)}
-          >
-            <IconPlayFilled aria-hidden="true" />
-            {clock}
-          </AiSummarySeekChip>
-        );
-      })}
-      {!expanded && hiddenCount > 0 && (
-        <AiSummarySeekMore type="button" onClick={() => setExpanded(true)}>
-          {`+${hiddenCount} more`}
-        </AiSummarySeekMore>
-      )}
-    </AiSummarySeekRow>
-  );
-};
-
-SeekClocks.propTypes = {
-  offsets: PropTypes.arrayOf(PropTypes.number).isRequired,
-  onSeek: PropTypes.func.isRequired
 };
 
 // Intern types every confidence as the enum low | medium | high, so the Figma
@@ -277,13 +231,6 @@ const SessionAiSummaryCard = ({
       return (
         <AiSummaryEmptyState aria-label="AI Summary">
           <AiSummaryEmptyContent>
-            <AiSummaryEmptyIllustrationFrame>
-              <AiSummaryEmptyIllustration
-                alt=""
-                aria-hidden="true"
-                src={aiSummaryEmptyIllustration}
-              />
-            </AiSummaryEmptyIllustrationFrame>
             <AiSummaryEmptyCopy>
               <AiSummaryEmptyTitle>
                 {unavailable ? 'AI Summary Is Not Available Yet' : 'No AI Summary Yet'}
@@ -313,22 +260,16 @@ const SessionAiSummaryCard = ({
       );
     }
 
+    // A centred spinner, like Task evaluation's while it loads.
     return (
-      <AiSummaryCard aria-label="AI Summary" $compact>
-        {loading && (
-          <AiSummaryStatus role="status">
-            <Loader size="small" />
-            Loading summary...
-          </AiSummaryStatus>
-        )}
-        {!loading && generating && (
-          <AiSummaryStatus role="status">
-            <Loader size="small" />
-            Analyzing session...
-          </AiSummaryStatus>
-        )}
+      <AiSummaryEmptyState
+        aria-label="AI Summary"
+        aria-busy="true"
+        role="status"
+      >
+        <Loader />
         {error && <AiSummaryError role="alert">{error}</AiSummaryError>}
-      </AiSummaryCard>
+      </AiSummaryEmptyState>
     );
   }
 
@@ -350,7 +291,7 @@ const SessionAiSummaryCard = ({
             )}
             <AiSummaryHeaderActions $stacked={headerStacked}>
               <Button
-                type="button" size="small" colorStyle="secondary"
+                type="button" colorStyle="secondary"
                 variant="ghost"
                 loader={regenerating}
                 loaderText="Regenerating"

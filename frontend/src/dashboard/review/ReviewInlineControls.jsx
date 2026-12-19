@@ -91,6 +91,25 @@ const ReviewerTrigger = styled(Button)`
     flex: 1 1 auto;
     min-width: 0;
   }
+
+  /* The shared dropdown's hover, focus and open states, not the button's
+     pale fill. */
+  && {
+    background: #ffffff;
+    outline: 2px solid transparent;
+    outline-offset: 0;
+  }
+
+  &&:hover:not(:disabled):not([aria-expanded='true']):not(:focus-visible) {
+    border-color: #979dc6;
+    background: #ffffff;
+  }
+
+  &&:focus-visible,
+  &&[aria-expanded='true'] {
+    border-color: #0075e3;
+    outline-color: rgba(119, 207, 255, 0.5);
+  }
 `;
 
 const ReviewerContent = styled.span`
@@ -151,29 +170,39 @@ const ReviewerSearchWrap = styled.div`
   svg {
     position: absolute;
     top: 50%;
-    left: 10px;
-    width: 15px;
-    height: 15px;
-    color: #8c96a7;
+    left: 8px;
+    width: 16px;
+    height: 16px;
+    color: #6f76a7;
     pointer-events: none;
     transform: translateY(-50%);
   }
 `;
 
+// Looks like the session list's search and the dropdowns' search fields.
 const ReviewerSearch = styled(UnstyledInput)`
   box-sizing: border-box;
   width: 100%;
-  height: 34px;
-  border: 1px solid #dfe5ee;
-  border-radius: 7px;
-  padding: 0 10px 0 32px;
-  background: #f8f9fb;
-  color: #253046;
+  height: 32px;
+  border: 1px solid #c7c9dc;
+  border-radius: 4px;
+  padding: 0 12px 0 30px;
+  background: #ffffff;
+  color: #0a1551;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  outline: 2px solid transparent;
+  outline-offset: 0;
+  transition: border-color 120ms ease, outline-color 120ms ease;
 
-  &::placeholder { color: #99a2b2; }
-  &:focus { outline: 2px solid #1463ff; outline-offset: -1px; background: #ffffff; }
+  &::placeholder { color: #6f76a7; opacity: 1; }
+  &:hover:not(:focus) { border-color: #979dc6; }
+
+  &:focus,
+  &:focus-visible {
+    border-color: #0075e3;
+    outline-color: rgba(119, 207, 255, 0.5);
+  }
 `;
 
 const ReviewerPickerList = styled.div`
@@ -191,19 +220,21 @@ const ReviewerPickerOption = styled(UnstyledButton)`
   min-height: 38px;
   border-radius: 7px;
   padding: 5px 8px;
-  color: ${({ $selected }) => ($selected ? '#1457d9' : '#253046')};
-  background: ${({ $selected }) => ($selected ? '#edf3ff' : 'transparent')};
+  /* Selected: the project menu's pale blue row, navy text and blue check. */
+  color: ${({ $selected }) => ($selected ? '#0a1551' : '#253046')};
+  background: ${({ $selected }) => ($selected ? '#eef5fe' : 'transparent')};
   cursor: pointer;
   font: inherit;
   font-size: 12px;
 
-  svg {
+  > svg {
     flex: 0 0 auto;
-    width: 13px;
-    height: 13px;
+    width: 16px;
+    height: 16px;
+    color: #0075e3;
   }
 
-  &:hover { background: ${({ $selected }) => ($selected ? '#e3edff' : '#f5f7fa')}; }
+  &:hover { background: ${({ $selected }) => ($selected ? '#eef5fe' : '#f3f3fe')}; }
   &:focus-visible { outline: 2px solid #1463ff; outline-offset: -2px; }
 `;
 

@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
-import { AvatarImage } from '../../ui';
+import { AvatarImage, Button } from '../../ui';
 import { IconPaperPlaneFilled, IconPlayFilled } from '../../ui/icons';
 import {
   MentionBanner,
@@ -31,9 +31,7 @@ import {
   MentionBannerUndoAction,
   MentionComposerActions,
   MentionComposerHint,
-  MentionComposerTextarea,
-  MentionCancelButton,
-  MentionSendButton
+  MentionComposerTextarea
 } from './ScBehaviorLensMentionBanner';
 import {
   PaneGhost,
@@ -247,22 +245,21 @@ const SharedMentionBanner = ({
               }}
             />
             <MentionComposerActions>
-              <MentionSendButton
-                type="button"
+              <Button
                 disabled={!noteDraft.trim() || pending}
                 data-testid="behaviorlens-workspace-note-edit-save"
                 onClick={saveNoteEdit}
               >
                 Save
-              </MentionSendButton>
-              <MentionCancelButton
+              </Button>
+              <Button
                 type="button"
                 colorStyle="secondary"
                 variant="outline"
                 onClick={() => setEditingNote(false)}
               >
                 Cancel
-              </MentionCancelButton>
+              </Button>
             </MentionComposerActions>
           </>
         ) : (
@@ -296,7 +293,7 @@ const SharedMentionBanner = ({
             >
               Delete note
             </PaneGhost>
-            <MentionCancelButton
+            <Button
               type="button"
               colorStyle="secondary"
               variant="outline"
@@ -304,7 +301,7 @@ const SharedMentionBanner = ({
               onClick={() => setConfirmingNote(false)}
             >
               Cancel
-            </MentionCancelButton>
+            </Button>
           </>
         ) : (
           <>
@@ -354,22 +351,21 @@ const SharedMentionBanner = ({
                       }}
                     />
                     <MentionComposerActions>
-                      <MentionSendButton
-                        type="button"
+                      <Button
                         disabled={!editDraft.trim() || pending}
                         data-testid="behaviorlens-workspace-reply-edit-save"
                         onClick={() => saveEdit(reply.id)}
                       >
                         Save
-                      </MentionSendButton>
-                      <MentionCancelButton
+                      </Button>
+                      <Button
                         type="button"
                         colorStyle="secondary"
                         variant="outline"
                         onClick={cancelEdit}
                       >
                         Cancel
-                      </MentionCancelButton>
+                      </Button>
                     </MentionComposerActions>
                   </MentionBannerReplyBody>
                 </MentionBannerReply>
@@ -500,18 +496,18 @@ const SharedMentionBanner = ({
             }}
           />
           <MentionComposerActions>
-            <MentionSendButton
+            <Button
               type="button"
               disabled={!draft.trim() || pending}
               data-testid="behaviorlens-workspace-mention-send"
+              startIcon={IconPaperPlaneFilled}
               onClick={send}
             >
-              <IconPaperPlaneFilled aria-hidden="true" />
               Send reply
-            </MentionSendButton>
-            <MentionCancelButton type="button" colorStyle="secondary" variant="outline" onClick={close}>
+            </Button>
+            <Button colorStyle="secondary" variant="outline" onClick={close}>
               Cancel
-            </MentionCancelButton>
+            </Button>
             <MentionComposerHint>⌘ + Enter to send</MentionComposerHint>
           </MentionComposerActions>
         </MentionBannerComposer>

@@ -8,7 +8,7 @@ import {
 } from './behaviorLensReviewQueue';
 
 // Loading only reads. A session with no review record stays out of Review
-// until someone saves Add Reviewer, which creates the record (see create).
+// until someone saves Add reviewer, which creates the record (see create).
 const useSessionReviewQueue = ({ enabled = true, sessionId }) => {
   const [record, setRecord] = useState(null);
   const [loading, setLoading] = useState(true);

@@ -1,13 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import PropTypes from 'prop-types';
-import {
-  Button,
-  MenuItem,
-  MenuItemButton,
-  MenuItemTitle,
-  MenuList
-} from '../../ui';
-import { IconChevronDown } from '../../ui/icons';
+import { DropdownOption } from '../../ui';
+import { IconAngleLeft, IconAngleRight } from '../../ui/icons';
 import {
   ClickListGroupLabel,
   ClickListHead,
@@ -27,12 +21,18 @@ import {
   InsightsListFade,
   InsightsListViewport,
   InsightsRailBody,
-  InsightsSectionLabel,
   InspectTargetLabel,
   InspectTargetList,
-  InsightsMenu,
   InsightsStateBody,
   PageScopeCard,
+  PageScopeHeader,
+  PageScopeMeta,
+  PageScopeTitle,
+  PageViewDropdown,
+  PageViewHeaderControls,
+  PageViewPagerCount,
+  PageViewStepButton,
+  PageViewStepper,
   TimestampChip,
   TimestampChipRow
 } from './ScBehaviorLensPageInsights';
@@ -50,50 +50,72 @@ import useScrollEdgeFades from '../shared/useScrollEdgeFades';
 
 const formatCount = value => Number(value || 0).toLocaleString('en-US');
 
+const formatPageViewRange = pageView => {
+  if (!pageView) {
+    return '';
+  }
+  const start = formatReplayTimestamp(pageView.startOffset);
+  const end = formatReplayTimestamp(pageView.endOffset);
+  return start === end ? start : `${start} – ${end}`;
+};
+
 // Page scope selector. A recording with one reconstructed document needs no
 // duplicate URL row; the URL is already visible above the stage.
 const PageViewPicker = ({ onPageViewChange, pageView = null, pageViews }) => {
   if (pageViews.length <= 1) {
     return null;
   }
+  const currentIndex = pageView ? pageViews.findIndex(item => item.id === pageView.id) : -1;
+  const rangeLabel = formatPageViewRange(pageView);
+
   return (
     <>
-      <InsightsSectionLabel style={{ marginBottom: 8 }}>Page view</InsightsSectionLabel>
-      <InsightsMenu
-        placement="bottom-start"
-        theme="light"
-        triggerElement={isOpen => (
-          <Button
-            type="button"
-            colorStyle="secondary"
-            variant="outline"
-            endIcon={IconChevronDown}
-            aria-expanded={isOpen}
-            aria-label="Page view analysed by Page Insights"
-            data-testid="behaviorlens-page-view-select"
-            style={{ width: '100%', justifyContent: 'space-between' }}
-          >
-            {pageView ? `${pageView.rank}. ${pageView.label}` : 'Select a page view'}
-          </Button>
-        )}
+      <PageScopeHeader>
+        <PageScopeTitle>{`Page views (${pageViews.length})`}</PageScopeTitle>
+        <PageViewHeaderControls>
+          {rangeLabel && <PageScopeMeta>{rangeLabel}</PageScopeMeta>}
+          <PageViewStepper role="group" aria-label="Step through page views">
+            <PageViewStepButton
+              type="button"
+              aria-label="Previous page view"
+              disabled={currentIndex <= 0}
+              onClick={() => onPageViewChange(pageViews[currentIndex - 1].id)}
+              data-testid="behaviorlens-page-view-prev"
+            >
+              <IconAngleLeft aria-hidden="true" />
+            </PageViewStepButton>
+            {pageView && (
+              <PageViewPagerCount>{`${pageView.rank} of ${pageViews.length}`}</PageViewPagerCount>
+            )}
+            <PageViewStepButton
+              type="button"
+              aria-label="Next page view"
+              disabled={currentIndex < 0 || currentIndex >= pageViews.length - 1}
+              onClick={() => onPageViewChange(pageViews[currentIndex + 1].id)}
+              data-testid="behaviorlens-page-view-next"
+            >
+              <IconAngleRight aria-hidden="true" />
+            </PageViewStepButton>
+          </PageViewStepper>
+        </PageViewHeaderControls>
+      </PageScopeHeader>
+      <PageViewDropdown
+        size="small"
+        forceWidth
+        searchable="Search page views"
+        noResultFoundText="No matching page views"
+        placeholder="Select a page view"
+        value={pageView?.id || ''}
+        onChange={onPageViewChange}
+        aria-label="Page view analysed by Page Insights"
+        data-testid="behaviorlens-page-view-select"
       >
-        <MenuList style={{ width: '100%' }}>
-          {pageViews.map(item => (
-            <MenuItem key={item.id}>
-              <MenuItemButton
-                type="button"
-                style={{ fontWeight: item.id === pageView?.id ? 600 : 400 }}
-                onClick={() => onPageViewChange(item.id)}
-                closeMenuOnClick
-              >
-                <MenuItemTitle>
-                  {`${item.rank}. ${item.label} · ${formatCount(item.clickCount)} ${item.clickCount === 1 ? 'click' : 'clicks'}`}
-                </MenuItemTitle>
-              </MenuItemButton>
-            </MenuItem>
-          ))}
-        </MenuList>
-      </InsightsMenu>
+        {pageViews.map(item => (
+          <DropdownOption key={item.id} value={item.id}>
+            {`${item.rank}. ${item.label} · ${formatCount(item.clickCount)} ${item.clickCount === 1 ? 'click' : 'clicks'}`}
+          </DropdownOption>
+        ))}
+      </PageViewDropdown>
     </>
   );
 };
@@ -106,7 +128,8 @@ PageViewPicker.propTypes = {
 
 // Every clicked element of the page view, written out directly with its click
 // times beside it. Elements the map can draw come first, numbered like their
-// bubbles; clicks on elements not on the page at this frame follow, unnumbered. A time seeks this stage — Page Insights keeps
+// bubbles; clicks on elements not on the page at this frame follow, unnumbered,
+// under "Not on the page right now". A time seeks this stage — Page Insights keeps
 // its own playback, so reading a click never throws the reviewer back to
 // Session Replay. The element row selects the hotspot the map already numbers.
 const ClickListPanel = ({
@@ -170,7 +193,7 @@ const ClickListPanel = ({
                 <React.Fragment key={row.id}>
                 {row.id === firstUndrawnId && (
                   <ClickListGroupLabel data-testid="behaviorlens-click-list-undrawn-label">
-                    Not on the page at this frame
+                    Not on the page right now
                   </ClickListGroupLabel>
                 )}
                 <ClickListRow
@@ -207,10 +230,25 @@ const ClickListPanel = ({
                           type="button"
                           $rage={rage || time.isRageClick}
                           $selected={selected}
-                          title={time.isRageClick
-                            ? `${time.count} click${time.count === 1 ? '' : 's'}, including ${time.rageClickCount} rage — play from here`
-                            : `${time.count} click${time.count === 1 ? '' : 's'} — play from here`}
-                          onClick={() => onSeek(time.offset)}
+                          // No hover text; screen readers still hear what the time is.
+                          aria-label={`${formatReplayTimestamp(time.offset)}, ${time.isRageClick
+                            ? `${time.count} click${time.count === 1 ? '' : 's'}, including ${time.rageClickCount} rage`
+                            : `${time.count} click${time.count === 1 ? '' : 's'}`}. Play from here`}
+                          onClick={() => {
+                            if (row.clickable) {
+                              onSeek(time.offset);
+                              // Playing from a click also selects its element's
+                              // row, the same as clicking the row itself.
+                              if (!selected) onSelectHotspot(row.id);
+                            } else {
+                              // Seeking to an undrawn element's click brings it
+                              // onto the page; select its hotspot once drawn.
+                              onSeek(time.offset, {
+                                eventIndexes: time.eventIndexes,
+                                nodeId: row.nodeId
+                              });
+                            }
+                          }}
                         >
                           {formatReplayTimestamp(time.offset)}
                           {time.count > 1 ? ` ×${time.count}` : ''}

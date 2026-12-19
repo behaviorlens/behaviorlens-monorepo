@@ -1,5 +1,5 @@
 import {
-  createContext, forwardRef, useContext, useState
+  createContext, forwardRef, useContext, useRef, useState
 } from 'react';
 import {
   Checkbox as MantineCheckbox,
@@ -92,10 +92,15 @@ export const InputPassword = forwardRef(function InputPassword({ className, ...r
 });
 
 // Plain number <input>: callers read event.target.value and style the box itself.
+// Focusing the field selects its number, so typing replaces it. The mouseup of
+// the click that focused it would clear that selection, so only that one is
+// cancelled; later clicks place the caret as usual.
 export const InputNumber = forwardRef(function InputNumber({
-  className, ghost: _ghost, hideStepButtons: _hide, id, rounded: _rounded, size: _size, type = 'number', ...rest
+  className, ghost: _ghost, hideStepButtons: _hide, id, onBlur, onFocus, onMouseDown, onMouseUp,
+  rounded: _rounded, size: _size, type = 'number', ...rest
 }, ref) {
   const control = useFormControl();
+  const justFocusedRef = useRef(false);
   return (
     <input
       ref={ref}
@@ -103,6 +108,30 @@ export const InputNumber = forwardRef(function InputNumber({
       id={id || control?.id}
       className={cx('bl-input', 'bl-input-number', className)}
       {...rest}
+      onFocus={event => {
+        event.currentTarget.select();
+        justFocusedRef.current = true;
+        onFocus?.(event);
+      }}
+      onMouseDown={event => {
+        // A click on a field that already has focus (say, reached with Tab)
+        // places the caret as usual.
+        if (document.activeElement === event.currentTarget) {
+          justFocusedRef.current = false;
+        }
+        onMouseDown?.(event);
+      }}
+      onMouseUp={event => {
+        if (justFocusedRef.current) {
+          event.preventDefault();
+          justFocusedRef.current = false;
+        }
+        onMouseUp?.(event);
+      }}
+      onBlur={event => {
+        justFocusedRef.current = false;
+        onBlur?.(event);
+      }}
     />
   );
 });

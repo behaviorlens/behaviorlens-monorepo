@@ -90,7 +90,7 @@ export const ToolbarTrigger = styled.button`
   gap: 6px;
   height: 32px;
   padding: 0 8px;
-  border: 1px solid ${({ $open }) => ($open ? '#4276ff' : '#c7c9dc')};
+  border: 1px solid ${({ $open }) => ($open ? '#0075e3' : '#c7c9dc')};
   border-radius: 4px;
   color: #343c6a;
   font-family: inherit;
@@ -99,14 +99,19 @@ export const ToolbarTrigger = styled.button`
   white-space: nowrap;
   background: ${({ $open }) => ($open ? '#ffffff' : '#fcfcfd')};
   cursor: pointer;
+  /* The dropdowns' look: darker border on hover; blue border and light blue
+     ring while open or focused from the keyboard. */
+  outline: 2px solid ${({ $open }) => ($open ? 'rgba(119, 207, 255, 0.5)' : 'transparent')};
+  outline-offset: 0;
   transition: border-color 120ms ease, background-color 120ms ease;
 
   &:hover {
-    border-color: #979dc6;
+    border-color: ${({ $open }) => ($open ? '#0075e3' : '#979dc6')};
   }
 
   &:focus-visible {
-    ${focusRing}
+    border-color: #0075e3;
+    outline-color: rgba(119, 207, 255, 0.5);
   }
 
   svg {

@@ -27,7 +27,11 @@ are part of the broader project, not a promise that every endpoint exists.
 - `examples/experiment-2-persona-curiosity`: Node persona-curiosity experiment (Playwright, OpenAI API
   over fetch) with its own headphone shop on port 5175; records runs through `recorder/node/attach.mjs`.
 - `recorder`: shared rrweb core, human/agent loaders, HTTP/bridge transports.
-- `scripts`: session seeding, ingest load testing, API generation, and content scanning.
+- `scripts`: session seeding, golden-set recording, ingest load testing, API generation, and
+  content scanning.
+- `fixtures/golden`: recorded shop visits with hand-written labels that the evaluator must match.
+- `fixtures/signals`: short recordings in which the server and the dashboard must find the same
+  rage clicks and inactivity.
 - `tests/e2e`: Playwright tests against the full running stack.
 - `docs/api-contract.md`: the requests and responses the dashboard and the API agree on.
 - `infra`: shared Docker build support; `docker-compose.yml` defines local services.
@@ -62,7 +66,8 @@ are part of the broader project, not a promise that every endpoint exists.
   scripted visits.
 - Dashboard URLs carry the project: `/app/p/<slug>/…`. `/app` opens the project used last in
   that browser, otherwise the signed-in user's first; `/app/new-project` creates one and
-  `/app/invite/<token>` accepts an invitation.
+  `/app/invite/<token>` accepts an invitation. `/study/<token>` is for study participants and
+  needs no account.
 - Scripts and e2e tests that read `/api/v1` sign in through `scripts/api-session.mjs`
   (`BL_USERNAME` / `BL_PASSWORD`, defaulting to the demo reviewer). Ingest needs no sign-in.
 
@@ -145,6 +150,8 @@ are part of the broader project, not a promise that every endpoint exists.
 - Keep Page Insights scoped to this recording and selected page view; do not invent
   aggregate user counts, percentages, geolocation or console/network telemetry.
 - Keep AI summary generation an explicit action, separate from replay loading.
+- Show an attempt's outcome and signals as the API stored them; never work them out in the
+  dashboard. Task criteria must survive the editor unchanged, or renaming a task would make a new version.
 - Open notes, reply threads and the Mentions & Notes list refresh every `NOTES_REFRESH_MS`
   (30 s) through `lib/useVisibleInterval.js`, only while the tab is visible. Keep that
   refresh quiet: no loading or error state, no change when the data is the same, and never
@@ -176,6 +183,13 @@ Paths are relative to `frontend/src`.
   - `project/`: `ProjectSettingsPage.jsx` (recorder snippet, ingest key, settings),
     `ProjectMembersPage.jsx` (members and invitation links), `NewProjectPage.jsx`,
     `ProjectSwitcher.jsx`, `projectHelpers.js`.
+  - `tasks/`: `TasksPage.jsx`, `TaskPage.jsx` (create and edit), the rule editor
+    `CriteriaEditor.jsx` with `PickRuleDialog.jsx` and `TryCriteriaCard.jsx`; `taskCriteria.js`
+    turns API criteria into the editor's model and back, `taskForm.js` checks the form.
+  - `studies/`: `StudiesPage.jsx`, `StudyPage.jsx` (create, edit, open, close), `StudyResults.jsx`,
+    `studyHelpers.js`.
+  - `evaluation/`: the Task evaluation rail tab `SessionEvaluationPanel.jsx`, `OutcomeBadge.jsx`,
+    `CheckGroups.jsx`, the wording of outcomes and signals `evaluationText.js`.
   - `shared/`: activity derivation `behaviorLensEvents.jsx`, dashboard URLs
     `behaviorLensPaths.js`, layout storage `behaviorLensLayoutPreferences.js`, replay element
     and timestamp helpers.
@@ -184,6 +198,8 @@ Paths are relative to `frontend/src`.
 - `auth/`: `SignedOutPages.jsx` (`SignInPage.jsx`, `RegisterPage.jsx`), `AcceptInvitePage.jsx`,
   `accountRules.js` and `useAuthSession.js`, which reads `GET /me`, feeds `UserContext` and
   returns the app to the sign-in page when any call answers 401.
+- `participant/`: `StudyPage.jsx`, the page a study's link opens (consent, then each task), and
+  its helpers `studyVisit.js`. It renders outside the dashboard and never calls `GET /me`.
 - `contexts/UserContext.js`, `contexts/ProjectContext.js`, `lib/` (storage, message bus, prop
   defaults), `styles/` (`base.css`, `app.css`).
 
@@ -206,11 +222,36 @@ Paths are relative to `frontend/src`.
   entered sessions) and `backend/app/saved_filters_api.py`; `backend/app/collab.py` holds
   their shared helpers. Take a session from `ProjectSession`, which answers 404 for a
   session of another project, and give every new table a `project_id`.
+- Tasks, studies and attempts live in `backend/app/studies_api.py`; `backend/app/criteria.py`
+  defines the criteria format. `backend/app/tasks.py` is the Celery jobs, not these tasks. A stored
+  `TaskVersion` never changes: a task's new instructions, start URL, criteria or time limit are
+  a new version, and each attempt keeps the version it ran under. Once a study has a
+  participant, its tasks and consent text are fixed, and so are the versions and titles its
+  participants get: read a study's tasks through `backend/app/study_tasks.py`, never through
+  `Task.current_version`, and send nobody to a start address outside the allowed origins.
+  `backend/app/criteria_api.py` offers a recording's events as rules and tries criteria on it,
+  storing nothing.
+- `backend/app/evaluator.py` grades an attempt from its recording: a pure function, with no
+  database, clock or model. `backend/app/evaluations.py` runs it on stored recordings and only
+  ever adds results. Attempts are graded against the version they ran under and then their task's
+  current version, whose result stays the newest, so changing a task grades its earlier
+  attempts again within about a minute. Raise `EVALUATOR_VERSION` when a change there can
+  change a result.
+- The golden set (`fixtures/golden/README.md`) must match completely. Label a visit by what its
+  visitor did, never by copying what the evaluator says.
+- `backend/app/signals.py` finds rage clicks, dead clicks, inactivity, backtracking and quick
+  exits, as a pure function like the evaluator; `backend/app/stored_signals.py` runs it when a
+  session closes. A signal never affects an outcome, and never spans two attempts. Report
+  none where a missing batch or something the recorder cannot see could explain it. Raise
+  `SIGNALS_VERSION` when a change there can change a result.
 - Collaboration ids are 36 hexadecimal characters (`collab.new_id()`), people are named by
   username in requests and responses and stored as user ids, and timestamps go out through
   `collab.iso()`. Explain an error the dashboard shows with `AuthError(status, code, message)`.
 - Notes are visible to every project member; bookmarks, Saved Filters, entered sessions and
   inbox rows are per member. Another member's row answers 404, never 403.
+- Taking part in a study lives in `backend/app/participants_api.py`, with no sign-in. Never give
+  a participant the outcome of an attempt, or the site under test the study's link or the
+  participant's token: it only gets a code that works once.
 - Sign-in lives in `backend/app/auth.py`. Put every dashboard route under
   `/api/v1/projects/{project_ref}` and take its project from `MemberProject` (or
   `AdminProject` / `OwnerProject`), which answers 404 to non-members; never look a project up directly in a
@@ -235,6 +276,28 @@ Paths are relative to `frontend/src`.
   batch `seq` as batches arrive, and gzip event uploads; keep the two runners in step. The
   agent loader then keeps the run in one session on every site and flushes within a second
   and after each interaction, because runners can drop bridge calls made during unload.
+- `track()` (`recorder/src/core/track.js`) records only approved properties holding numbers,
+  booleans or short codes; never loosen it to accept free text.
+- Batches marked `checkpoint` let `is_confirmed_complete` in `backend/app/attempts.py` tell a
+  complete recording from one whose last batch was lost. Every path that ends a recording must
+  send one; the end call proves nothing. Never send one while the visit may go on: not when
+  the visitor is quiet, switches tabs or opens another page of the site
+  (`recorder/src/core/departure.js`), and when in doubt, not at all. Send the end call after the
+  last batch: a batch that arrives later opens the session again.
+- A closed tab looks like a reloaded one, so neither sends a checkpoint: the last batch carries
+  `exitAt`, and only the study page, which sees a task's tab close (`followTab` in
+  `frontend/src/participant/studyVisit.js`), confirms that the person left. Grade attempts with
+  `is_confirmed_complete`; `seems_complete` is for ordinary visits, never for an outcome.
+- Batches of one session can arrive at the same moment, its first ones included. Lock the
+  session before changing it, and call a batch a duplicate only when its number is stored.
+- A participant's visit is `recorder/src/core/participant.js`. From the moment a code is found,
+  that tab must record only while a task is under way in it; where session storage is blocked or
+  full nobody can tell, so nothing is recorded there. The one-time code must leave the
+  address before recording starts, and the task panel must stay in its closed shadow root, out
+  of the recording and of the interactions. Keep `CODE_PARAMETER` in
+  `recorder/src/core/studyCode.js` equal to the one in `backend/app/participants_api.py`.
+- Attempt marks (`bl.task.start`, `bl.task.end`) come from the runner for agents, so they
+  survive a page crash, and from the recorder core for people.
 - Human and agent sessions must retain the same rrweb and `bl.interaction` event format.
 - Always mask inputs for both loaders; preserve `maskAllInputs` and password masking
   in `recorder/src/core/recorder.js`, plus the `bl-block` exclusion hook.
@@ -247,6 +310,7 @@ Paths are relative to `frontend/src`.
   `search-input`, `add-to-cart`, `checkout-button`, and `place-order` are existing examples.
 - For repeated items, preserve ID-based patterns such as `product-link-${product.id}`
   and `cart-line-${product.id}`; update dependent scripts/tests if changing selectors.
+- Give every defect a `checkedBy` in `defects.js`: how to tell that a fix for it worked.
 - Defects in `examples/demo-site/src/defects.js` stay off by default; explicit `?defect=`
   enables them, persists them for the tab, and `?defect=none` clears them.
 
@@ -256,11 +320,18 @@ Paths are relative to `frontend/src`.
   Keep `backend/app/activity.py` aligned with `buildActivityInsights` in the dashboard's
   `dashboard/shared/behaviorLensEvents.jsx`; change both implementations and relevant tests
   together.
+- Keep `backend/app/signals.py` giving the same rage clicks and inactivity as
+  `clusterRageClickZones` (`dashboard/shared/behaviorLensEvents.jsx`) and `buildInactivityGaps`
+  (`dashboard/replay/behaviorLensInactivity.js`). Both are tested on
+  `fixtures/signals/cases.json`, recordings without attempts; change all three together.
 - The database's session `event_count` stores raw events; API responses expose it as
   `raw_event_count` and expose `activity_count` as public `event_count`.
 - Keep idle timeouts equal: `session_idle_seconds` in `backend/app/config.py` is
   600 seconds; `SESSION_IDLE_MS` in `recorder/src/core/session.js` is
   10 minutes in milliseconds. Update both sides together.
+- Keep `APPROVED_PROPERTIES` in `backend/app/criteria.py` equal to the list in
+  `recorder/src/core/track.js`, and `VARIANT_PATTERN` in `backend/app/attempts.py` equal to the
+  one in `recorder/src/core/variant.js`; `backend/tests/test_attempts.py` compares them.
 - Serialize session start times as ISO 8601 UTC with a trailing `Z`, as implemented
   in `backend/app/sessions_api.py`; never send ambiguous naive/local timestamps.
 
@@ -276,7 +347,8 @@ Paths are relative to `frontend/src`.
 - Put tests that live outside the source tree in a `tests` folder (`backend/tests`,
   `recorder/tests`, root `tests/e2e`); frontend unit tests sit next to their code.
 - Organize dashboard code by feature under `frontend/src/dashboard`: `sessions`, `workspace`,
-  `replay`, `page-insights`, `notes`, `saved-filters`, `ai-summary`, `review` and `project`, each
+  `replay`, `page-insights`, `notes`, `saved-filters`, `ai-summary`, `review`, `project`,
+  `tasks`, `studies` and `evaluation`, each
   owning the screens, hooks, styles and helpers for that feature (see the file map).
   Routes and the list shell stay at the dashboard root.
 - Keep a feature's components, hooks, styled components and helpers together in its

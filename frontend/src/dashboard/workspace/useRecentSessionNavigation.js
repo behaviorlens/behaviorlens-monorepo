@@ -10,7 +10,11 @@ import { buildSavedFilterFilters } from '../saved-filters/behaviorLensSavedFilte
 // When the list cannot be loaded, or the current session is not part of it
 // (for example a direct link), the header renders an honest unavailable
 // state instead of a made-up count.
-const NAVIGATION_PAGE_SIZE = 50;
+//
+// The list is read in pages until the session is found, so a session far down
+// a long list still gets its neighbours. Reading only the first page left
+// every later session with "Not in list" and both arrows disabled.
+const NAVIGATION_PAGE_SIZE = 200;
 
 const getListItemId = item => item?.id;
 
@@ -50,6 +54,41 @@ const buildNeighbour = item => {
   };
 };
 
+// Finds the session in the filtered list: its position, the total and the
+// sessions either side of it, or null when the list does not contain it.
+export const findSessionInList = async (sessionId, filters, fetchPage = listSessions) => {
+  let offset = 0;
+  let previousPageLast = null;
+  for (;;) {
+    const response = await fetchPage(NAVIGATION_PAGE_SIZE, offset, filters);
+    const sessions = Array.isArray(response?.sessions) ? response.sessions : [];
+    const reported = Number(response?.total);
+    const index = sessions.findIndex(item => getListItemId(item) === sessionId);
+    if (index !== -1) {
+      let nextItem = sessions[index + 1] || null;
+      const more = Number.isFinite(reported) && offset + sessions.length < reported;
+      if (!nextItem && more) {
+        const following = await fetchPage(1, offset + sessions.length, filters);
+        nextItem = Array.isArray(following?.sessions) ? following.sessions[0] || null : null;
+      }
+      return {
+        next: nextItem ? buildNeighbour(nextItem) : null,
+        position: offset + index + 1,
+        previous: index > 0
+          ? buildNeighbour(sessions[index - 1])
+          : (previousPageLast ? buildNeighbour(previousPageLast) : null),
+        total: Number.isFinite(reported) && reported > 0 ? reported : offset + sessions.length
+      };
+    }
+    offset += sessions.length;
+    if (sessions.length < NAVIGATION_PAGE_SIZE
+      || (Number.isFinite(reported) && offset >= reported)) {
+      return null;
+    }
+    previousPageLast = sessions[sessions.length - 1];
+  }
+};
+
 const useRecentSessionNavigation = ({ enabled, returnTo, sessionId }) => {
   const [state, setState] = useState({
     error: false,
@@ -77,30 +116,15 @@ const useRecentSessionNavigation = ({ enabled, returnTo, sessionId }) => {
     });
 
     const filters = buildSavedFilterFilters(getReturnToSearch(returnTo));
-    listSessions(NAVIGATION_PAGE_SIZE, 0, filters)
-      .then(response => {
+    findSessionInList(sessionId, filters)
+      .then(found => {
         if (!active) {
           return;
         }
-        const sessions = Array.isArray(response?.sessions) ? response.sessions : [];
-        const index = sessions.findIndex(item => getListItemId(item) === sessionId);
-        if (index === -1) {
-          // The session is not part of the reviewer's current list, so there
-          // is no honest position to show.
-          setState({
-            error: false, loading: false, next: null, position: null, previous: null, total: null
-          });
-          return;
-        }
-        const total = Number(response?.total);
-        setState({
-          error: false,
-          loading: false,
-          next: index < sessions.length - 1 ? buildNeighbour(sessions[index + 1]) : null,
-          position: index + 1,
-          previous: index > 0 ? buildNeighbour(sessions[index - 1]) : null,
-          total: Number.isFinite(total) && total > 0 ? total : sessions.length
-        });
+        // Not in the reviewer's current list: no honest position to show.
+        setState(found
+          ? { error: false, loading: false, ...found }
+          : { error: false, loading: false, next: null, position: null, previous: null, total: null });
       })
       .catch(() => {
         if (active) {

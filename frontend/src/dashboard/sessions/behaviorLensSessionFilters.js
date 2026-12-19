@@ -1,6 +1,8 @@
 import { describeSessionDevice } from './behaviorLensSessionRows';
 import { PRIORITY_LABELS, REVIEW_STATUS_LABELS } from '../review/behaviorLensReviewQueue';
 import { getReviewerFilterLabel } from '../review/behaviorLensSessionReviewers';
+import { OUTCOME_OPTIONS } from '../evaluation/evaluationText';
+import { getTaskFilterLabel } from '../evaluation/taskFilterOptions';
 
 export const STATUS_OPTIONS = [
   { value: 'active', label: 'Active' },
@@ -98,6 +100,25 @@ export const FILTER_FIELDS = [
     placeholder: 'Select Duration'
   },
   {
+    key: 'task',
+    label: 'Task',
+    section: 'task',
+    scope: 'client',
+    control: 'task',
+    operator: 'is',
+    placeholder: 'Select Task'
+  },
+  {
+    key: 'outcome',
+    label: 'Outcome',
+    section: 'task',
+    scope: 'client',
+    control: 'select',
+    operator: 'is',
+    options: OUTCOME_OPTIONS,
+    placeholder: 'Select Outcome'
+  },
+  {
     key: 'reviewStatus',
     label: 'Review Status',
     section: 'review',
@@ -170,6 +191,8 @@ const LEGACY_FILTER_PARAMS = ['browser', 'rageClicks', 'ip'];
 
 export const SESSION_FIELD_KEYS = FILTER_FIELDS
   .filter(field => field.section === 'session').map(field => field.key);
+export const TASK_FIELD_KEYS = FILTER_FIELDS
+  .filter(field => field.section === 'task').map(field => field.key);
 export const REVIEW_FIELD_KEYS = FILTER_FIELDS
   .filter(field => field.section === 'review').map(field => field.key);
 export const CUSTOM_FIELD_KEYS = FILTER_FIELDS
@@ -221,6 +244,9 @@ export const getFilterValueDisplay = (field, value) => {
   }
   if (field.key === 'reviewer') {
     return getReviewerFilterLabel(value);
+  }
+  if (field.key === 'task') {
+    return getTaskFilterLabel(value);
   }
   return String(value);
 };
@@ -304,7 +330,6 @@ export const matchesSearchTerm = (session, sessionId, term) => {
     session.slug,
     session.url,
     session.page_title,
-    session.referrer,
     session.username,
     session.country,
     session.user_agent,
@@ -312,7 +337,18 @@ export const matchesSearchTerm = (session, sessionId, term) => {
   ].some(value => includesTerm(value, term));
 };
 
+// Both conditions have to hold for the same attempt.
+const matchesAttemptFilters = (session, { outcome, task }) => (
+  (!outcome && !task) || (session.attempts || []).some(attempt => (
+    (!task || attempt.task_id === task) && (!outcome || attempt.outcome === outcome)
+  ))
+);
+
 export const matchesClientFilters = (session, values) => {
+  if (!matchesAttemptFilters(session, values)) {
+    return false;
+  }
+
   const minEvents = Number(values.minEvents || 0);
   if (minEvents > 0 && Number(session.event_count || 0) < minEvents) {
     return false;

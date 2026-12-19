@@ -59,7 +59,7 @@ const DeleteProjectDialog = ({ isOpen, onCancel, projectName }) => {
       )}
       confirmText="Delete project"
       confirmLoadingText="Deleting"
-      confirmButtonProps={{ colorStyle: 'error', disabled: !nameMatches }}
+      confirmButtonProps={{ colorStyle: 'error', variant: 'outline', disabled: !nameMatches }}
       isConfirming={deleting}
       onCancel={onCancel}
       onConfirm={confirmDelete}

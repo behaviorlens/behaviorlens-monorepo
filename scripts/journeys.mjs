@@ -1,6 +1,6 @@
 // Scripted visits to the demo shop, shared by the seed script and the
 // end-to-end tests. Each journey names a fictional visitor, a start path
-// (optionally with a planted ?defect=), a referrer, and the steps to run.
+// (optionally with a planted ?defect=), and the steps to run.
 // The mouse moves in steps before every click, so replays show a cursor path.
 
 // Fictional visitors; journeys refer to them by index.
@@ -62,7 +62,7 @@ const addProduct = async (page, productId) => {
 
 export const JOURNEYS = [
   {
-    user: 0, path: '/', referrer: 'https://www.google.com/',
+    user: 0, path: '/',
     run: async page => {
       await scroll(page, 300);
       await addProduct(page, 'p2');
@@ -74,7 +74,7 @@ export const JOURNEYS = [
     }
   },
   {
-    user: 1, path: '/', referrer: '',
+    user: 1, path: '/',
     run: async page => {
       await type(page, 'search-input', 'lamp');
       await click(page, byTestId('search-submit'));
@@ -88,7 +88,7 @@ export const JOURNEYS = [
     }
   },
   {
-    user: 2, path: '/', referrer: 'https://news.example.com/gift-guide',
+    user: 2, path: '/',
     run: async page => {
       await click(page, byTestId('nav-category-outdoor'));
       await pause(800);
@@ -103,7 +103,7 @@ export const JOURNEYS = [
   },
   {
     // Validation errors, then a corrected submission.
-    user: 3, path: '/products', referrer: '',
+    user: 3, path: '/products',
     run: async page => {
       await addProduct(page, 'p10');
       await click(page, byTestId('go-to-cart'));
@@ -121,7 +121,7 @@ export const JOURNEYS = [
   },
   {
     // Defect silent-search: a lowercase query shows an empty page, the visitor retries.
-    user: 4, path: '/?defect=silent-search', referrer: 'https://www.google.com/',
+    user: 4, path: '/?defect=silent-search',
     run: async page => {
       await type(page, 'search-input', 'kettle');
       await click(page, byTestId('search-submit'));
@@ -142,7 +142,7 @@ export const JOURNEYS = [
   },
   {
     // Defect hidden-checkout: the visitor hunts for the button, rage-clicks the total, then finds it.
-    user: 5, path: '/?defect=hidden-checkout', referrer: '',
+    user: 5, path: '/?defect=hidden-checkout',
     run: async page => {
       await addProduct(page, 'p1');
       await click(page, byTestId('go-to-cart'));
@@ -160,7 +160,7 @@ export const JOURNEYS = [
   },
   {
     // Defect hidden-checkout: the visitor gives up.
-    user: 0, path: '/?defect=hidden-checkout', referrer: '',
+    user: 0, path: '/?defect=hidden-checkout',
     run: async page => {
       await click(page, byTestId('nav-category-desk'));
       await addProduct(page, 'p12');
@@ -174,7 +174,7 @@ export const JOURNEYS = [
   },
   {
     // Bounce: one product view, then leaves.
-    user: 1, path: '/', referrer: 'https://social.example.com/',
+    user: 1, path: '/',
     run: async page => {
       await scroll(page, 250);
       await click(page, byTestId('product-link-p9'));
@@ -183,7 +183,7 @@ export const JOURNEYS = [
   },
   {
     // Clicks the non-interactive product image several times before adding to cart.
-    user: 2, path: '/products?category=kitchen', referrer: '',
+    user: 2, path: '/products?category=kitchen',
     run: async page => {
       await click(page, byTestId('product-link-p3'));
       await pause(800);
@@ -196,7 +196,7 @@ export const JOURNEYS = [
   },
   {
     // No results (message shown), then category browsing.
-    user: 3, path: '/', referrer: 'https://www.google.com/',
+    user: 3, path: '/',
     run: async page => {
       await type(page, 'search-input', 'umbrella');
       await click(page, byTestId('search-submit'));
@@ -209,7 +209,7 @@ export const JOURNEYS = [
   },
   {
     // Cart editing: two products, one removed, then checkout.
-    user: 4, path: '/products', referrer: '',
+    user: 4, path: '/products',
     run: async page => {
       await addProduct(page, 'p4');
       await click(page, byTestId('nav-all'));
@@ -225,7 +225,7 @@ export const JOURNEYS = [
   },
   {
     // Browses three categories without buying.
-    user: 5, path: '/', referrer: '',
+    user: 5, path: '/',
     run: async page => {
       await click(page, byTestId('nav-category-kitchen'));
       await pause(1500);

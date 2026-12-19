@@ -2,7 +2,7 @@ import React, {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import { Tooltip } from '../../ui';
+import { SegmentedControl, Tooltip } from '../../ui';
 import { IconCheck, IconCopyFilled } from '../../ui/icons';
 import {
   InsightsCard,
@@ -21,20 +21,17 @@ import {
   InsightsListViewport,
   SelectedElementName,
   SelectorBox,
-  SelectorCopyButton,
-  SelectorModeButton,
-  SelectorModeSwitch,
+  SelectorCopyIcon,
   SelectorText,
   SelectorTextSlot
 } from './ScBehaviorLensPageInsights';
 import useScrollEdgeFades from '../shared/useScrollEdgeFades';
-import { copyToClipboard } from '../../lib/clipboard';
+import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 
 const SELECTOR_MODES = [
-  { id: 'optimized', label: 'Optimized' },
-  { id: 'full', label: 'Full' }
+  { value: 'optimized', text: 'Optimized selector' },
+  { value: 'full', text: 'Full selector' }
 ];
-const COPY_CONFIRMATION_MS = 2000;
 
 const OverflowTitle = ({ as: Component, text, ...props }) => {
   const ref = useRef(null);
@@ -174,7 +171,7 @@ const InspectModeRail = ({
 
   useEffect(() => {
     if (copyState !== 'copied') return undefined;
-    const timeout = window.setTimeout(() => setCopyState('idle'), COPY_CONFIRMATION_MS);
+    const timeout = window.setTimeout(() => setCopyState('idle'), COPY_FEEDBACK_MS);
     return () => window.clearTimeout(timeout);
   }, [copyState]);
 
@@ -240,36 +237,43 @@ const InspectModeRail = ({
 
       <InspectSelectorCard data-testid="behaviorlens-inspect-selector">
         <InspectCardTitle $selector>Element Selector</InspectCardTitle>
-        <SelectorModeSwitch role="group" aria-label="Selector format">
-          {SELECTOR_MODES.map(mode => (
-            <SelectorModeButton
-              key={mode.id}
-              type="button"
-              $active={selectorMode === mode.id}
-              aria-pressed={selectorMode === mode.id}
-              disabled={!selectedElement}
-              onClick={() => onSelectorModeChange(mode.id)}
-            >
-              {`${mode.label} selector`}
-            </SelectorModeButton>
-          ))}
-        </SelectorModeSwitch>
+        {/* The same switch as the Review card's In review / Reviewed. */}
+        <SegmentedControl
+          fullWidth
+          name="selector-format"
+          aria-label="Selector format"
+          options={SELECTOR_MODES}
+          selected={selectorMode}
+          disabled={!selectedElement}
+          onChange={onSelectorModeChange}
+        />
         {selectedElement ? (
-          <SelectorBox data-testid="behaviorlens-selector-box">
+          // The whole box copies the selector; the icon on its right says so.
+          <SelectorBox
+            role="button"
+            tabIndex={selector ? 0 : -1}
+            aria-disabled={!selector || undefined}
+            aria-label={copyState === 'copied' ? 'Selector copied' : 'Copy selector'}
+            $copyable={Boolean(selector)}
+            onClick={copySelector}
+            onKeyDown={event => {
+              if (event.key === 'Enter' || event.key === ' ') {
+                event.preventDefault();
+                copySelector();
+              }
+            }}
+            data-testid="behaviorlens-selector-box"
+          >
             <SelectorOverflowText
               text={selector || 'This element has no selector in the recording.'}
             />
-            <SelectorCopyButton
-              type="button"
-              variant="ghost"
-              size="small"
-              startIcon={copyState === 'copied' ? IconCheck : IconCopyFilled}
-              disabled={!selector}
-              aria-label={copyState === 'copied' ? 'Selector copied' : 'Copy selector'}
-              onMouseDown={event => event.preventDefault()}
-              onClick={copySelector}
-              data-testid="behaviorlens-selector-copy"
-            />
+            {selector && (
+              <SelectorCopyIcon data-testid="behaviorlens-selector-copy">
+                {copyState === 'copied'
+                  ? <IconCheck aria-hidden="true" />
+                  : <IconCopyFilled aria-hidden="true" />}
+              </SelectorCopyIcon>
+            )}
           </SelectorBox>
         ) : (
           <InsightsStateBody data-testid="behaviorlens-inspect-empty" style={{ marginTop: 12 }}>

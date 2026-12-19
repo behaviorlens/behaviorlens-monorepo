@@ -1,4 +1,4 @@
-"""Read API for the dashboard: session list, stats and replay, plus the AI Summary
+"""Read API for the dashboard: session list, stats, replay and signals, plus the AI Summary
 routes, which only say that the feature is not available yet.
 
 Rows keep the shape the dashboard used with its mock data, so the frontend's
@@ -10,7 +10,7 @@ import gzip
 import json
 from collections import defaultdict
 from datetime import UTC, date, datetime, time
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.concurrency import run_in_threadpool
@@ -23,10 +23,23 @@ from app.auth import AuthError, MemberProject
 from app.collab import ProjectSession
 from app.config import get_settings
 from app.db import get_db
+from app.evaluations import latest_evaluation_ids
+from app.evaluator import Outcome
 from app.geo import resolve_session_country
 from app.ingest import REPLAY_TOO_LARGE_CODE
-from app.models import Project, RecordedSession, SessionChunk
+from app.models import (
+    Project,
+    RecordedSession,
+    SessionChunk,
+    SessionSignal,
+    Task,
+    TaskAttempt,
+    TaskEvaluation,
+    TaskVersion,
+)
+from app.signals import SignalKind
 from app.storage import ObjectStore, get_object_store
+from app.studies_api import Evidence
 
 router = APIRouter(prefix="/api/v1/projects/{project_ref}", tags=["sessions"])
 
@@ -37,7 +50,6 @@ class SessionRow(BaseModel):
     id: str
     username: str | None
     url: str | None
-    referrer: str | None
     page_title: str | None
     user_agent: str | None
     country: str | None = None
@@ -54,9 +66,25 @@ class SessionRow(BaseModel):
     processing_state: str
 
 
+class SessionAttempt(BaseModel):
+    """A task attempted during a session, for the list's outcome badges."""
+
+    id: str
+    task_id: str
+    task_title: str
+    ended: bool
+    # Null until it has ended and been graded.
+    outcome: Outcome | None
+
+
+class SessionListRow(SessionRow):
+    # In the order they were started; empty for an ordinary visit.
+    attempts: list[SessionAttempt]
+
+
 class SessionList(BaseModel):
     total: int
-    sessions: list[SessionRow]
+    sessions: list[SessionListRow]
 
 
 class StatsTotals(BaseModel):
@@ -102,7 +130,6 @@ def _row(session: RecordedSession) -> dict[str, Any]:
         "id": session.id,
         "username": session.username,
         "url": session.url,
-        "referrer": session.referrer,
         "page_title": session.page_title,
         "user_agent": session.user_agent,
         "country": resolve_session_country(session.browser_info),
@@ -167,7 +194,6 @@ def _filtered(
                 RecordedSession.id.ilike(term),
                 RecordedSession.url.ilike(term),
                 RecordedSession.page_title.ilike(term),
-                RecordedSession.referrer.ilike(term),
                 RecordedSession.username.ilike(term),
                 RecordedSession.user_agent.ilike(term),
                 RecordedSession.status.ilike(term),
@@ -214,6 +240,33 @@ class SessionFilters:
         }
 
 
+def _attempts_of(db: Session, session_ids: list[str]) -> dict[str, list[SessionAttempt]]:
+    found: dict[str, list[SessionAttempt]] = defaultdict(list)
+    rows = db.execute(
+        select(TaskAttempt, Task, TaskEvaluation.outcome)
+        .join(TaskVersion, TaskVersion.id == TaskAttempt.task_version_id)
+        .join(Task, Task.id == TaskVersion.task_id)
+        .outerjoin(
+            TaskEvaluation,
+            (TaskEvaluation.attempt_id == TaskAttempt.id)
+            & TaskEvaluation.id.in_(latest_evaluation_ids()),
+        )
+        .where(TaskAttempt.session_id.in_(session_ids))
+        .order_by(TaskAttempt.started_at, TaskAttempt.id)
+    )
+    for attempt, task, outcome in rows:
+        found[str(attempt.session_id)].append(
+            SessionAttempt(
+                id=attempt.id,
+                task_id=task.id,
+                task_title=task.title,
+                ended=attempt.end_reason is not None,
+                outcome=cast(Outcome | None, outcome),
+            )
+        )
+    return found
+
+
 @router.get("/sessions", response_model=SessionList, operation_id="listSessions")
 def list_sessions(
     project: MemberProject,
@@ -226,7 +279,13 @@ def list_sessions(
     query = _filtered(project, **filters.values)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     sessions = db.scalars(_sorted(query, sort).limit(limit).offset(offset)).all()
-    return {"total": total, "sessions": [_row(session) for session in sessions]}
+    attempts = _attempts_of(db, [session.id for session in sessions])
+    return {
+        "total": total,
+        "sessions": [
+            {**_row(session), "attempts": attempts.get(session.id, [])} for session in sessions
+        ],
+    }
 
 
 @router.get("/sessions/stats", response_model=SessionStatsResponse, operation_id="getSessionStats")
@@ -334,6 +393,63 @@ def _build_replay(db: Session, store: ObjectStore, project: Project, session_id:
     ).encode()
     body = head[:-1] + b',"events":[' + events + b"]}"
     return Response(content=body, media_type="application/json")
+
+
+class SignalOut(BaseModel):
+    """A moment that suggests trouble. Something to look at, never a verdict."""
+
+    kind: SignalKind
+    # The attempt it happened in, if any.
+    attempt_id: str | None
+    # The page that was open when it was over.
+    page_url: str | None
+    # Where the replay shows it, and for how long.
+    replay_time_ms: int
+    duration_ms: int
+    # How many clicks; 1 for the other kinds.
+    count: int
+    # The recorded events it rests on; the first 50, if there are more.
+    events: list[Evidence]
+
+
+class SignalList(BaseModel):
+    # False until the session has closed and been looked at, so that no signals "yet" is
+    # not shown as none.
+    ready: bool
+    items: list[SignalOut]
+
+
+@router.get(
+    "/sessions/{session_id}/signals",
+    response_model=SignalList,
+    operation_id="listSessionSignals",
+)
+def list_session_signals(
+    session: ProjectSession, db: Annotated[Session, Depends(get_db)]
+) -> SignalList:
+    """The session's signals, in the order they began."""
+    if session.signals_version is None:
+        return SignalList(ready=False, items=[])
+    rows = db.scalars(
+        select(SessionSignal)
+        .where(SessionSignal.session_id == session.id)
+        .order_by(SessionSignal.start_ms, SessionSignal.id)
+    )
+    return SignalList(
+        ready=True,
+        items=[
+            SignalOut(
+                kind=cast(SignalKind, row.kind),
+                attempt_id=row.attempt_id,
+                page_url=row.page_url,
+                replay_time_ms=max(0, row.start_ms - (session.first_event_ms or 0)),
+                duration_ms=row.end_ms - row.start_ms,
+                count=row.count,
+                events=[Evidence.model_validate(event) for event in row.events],
+            )
+            for row in rows
+        ],
+    )
 
 
 # AI Summary. Generation arrives with recommendations in a later phase; until then the

@@ -5,7 +5,7 @@ import { RAIL_CARD_SHADOW } from '../page-insights/ScBehaviorLensInsightsRail';
 // Styled primitives for the AI Summary rail view. The cards grow with their
 // content while the containing panel owns the single scrolling surface.
 
-const CARD_BORDER = '#e8e5fa';
+const CARD_BORDER = '#d9e8ff';
 
 export const AiSummaryStack = styled.div`
   position: relative;
@@ -111,25 +111,6 @@ export const AiSummaryEmptyContent = styled.div`
   width: 100%;
 `;
 
-export const AiSummaryEmptyIllustrationFrame = styled.div`
-  position: relative;
-  flex: 0 0 auto;
-  width: 322px;
-  max-width: 100%;
-  height: 144px;
-  overflow: hidden;
-`;
-
-export const AiSummaryEmptyIllustration = styled.img`
-  position: absolute;
-  top: -13.4%;
-  left: 0;
-  display: block;
-  width: 100%;
-  height: 128.46%;
-  max-width: none;
-  transform: rotate(-0.45deg);
-`;
 
 export const AiSummaryEmptyCopy = styled.div`
   display: flex;
@@ -162,28 +143,6 @@ export const AiSummaryEmptyDescription = styled.p`
 `;
 
 export const AiSummaryGenerateButton = styled(Button)`
-  && {
-    min-width: 80px;
-    height: 32px;
-    min-height: 32px;
-    border-radius: 4px;
-    padding: 0 8px;
-    background: #7c5cf6;
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 16px;
-    letter-spacing: -0.084px;
-  }
-
-  &&:hover:not(:disabled) {
-    background: #6847e8;
-  }
-
-  &&:focus-visible {
-    background: #7c5cf6;
-  }
-
   svg {
     width: 16px;
     height: 16px;
@@ -260,7 +219,7 @@ export const AiSummaryHeaderActions = styled.div`
     flex: 0 0 auto;
     min-height: 0;
     padding: 0;
-    color: #7c5cf6;
+    color: #0075e3;
     font-size: 16px;
     font-weight: 500;
     line-height: normal;
@@ -269,7 +228,7 @@ export const AiSummaryHeaderActions = styled.div`
 
 export const AiSummarySectionTitle = styled.h4`
   margin: 0;
-  color: #837ab3;
+  color: #6f76a7;
   font-size: 16px;
   font-weight: 500;
   letter-spacing: 0.42px;
@@ -347,7 +306,7 @@ export const AiSummarySignalRow = styled.div`
 // The three Figma chip palettes, cycled across the real intern observations.
 const SIGNAL_PALETTES = [
   { background: '#fff5ea', color: '#d08a0b' },
-  { background: '#f3e8ff', color: '#7c3aed' },
+  { background: '#e8f1fc', color: '#0075e3' },
   { background: '#e7f6ec', color: '#219652' }
 ];
 
@@ -406,13 +365,13 @@ export const AiSummaryCitation = styled.button`
   border: 0;
   padding: 0;
   background: transparent;
-  color: #7c3aed;
+  color: #0075e3;
   font: inherit;
   font-weight: 700;
   cursor: pointer;
 
   &:focus-visible {
-    outline: 2px solid #7c3aed;
+    outline: 2px solid #0075e3;
     outline-offset: 2px;
   }
 `;
@@ -442,8 +401,8 @@ const seekChipBase = css`
 
 export const AiSummarySeekChip = styled.button`
   ${seekChipBase};
-  background: #f3e8ff;
-  color: #7c3aed;
+  background: #e8f1fc;
+  color: #0075e3;
 
   svg {
     width: 10px;
@@ -452,11 +411,11 @@ export const AiSummarySeekChip = styled.button`
   }
 
   &:hover {
-    background: #e9d5ff;
+    background: #d6e7fb;
   }
 
   &:focus-visible {
-    outline: 2px solid #7c3aed;
+    outline: 2px solid #0075e3;
     outline-offset: 2px;
   }
 `;
@@ -471,7 +430,7 @@ export const AiSummarySeekMore = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid #7c3aed;
+    outline: 2px solid #0075e3;
     outline-offset: 2px;
   }
 `;
@@ -493,14 +452,6 @@ export const AiSummaryInterpretation = styled.p`
   line-height: normal;
 `;
 
-export const AiSummaryStatus = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  color: #5f6875;
-  font-size: 13px;
-`;
 
 export const AiSummaryError = styled.p`
   margin: 0;

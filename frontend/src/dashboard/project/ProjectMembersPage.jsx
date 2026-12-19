@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import {
   Alert, Avatar, Button, ConfirmationDialog, FormControl, FormLabel, InputText, Loader,
-  DropdownOption, SegmentedControl
+  DropdownOption
 } from '../../ui';
 import { IconCheck, IconCopyFilled } from '../../ui/icons';
 import { PROJECT_ROLE_LABELS, ProjectContext } from '../../contexts/ProjectContext';
@@ -13,16 +13,15 @@ import {
 } from '../../services/BehaviorLensService';
 import { invitationPath } from '../shared/behaviorLensPaths';
 import {
-  CopyFailedNote, MemberAction, MemberIdentity, MemberList, MemberRoleSelect, MemberRoleTag, MemberRow,
+  CopyFailedNote, InviteRoleSwitch, MemberAction, MemberButtonSlot, MemberIdentity, MemberList, MemberRoleSelect, MemberRoleTag, MemberRow,
   ProjectActions, ProjectCard,
   ProjectCardTitle, ProjectCopy, ProjectForm, ProjectPage
 } from './ScBehaviorLensProject';
 import { apiErrorMessage, initialsOf } from './projectHelpers';
-import { copyToClipboard } from '../../lib/clipboard';
+import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 import LeaveProjectDialog from './LeaveProjectDialog';
 
 // How long Copy link shows its check mark, as on Project Settings.
-const COPY_FEEDBACK_MS = 1800;
 
 // The owner invites admins and members; admins invite members only.
 const ROLE_OPTIONS = [
@@ -156,7 +155,7 @@ const ProjectMembersPage = () => {
             {inviteError && <Alert colorStyle="error" compact role="alert" description={inviteError} />}
             <ProjectActions>
               {isOwner && (
-                <SegmentedControl
+                <InviteRoleSwitch
                   name="invite-role"
                   aria-label="Role for the invited person"
                   options={ROLE_OPTIONS}
@@ -236,7 +235,7 @@ const ProjectMembersPage = () => {
                 {/* A button (Remove, or Leave on your own row) comes first; the role,
                     a tag or the owner's dropdown, always sits in the last column. */}
                 {canRemove(member) && (
-                  <MemberAction>
+                  <MemberButtonSlot>
                     <Button
                       size="small"
                       variant="outline"
@@ -246,10 +245,10 @@ const ProjectMembersPage = () => {
                     >
                       Remove
                     </Button>
-                  </MemberAction>
+                  </MemberButtonSlot>
                 )}
                 {canLeave(member) && (
-                  <MemberAction>
+                  <MemberButtonSlot>
                     <Button
                       size="small"
                       variant="outline"
@@ -259,7 +258,7 @@ const ProjectMembersPage = () => {
                     >
                       Leave
                     </Button>
-                  </MemberAction>
+                  </MemberButtonSlot>
                 )}
                 <MemberAction>
                   {isOwner && member.role !== 'owner' ? (
@@ -291,7 +290,7 @@ const ProjectMembersPage = () => {
         description="They lose access to this project at once."
         confirmText="Remove member"
         confirmLoadingText="Removing"
-        confirmButtonProps={{ colorStyle: 'error' }}
+        confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
         isConfirming={removing}
         onCancel={() => setMemberToRemove(null)}
         onConfirm={remove}

@@ -68,6 +68,15 @@ jobs:
       - run: ruff format --check .
       - run: pyright
       - run: pytest
+      - name: How the evaluator graded the golden set
+        if: always()
+        run: if [ -f test-results/golden.md ]; then cat test-results/golden.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: evaluator-golden-set
+          path: backend/test-results/golden.md
+          if-no-files-found: ignore
       - name: Migrations apply to an empty database and match the models
         run: |
           alembic upgrade head

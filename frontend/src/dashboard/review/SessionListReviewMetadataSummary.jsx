@@ -2,16 +2,16 @@ import React, { createContext, useContext } from 'react';
 import PropTypes from 'prop-types';
 import styled from 'styled-components';
 import { UnstyledButton } from '../../ui';
-import { IconBookmarkFilled } from '../../ui/icons';
+import { IconBookmark, IconBookmarkFilled } from '../../ui/icons';
 import useSessionListReviewMetadata from './useSessionListReviewMetadata';
 import { getSessionListReviewLabel } from './behaviorLensReviewQueue';
 
 const ReviewMetadataContext = createContext(null);
 
-const BOOKMARKED_COLOR = '#2563eb';
-const BOOKMARKED_HOVER_COLOR = '#1d4ed8';
-const UNBOOKMARKED_COLOR = '#6f76a7';
-const UNBOOKMARKED_HOVER_COLOR = '#343c6a';
+const BOOKMARKED_COLOR = '#4276ff';
+const BOOKMARKED_HOVER_COLOR = '#2e60e8';
+const UNBOOKMARKED_COLOR = '#343c6a';
+const UNBOOKMARKED_HOVER_COLOR = '#4276ff';
 
 const BookmarkState = styled(UnstyledButton)`
   position: relative;
@@ -119,11 +119,12 @@ export const SessionListReviewStatus = () => {
 export const SessionListBookmarkIndicator = () => {
   const { bookmarkPending, metadata, toggleBookmark } = useReviewMetadataContext();
 
-  if (!metadata) {
-    return null;
-  }
-
-  const label = metadata.bookmarked ? 'Remove session bookmark' : 'Bookmark session';
+  // Always shown, so rows never change shape as their details arrive. Until the
+  // row knows whether the session is bookmarked it looks unbookmarked and
+  // responds to hover and focus, but a click does nothing: toggleBookmark
+  // ignores it, since it cannot tell which way to switch yet.
+  const bookmarked = metadata?.bookmarked === true;
+  const label = bookmarked ? 'Remove session bookmark' : 'Bookmark session';
 
   const handleClick = event => {
     event.preventDefault();
@@ -134,13 +135,15 @@ export const SessionListBookmarkIndicator = () => {
   return (
     <BookmarkState
       type="button"
-      $bookmarked={metadata.bookmarked}
-      aria-busy={bookmarkPending}
+      $bookmarked={bookmarked}
+      aria-busy={bookmarkPending || !metadata}
       aria-label={label}
-      aria-pressed={metadata.bookmarked}
+      aria-pressed={bookmarked}
       onClick={handleClick}
     >
-      <IconBookmarkFilled aria-hidden="true" />
+      {bookmarked
+        ? <IconBookmarkFilled aria-hidden="true" />
+        : <IconBookmark aria-hidden="true" />}
     </BookmarkState>
   );
 };

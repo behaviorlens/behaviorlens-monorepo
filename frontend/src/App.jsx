@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo } from 'react';
 import PropTypes from 'prop-types';
 import {
-  Redirect, Route, Switch, useHistory, useLocation
+  matchPath, Redirect, Route, Switch, useHistory, useLocation
 } from 'react-router-dom';
 import BehaviorLensMain from './dashboard';
 import { UserContext } from './contexts/UserContext';
@@ -14,11 +14,12 @@ import {
   AUTH_LOADING, AUTH_SIGNED_IN, AUTH_SIGNED_OUT, findProject, pickProject,
   rememberLastProject, useAuthSession
 } from './auth/useAuthSession';
+import StudyPage from './participant/StudyPage';
 import NewProjectPage from './dashboard/project/NewProjectPage';
 import ProjectSwitcher from './dashboard/project/ProjectSwitcher';
 import BrandLogoNavy from './assets/behaviorlens-logo-navy.svg';
 import {
-  INVITATION_ROUTE, NEW_PROJECT_PATH, PROJECT_ROUTE, projectPath, sessionPath
+  INVITATION_ROUTE, NEW_PROJECT_PATH, PROJECT_ROUTE, projectPath, sessionPath, STUDY_ROUTE
 } from './dashboard/shared/behaviorLensPaths';
 import { setActiveProject } from './services/BehaviorLensService';
 import { Button, Loader } from './ui';
@@ -114,7 +115,7 @@ ProjectScope.propTypes = {
   renderHeader: PropTypes.func.isRequired
 };
 
-const App = () => {
+const Dashboard = () => {
   const location = useLocation();
   const isEmbedded = new URLSearchParams(location.search).get('embed') === '1';
   const {
@@ -209,6 +210,13 @@ const App = () => {
       </Switch>
     </UserContext.Provider>
   );
+};
+
+// Study participants have no account, so their page never asks who is signed in.
+const App = () => {
+  const { pathname } = useLocation();
+  const study = matchPath(pathname, { path: STUDY_ROUTE, exact: true });
+  return study ? <StudyPage token={study.params.token} /> : <Dashboard />;
 };
 
 export default App;

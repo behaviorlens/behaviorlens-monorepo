@@ -45,6 +45,13 @@ const Checkout = () => {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length === 0) {
       orderCounter += 1;
+      // The proof that an order went through. Submitting the form is not: it can fail
+      // validation, and the confirmation page opens for any order number.
+      window.BehaviorLens?.track?.('order_placed', {
+        product_ids: items.map(item => item.product.id),
+        item_count: items.reduce((sum, item) => sum + item.quantity, 0),
+        total
+      });
       clear();
       navigate(`/order/${orderCounter}`);
     }

@@ -34,7 +34,6 @@ def page_events(href: str, start: int) -> list[dict]:
 
 META = {
     "url": f"{PROJECT_ORIGIN}/cart",
-    "referrer": "https://search.example/",
     "title": "Your cart",
     "userAgent": "Mozilla/5.0 Test",
     "viewport": {"width": 1280, "height": 800},
@@ -117,7 +116,13 @@ def test_duplicate_seq_is_ignored(harness: Harness) -> None:
     assert send(harness, meta=META).status_code == 202
     retry = send(harness, meta=META)
     assert retry.status_code == 202
-    assert retry.json() == {"accepted": False, "duplicate": True, "sessionId": SESSION, "seq": 0}
+    assert retry.json() == {
+        "accepted": False,
+        "duplicate": True,
+        "sessionId": SESSION,
+        "seq": 0,
+        "complete": True,
+    }
     with harness.make_session() as db:
         session = db.get(RecordedSession, SESSION)
         assert session is not None

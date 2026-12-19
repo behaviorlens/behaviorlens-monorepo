@@ -60,7 +60,6 @@ const ReplayUpNext = ({
             type="button"
             colorStyle="secondary"
             variant="outline"
-            size="small"
             onClick={onCancel}
           >
             Cancel
@@ -69,7 +68,6 @@ const ReplayUpNext = ({
             type="button"
             colorStyle="primary"
             variant="filled"
-            size="small"
             startIcon={IconPlayFilled}
             onClick={onPlayNow}
           >

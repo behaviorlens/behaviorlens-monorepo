@@ -24,6 +24,8 @@ celery_app.conf.update(
             "task": "app.tasks.refresh_activity_counts",
             "schedule": 30.0,
         },
+        "evaluate-pending": {"task": "app.tasks.evaluate_pending", "schedule": 60.0},
+        "find-signals": {"task": "app.tasks.find_signals", "schedule": 60.0},
         "apply-retention": {
             "task": "app.tasks.apply_retention",
             "schedule": crontab(hour=3, minute=0),

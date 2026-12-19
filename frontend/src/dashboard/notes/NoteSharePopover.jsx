@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import styled from 'styled-components';
-import { Button, InputText } from '../../ui';
+import { Button } from '../../ui';
 import {
   IconCheck, IconCopyFilled, IconFilePencilFilled, IconXmark
 } from '../../ui/icons';
@@ -16,33 +16,32 @@ import {
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { buildShareMomentUrl } from './behaviorLensShareMomentUrl';
 import { WorkspaceActionPopoverClose } from '../workspace/ScBehaviorLensWorkspace';
-import { copyToClipboard } from '../../lib/clipboard';
+import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 import { NOOP, RETURN_NULL } from '../../lib/propDefaults';
 
 const POPOVER_MAX_HEIGHT = 900;
 const POPOVER_EDGE_GAP = 12;
 const DEFAULT_SHELL_TOP = 72;
-const COPY_CONFIRMATION_MS = 2000;
 
 const PopoverAnchor = styled.div`
   position: relative;
   display: inline-flex;
 
+  /* The replay bar's style: borderless slate text, darker navy on hover, like
+     the Back link. */
   > .bl-button {
-    min-width: 80px;
     height: 32px;
-    /* 7px plus the 1px border: 8px from each edge to the content. */
-    padding: 0 7px;
-    border-color: #757fb5;
+    padding: 0 8px;
+    border-color: transparent;
     border-radius: 4px;
     background: transparent;
-    color: #0a1551;
+    color: #343c6a;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
   }
 
   > .bl-button:hover {
-    border-color: #757fb5;
+    border-color: transparent;
     background: transparent;
     color: #0a1551;
   }
@@ -97,15 +96,6 @@ const PopoverComposerSection = styled.div`
     line-height: normal;
   }
 
-  .bl-button {
-    min-width: 80px;
-    height: 32px;
-    padding: 0 8px;
-    border-radius: 4px;
-    font-size: 12px;
-    font-weight: 500;
-  }
-
 `;
 
 const PopoverHeader = styled.header`
@@ -151,63 +141,62 @@ const PopoverShareTitle = styled.h3`
   line-height: normal;
 `;
 
-const PopoverShareField = styled.div`
-  cursor: pointer;
-`;
-
-// The input itself is the box; the copy button sits in its right section.
-const PopoverShareInput = styled(InputText)`
-  && {
-    width: 100%;
-    min-width: 0;
-  }
-
-  && input {
-    box-sizing: border-box;
-    height: 36px;
-    min-height: 36px;
-    padding: 0 36px 0 12px;
-    border: 1px solid #d4d8e5;
-    border-radius: 4px;
-    color: #6c73a8;
-    background: #ffffff;
-    font-size: 12px;
-    text-align: left;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    cursor: pointer;
-  }
-`;
-
-const PopoverShareCopyButton = styled.button`
+// Like Page Insights' selector box: the whole box copies the link, and only its
+// copy icon darkens on hover.
+const PopoverShareCopyIcon = styled.span`
   display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #6c73a8;
-  cursor: pointer;
+  flex: 0 0 auto;
+  color: #6f76a7;
   transition: color 120ms ease;
-
-  /* Like the Page Insights selector copy: only the icon darkens. */
-  &:hover {
-    color: #0a1551;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #0075e3;
-    outline-offset: 1px;
-  }
 
   svg {
     width: 16px;
     height: 16px;
   }
 `;
+
+const PopoverShareField = styled.div`
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  padding: 0 12px;
+  /* The link field's own colours: white, grey border, muted 12px text. */
+  border: 1px solid #d4d8e5;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #6c73a8;
+  font-size: 12px;
+  cursor: pointer;
+
+  &:hover ${PopoverShareCopyIcon} {
+    color: #0a1551;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+`;
+
+const PopoverShareLink = styled.span`
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
+const PopoverShareFailed = styled.p`
+  margin: 8px 0 0;
+  color: #6c73a8;
+  font-size: 12px;
+  line-height: 1.4;
+`;
+
 
 // Notes & Share is the replay-level entry point to the existing notes feature.
 // Opening pauses the replay. Note saving and the generated share link both use
@@ -227,6 +216,7 @@ const NoteSharePopover = ({
   const triggerRef = useRef(null);
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   // The page holds the Up next countdown while this popover is open.
   useEffect(() => {
     onOpenChangeRef.current(open);
@@ -245,7 +235,7 @@ const NoteSharePopover = ({
 
   useEffect(() => {
     if (!copied) return undefined;
-    const timeout = window.setTimeout(() => setCopied(false), COPY_CONFIRMATION_MS);
+    const timeout = window.setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
     return () => window.clearTimeout(timeout);
   }, [copied]);
 
@@ -286,9 +276,9 @@ const NoteSharePopover = ({
     if (!shareMomentUrl) {
       return;
     }
-    if (await copyToClipboard(shareMomentUrl)) {
-      setCopied(true);
-    }
+    const done = await copyToClipboard(shareMomentUrl);
+    setCopied(done);
+    setCopyFailed(!done);
   }, [shareMomentUrl]);
 
   const closePopover = useCallback(({ restoreFocus = true } = {}) => {
@@ -306,6 +296,7 @@ const NoteSharePopover = ({
       ? startAtOverride
       : (typeof getReplayCurrentTime === 'function' ? getReplayCurrentTime() : null);
     setCopied(false);
+    setCopyFailed(false);
     setCurrentReplayTimeMs(Number.isFinite(currentTime) ? Math.max(0, currentTime) : 0);
     setOpen(true);
   }, [getReplayCurrentTime, onOpenPopover]);
@@ -442,41 +433,29 @@ const NoteSharePopover = ({
           <PopoverShareSection data-testid="behaviorlens-share-footer">
             <PopoverShareTitle>Share this moment</PopoverShareTitle>
             <PopoverShareField
+              role="button"
+              tabIndex={0}
+              aria-label={copied ? 'Share link copied' : 'Copy share link'}
+              title={shareMomentUrl}
               onClick={copyShareMoment}
+              onKeyDown={event => {
+                if (event.key === 'Enter' || event.key === ' ') {
+                  event.preventDefault();
+                  copyShareMoment();
+                }
+              }}
               data-testid="behaviorlens-share-field"
             >
-              <PopoverShareInput
-                value={shareMomentUrl}
-                readOnly
-                aria-label="Share this moment link"
-                title={shareMomentUrl}
-                onKeyDown={event => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    copyShareMoment();
-                  }
-                }}
-                rightSectionPointerEvents="all"
-                rightSection={(
-                  <PopoverShareCopyButton
-                    type="button"
-                    aria-label={copied ? 'Copied' : 'Copy share link'}
-                    title={copied ? 'Copied' : 'Copy share link'}
-                    onMouseDown={event => {
-                      event.preventDefault();
-                      event.stopPropagation();
-                    }}
-                    onClick={event => {
-                      event.stopPropagation();
-                      copyShareMoment();
-                    }}
-                    data-testid="behaviorlens-share-copy"
-                  >
-                    {copied ? <IconCheck aria-hidden="true" /> : <IconCopyFilled aria-hidden="true" />}
-                  </PopoverShareCopyButton>
-                )}
-              />
+              <PopoverShareLink>{shareMomentUrl}</PopoverShareLink>
+              <PopoverShareCopyIcon data-testid="behaviorlens-share-copy">
+                {copied ? <IconCheck aria-hidden="true" /> : <IconCopyFilled aria-hidden="true" />}
+              </PopoverShareCopyIcon>
             </PopoverShareField>
+            {copyFailed && (
+              <PopoverShareFailed role="status">
+                Your browser blocked copying. Select the link and copy it yourself.
+              </PopoverShareFailed>
+            )}
           </PopoverShareSection>
         </PopoverSurface>
       )}

@@ -11,13 +11,16 @@ unrecorded and a warning is printed.
 
     recorder = BehaviorLensRecorder(run_id='task66-neutral-1', label='Neutral', task_id='66')
     recorder.attach(context)   # before the pages you want recorded load
+    recorder.start_attempt(page, task_id)   # optional, once the start page is open
     ...
+    recorder.end_attempt(page, 'done')      # or gave_up, time_limit, interrupted
     recorder.stop(page)        # sends the last events and ends the session
 """
 import gzip
 import json
 import os
 import secrets
+import time
 import urllib.error
 import urllib.request
 
@@ -41,6 +44,7 @@ class BehaviorLensRecorder:
         self._sessions = []
         self._ended = set()
         self._failures = 0
+        self._attempt = None
 
     @property
     def session_ids(self):
@@ -60,8 +64,38 @@ class BehaviorLensRecorder:
         context.add_init_script(bundle)
         return True
 
+    def start_attempt(self, page, task_id, variant=None):
+        """Starts an attempt at a BehaviorLens task (its id on the Tasks page) and returns
+        the attempt's id. Only one runs at a time. variant names the version of the site,
+        when there are several to compare."""
+        if self._attempt:
+            raise RuntimeError('End the current attempt before starting another.')
+        self._attempt = {'attemptId': secrets.token_hex(18), 'taskId': task_id}
+        self._mark(page, 'bl.task.start', {**self._attempt, 'variant': variant})
+        return self._attempt['attemptId']
+
+    def end_attempt(self, page, reason):
+        """reason: done | gave_up | time_limit | interrupted (the run broke down)."""
+        if not self._attempt:
+            return
+        ending = {**self._attempt, 'reason': reason}
+        self._attempt = None
+        self._mark(page, 'bl.task.end', ending)
+
+    def _mark(self, page, tag, payload):
+        """Marks the start or end of an attempt. The runner writes the event, not the page,
+        so it is recorded even when the page has crashed."""
+        try:
+            page.evaluate('() => window.BehaviorLens && window.BehaviorLens.flush()')
+        except Exception:  # the page may be gone; the mark still counts
+            pass
+        meta = {'source': 'persona', 'personaRunId': self.config['runId'], 'username': self.config['label'],
+                'taskId': self.config['taskId'], 'studyId': self.config['studyId']}
+        event = {'type': 5, 'timestamp': int(time.time() * 1000), 'data': {'tag': tag, 'payload': payload}}
+        self._bridge('events', self.session_id, {'meta': meta, 'events': [event]})
+
     def stop(self, page, timeout_ms=5000):
-        """Ends the session. The page's last calls reach Python only while Playwright is
+        """Ends the session; an attempt still open counts as interrupted. The page's last calls reach Python only while Playwright is
         working, so wait (briefly) until the end call has arrived."""
         try:
             page.evaluate('() => window.BehaviorLens && window.BehaviorLens.stop()')

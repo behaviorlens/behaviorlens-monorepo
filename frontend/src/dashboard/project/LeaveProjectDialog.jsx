@@ -36,7 +36,7 @@ const LeaveProjectDialog = ({
       content={error ? <Alert colorStyle="error" compact role="alert" description={error} /> : null}
       confirmText="Leave project"
       confirmLoadingText="Leaving"
-      confirmButtonProps={{ colorStyle: 'error' }}
+      confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
       isConfirming={leaving}
       onCancel={onCancel}
       onConfirm={leave}

@@ -2,9 +2,10 @@ import React, {
   useCallback, useEffect, useMemo, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import { Checkbox, DropdownOption } from '../../ui';
+import { DropdownOption } from '../../ui';
 import {
   IconArrowRotateLeft,
+  IconCheck,
   IconCompress,
   IconExpand,
   IconPauseFilled,
@@ -12,6 +13,7 @@ import {
 } from '../../ui/icons';
 import {
   ControlBar,
+  ControlDivider,
   ControlGroup,
   ControlIconButton,
   ControlLockedGroup,
@@ -310,13 +312,16 @@ const ReplayControlBar = ({
               <IconPlayFilled className="behaviorlens-transport-glyph" aria-hidden="true" />
             )}
           </ControlPlayButton>
+          <ControlDivider aria-hidden="true" />
           <ControlTime data-testid="behaviorlens-control-time">
             {`${formatReplayClock(displayTimeMs)} / ${formatReplayClock(replayDurationMs)}`}
           </ControlTime>
+          {noteSlot && <ControlDivider aria-hidden="true" />}
           {noteSlot}
         </ControlGroup>
         <ControlSpacer />
         <ControlGroup>
+          {/* Speed first, then Skip inactivity next to the fullscreen button. */}
           <ControlSpeedSelect
             value={speed}
             onChange={handleSpeedChange}
@@ -330,18 +335,23 @@ const ReplayControlBar = ({
               <DropdownOption key={option} value={option}>{`${option}x`}</DropdownOption>
             ))}
           </ControlSpeedSelect>
-          <ControlSkipToggle $locked={playbackLocked}>
-            <Checkbox
-              size="small"
-              label="Skip inactivity"
-              checked={skipInactive}
-              disabled={playbackLocked}
-              onChange={handleSkipInactiveToggle}
-              data-testid="behaviorlens-control-skip-inactivity"
-            />
+          <ControlDivider aria-hidden="true" />
+          <ControlSkipToggle
+            type="button"
+            $active={skipInactive}
+            aria-pressed={skipInactive}
+            disabled={playbackLocked}
+            title={playbackLocked ? 'Playback is paused on Scroll Maps' : undefined}
+            onClick={playbackLocked ? undefined : handleSkipInactiveToggle}
+            data-testid="behaviorlens-control-skip-inactivity"
+          >
+            {/* Off: text only. On: a check mark before it. */}
+            {skipInactive && <IconCheck aria-hidden="true" />}
+            <span>{skipInactive ? 'Skipping inactivity' : 'Skip inactivity'}</span>
           </ControlSkipToggle>
         </ControlGroup>
       </ControlLockedGroup>
+      {(onClosePreview || canFullscreen) && <ControlDivider aria-hidden="true" />}
       {onClosePreview ? (
         <ControlIconButton
           type="button"

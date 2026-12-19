@@ -5,7 +5,7 @@ export const ControlBar = styled.div`
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
   min-height: 56px;
   padding: 0 20px;
   background: transparent;
@@ -19,7 +19,16 @@ export const ControlBar = styled.div`
 export const ControlGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
+`;
+
+// The thin line between the bar's controls; the controls themselves have no
+// outline.
+export const ControlDivider = styled.span`
+  flex: 0 0 auto;
+  width: 1px;
+  height: 24px;
+  background: #e0e2ea;
 `;
 
 // Play, clock, Notes & Share, speed, and Skip inactivity. Fullscreen stays
@@ -29,7 +38,7 @@ export const ControlGroup = styled.div`
 export const ControlLockedGroup = styled.div`
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 16px;
   flex: 1 1 auto;
   min-width: 0;
   opacity: ${({ $locked }) => ($locked ? 0.45 : 1)};
@@ -75,7 +84,7 @@ export const ControlPlayButton = styled.button`
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #0a1551;
+  background: #343c6a;
   color: #ffffff;
   cursor: pointer;
   line-height: 0;
@@ -100,7 +109,7 @@ export const ControlPlayButton = styled.button`
   }
 
   &:focus-visible {
-    outline: 2px solid #0a1551;
+    outline: 2px solid #343c6a;
     outline-offset: 2px;
   }
 `;
@@ -146,7 +155,7 @@ export const ControlIconButton = styled.button`
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #0a1551;
+  color: #343c6a;
   cursor: pointer;
 
   svg {
@@ -165,41 +174,64 @@ export const ControlIconButton = styled.button`
 `;
 
 export const ControlTime = styled.span`
-  color: #0a1551;
+  color: #343c6a;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 `;
 
 // styled(Dropdown) lands on Magnet's trigger only — never wrap Dropdown in a
 // sized box or the open menu inherits the trigger height.
+// Borderless like the bar's other controls, in Notes & Share's slate text that
+// turns darker navy on hover, like the Back link. Opening it leaves no blue
+// border or ring; only keyboard focus shows a ring. Only as wide as the speed, with 4px between it
+// and the arrow. Its list starts at the button's left edge and is at least
+// 96px wide, so the selected speed's check mark fits beside "1.75x".
 export const ControlSpeedSelect = styled(Dropdown).attrs({
-  rounded: 'none',
   size: 'small',
+  style: { minWidth: 96 },
   useAsSelect: false
 })`
   && {
-    display: inline-flex;
-    align-items: center;
-    box-sizing: border-box;
+    justify-content: flex-start;
+    gap: 4px;
     width: max-content;
     min-width: 0;
-    height: 20px;
-    min-height: 20px;
-    gap: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: #0a1551;
-    font-size: 13px;
-    font-weight: 500;
     white-space: nowrap;
-    overflow: visible;
   }
 
-  &&:hover {
+  /* No border in any state: the shared dropdown's hover, focus and open
+     borders are more specific than any selector here can be. */
+  &&& {
+    border-color: transparent !important;
+  }
+
+  &&&[aria-expanded='true'] {
+    outline-color: transparent;
+  }
+
+  &&&:focus-visible {
+    outline-color: #0075e3;
+    outline-offset: 2px;
+  }
+
+  &&& {
+    background: transparent;
+    color: #343c6a;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  &&:hover:not(:disabled):not([aria-disabled='true']) {
     color: #0a1551;
+    background: transparent;
+  }
+
+  /* 14px, the same as the text, rather than the usual 16px arrow. */
+  && .bl-dropdown-arrow svg {
+    width: 14px;
+    height: 14px;
   }
 
   && > span:first-of-type {
@@ -207,68 +239,56 @@ export const ControlSpeedSelect = styled(Dropdown).attrs({
     width: max-content;
     min-width: max-content;
     max-width: none;
-    padding: 0;
     overflow: visible;
     text-overflow: clip;
-    text-align: left;
-  }
-
-  /* Value and arrow both fill the 20px trigger and centre their content, so
-     the chevron lines up with the text instead of its baseline. */
-  && > span:first-of-type,
-  && > :last-child {
-    display: inline-flex;
-    align-items: center;
-    align-self: stretch;
-    line-height: 20px;
-  }
-
-  && > :last-child {
-    flex: 0 0 auto;
-    margin-inline-start: 2px;
-    padding: 0;
-  }
-
-  /* Optical nudge: centred geometrically, the chevron still reads high beside
-     "1x", whose glyphs have no descenders. */
-  && svg {
-    display: block;
-    width: 14px;
-    height: 14px;
-    transform: translateY(1px);
   }
 
   &&:disabled,
   &&[aria-disabled='true'] {
     opacity: 0.45;
     cursor: not-allowed;
-    color: #0a1551;
     transition: none;
   }
 `;
 
-// Figma 291:7254 "Skip inactivity": 16px checkbox + 13px label, no chrome.
-export const ControlSkipToggle = styled.div`
+// Toggle for "Skip inactivity" / "Skipping inactivity": borderless like the
+// bar's other controls either way; when on, a check mark comes before the text.
+// Slate, darker navy on hover, like the Back link.
+export const ControlSkipToggle = styled.button`
   display: inline-flex;
   align-items: center;
-  pointer-events: ${({ $locked }) => ($locked ? 'none' : 'auto')};
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: #343c6a;
+  cursor: pointer;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
 
-  label {
-    gap: 6px;
-    color: #0a1551;
-    font-size: 13px;
-    font-weight: 500;
-    white-space: nowrap;
+  svg {
+    width: 14px;
+    height: 14px;
+    flex: 0 0 auto;
   }
 
-  label:hover {
+  &:hover:not(:disabled) {
     color: #0a1551;
   }
 
-  /* Mantine's default label offset (spacing-sm, 12px) is too loose here. */
-  && .mantine-Checkbox-label {
-    padding-inline-start: 6px;
-  }`;
+  /* Only a keyboard focus ring; a click leaves no highlight. */
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+`;
 
 // ---------------------------------------------------------------------------
 // Right rail

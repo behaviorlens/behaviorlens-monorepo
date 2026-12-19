@@ -165,13 +165,17 @@ const InspectOverlay = ({
 
   const handlePointerClick = useCallback(event => {
     const target = targetAtEvent(event);
-    if (!target) {
+    // Clicking empty space, or the element that is already selected, clears
+    // the selection.
+    if (!target || target.nodeId === selectedNodeId) {
+      setSelectedRect(null);
+      onSelectRef.current(null);
       return;
     }
     const described = describe(target.element, target.nodeId);
     setSelectedRect(described.rect);
     onSelectRef.current(described);
-  }, [describe, targetAtEvent]);
+  }, [describe, selectedNodeId, targetAtEvent]);
 
   // Keep the selected outline on the element as the page settles or resizes.
   useEffect(() => {

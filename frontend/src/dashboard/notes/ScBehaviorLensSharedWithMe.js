@@ -1,5 +1,4 @@
 import styled, { css } from 'styled-components';
-import { Link } from 'react-router-dom';
 import { Modal, ModalBody } from '../../ui';
 import {
   ControlIconButton, ControlPlayButton, WorkspaceActionPopoverClose
@@ -555,33 +554,6 @@ export const PaneFoot = styled.div`
   align-items: stretch;
   width: 100%;
   margin-top: auto;
-`;
-
-export const PanePrimary = styled(Link)`
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 32px;
-  padding: 0 12px;
-  white-space: nowrap;
-  border-radius: 4px;
-  background: #0075e3;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: none;
-
-  /* The dashboard Button's primary hover. */
-  &:hover {
-    background: #0062c0;
-  }
-
-  &:focus-visible {
-    outline: 2px solid #9ac7f2;
-    outline-offset: 2px;
-  }
 `;
 
 export const PaneGhost = styled.button`

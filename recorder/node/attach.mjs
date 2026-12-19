@@ -3,7 +3,9 @@
 // forwarded to the same ingest endpoint human sessions use.
 //
 //   const recording = await attachRecorder(context, { apiUrl, projectKey, runId, taskId });
+//   const attemptId = await recording.startAttempt(page, taskId);   // once the start page is open
 //   ... drive the page ...
+//   await recording.endAttempt(page, 'done');   // or gave_up, time_limit, interrupted
 //   await recording.stop(page);   // flushes, ends the session, waits for uploads
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -69,14 +71,30 @@ export const attachRecorder = async (context, {
     await settle(uploads);
     await settle(endings);
   };
+  const sendBatch = (id, batch) => {
+    sessionIds.add(id);
+    const numbered = { ...batch, seq: nextSeq, key: projectKey };
+    nextSeq += 1;
+    return track(uploads, postJson(`${base}/ingest/v1/sessions/${id}/events`, numbered, { compress: true }));
+  };
+  const flush = async page => {
+    await page.evaluate(() => window.BehaviorLens?.flush?.()).catch(() => {});
+    await drain();
+  };
+  let attempt = null;
+  // Marks the start or end of an attempt. The runner writes the event, not the page,
+  // so it is recorded even when the page has crashed.
+  const mark = async (page, tag, payload) => {
+    await flush(page);
+    const meta = { source: 'persona', personaRunId: runId, taskId, studyId, username: label };
+    const event = { type: 5, timestamp: Date.now(), data: { tag, payload } };
+    await sendBatch(sessionId, { meta, events: [event] }).catch(() => {});
+  };
 
   await context.exposeFunction('__blBridge', (kind, pageSessionId, batch) => {
     const id = pageSessionId || sessionId;
     if (kind === 'events') {
-      sessionIds.add(id);
-      const numbered = { ...batch, seq: nextSeq, key: projectKey };
-      nextSeq += 1;
-      return track(uploads, postJson(`${base}/ingest/v1/sessions/${id}/events`, numbered, { compress: true }));
+      return sendBatch(id, batch);
     }
     if (kind === 'end') {
       return track(endings, settle(uploads).then(() => postJson(`${base}/ingest/v1/sessions/${id}/end`, { key: projectKey })));
@@ -92,11 +110,25 @@ export const attachRecorder = async (context, {
     sessionIds: () => [...sessionIds],
     drain,
     // Sends what is buffered in the page without ending the session.
-    async flush(page) {
-      await page.evaluate(() => window.BehaviorLens?.flush?.()).catch(() => {});
-      await drain();
+    flush,
+    // Starts an attempt at a BehaviorLens task (its id on the Tasks page) and returns the
+    // attempt's id. Only one runs at a time. variant names the version of the site, when
+    // there are several to compare.
+    async startAttempt(page, attemptTaskId, { variant } = {}) {
+      if (attempt) throw new Error('End the current attempt before starting another.');
+      attempt = { attemptId: randomBytes(18).toString('hex'), taskId: attemptTaskId };
+      await mark(page, 'bl.task.start', { ...attempt, variant });
+      return attempt.attemptId;
     },
-    // Ends the session: final flush, end call, and every upload finished.
+    // reason: done | gave_up | time_limit | interrupted (the run broke down).
+    async endAttempt(page, reason) {
+      if (!attempt) return;
+      const ending = { ...attempt, reason };
+      attempt = null;
+      await mark(page, 'bl.task.end', ending);
+    },
+    // Ends the session: final flush, end call, and every upload finished. An attempt
+    // still open counts as interrupted.
     async stop(page) {
       await page.evaluate(() => window.BehaviorLens?.stop?.()).catch(() => {});
       await drain();

@@ -1,3 +1,4 @@
+import { OUTCOME_OPTIONS } from '../evaluation/evaluationText';
 import { PRIORITY_FILTER_OPTIONS, REVIEW_STATUS_FILTER_OPTIONS } from '../sessions/behaviorLensSessionFilters';
 
 export const SAVED_FILTER_ID_PARAM = 'savedFilterId';
@@ -14,6 +15,8 @@ export const SAVED_FILTER_FILTER_KEYS = [
   'sitePath',
   'minEvents',
   'duration',
+  'task',
+  'outcome',
   'reviewStatus',
   'reviewer',
   'priority',
@@ -28,6 +31,7 @@ const RANGE_VALUES = ['all', 'today', '7d', '30d'];
 const SORT_VALUES = ['latest', 'oldest', 'events_desc', 'events_asc'];
 const RETIRED_SAVED_FILTER_FILTER_KEYS = ['rageClicks'];
 const REVIEW_STATUS_VALUES = REVIEW_STATUS_FILTER_OPTIONS.map(option => option.value);
+const OUTCOME_VALUES = OUTCOME_OPTIONS.map(option => option.value);
 const PRIORITY_VALUES = PRIORITY_FILTER_OPTIONS.map(option => option.value);
 
 const normalizeOptionalString = value => (typeof value === 'string' ? value.trim() : '');
@@ -94,6 +98,16 @@ export const normalizeSavedFilterFilters = filters => {
   const duration = normalizePositiveInteger(source.duration);
   if (duration) {
     normalized.duration = duration;
+  }
+
+  const task = normalizeOptionalString(source.task);
+  if (task) {
+    normalized.task = task;
+  }
+
+  const outcome = normalizeEnum(source.outcome, OUTCOME_VALUES, '');
+  if (outcome) {
+    normalized.outcome = outcome;
   }
 
   const reviewStatus = normalizeEnum(source.reviewStatus, REVIEW_STATUS_VALUES, '');

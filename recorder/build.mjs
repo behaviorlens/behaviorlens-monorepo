@@ -21,7 +21,8 @@ for (const [index, { entry, file, name }] of entries.entries()) {
     logLevel: 'warn',
     build: {
       outDir: 'dist',
-      emptyOutDir: index === 0,
+      // A watching build runs again on its own, and would delete the other bundle.
+      emptyOutDir: index === 0 && !watch,
       sourcemap: true,
       minify: true,
       target: 'es2019',

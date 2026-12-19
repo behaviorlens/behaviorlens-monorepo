@@ -441,7 +441,6 @@ export const SessionNoteComposer = ({
         <NoteComposerActions>
           <Button
             type="button"
-            size="small"
             colorStyle="secondary"
             variant="outline"
             disabled={!replayReady || creating}
@@ -451,11 +450,10 @@ export const SessionNoteComposer = ({
           </Button>
           <Button
             type="submit"
-            size="small"
             colorStyle="primary"
             variant="filled"
           >
-            Add Note
+            Add note
           </Button>
         </NoteComposerActions>
       )}

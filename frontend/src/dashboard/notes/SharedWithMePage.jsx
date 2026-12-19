@@ -1,13 +1,14 @@
 import React, {
   useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState
 } from 'react';
-import { useHistory, useLocation } from 'react-router-dom';
+import { Link, useHistory, useLocation } from 'react-router-dom';
 import {
   IconFlagFilled,
   IconMagnifyingGlass,
   IconPencilLine,
   IconPlayFilled
 } from '../../ui/icons';
+import { Button } from '../../ui';
 import { UserContext } from '../../contexts/UserContext';
 import {
   listSessions,
@@ -61,7 +62,6 @@ import {
   PaneByLine,
   PaneFoot,
   PaneHead,
-  PanePrimary,
   PaneSessionMetaLine,
   PaneStill,
   PaneTitle,
@@ -956,7 +956,9 @@ const SharedWithMePage = () => {
                 </PreviewNoteSlot>
 
                 <PaneFoot>
-                  <PanePrimary
+                  <Button
+                    as={Link}
+                    fullWidth
                     to={buildSharedItemTarget(
                       selectedItem,
                       getInboxReturnPath(selectedItem.id)
@@ -965,8 +967,8 @@ const SharedWithMePage = () => {
                     aria-label={`Go to session at ${formatReplayTimestamp(selectedItem.offsetSeconds * 1000)}`}
                     onClick={() => setRead(selectedItem.id, true)}
                   >
-                    Go to Session
-                  </PanePrimary>
+                    Go to session
+                  </Button>
                 </PaneFoot>
               </PreviewPaneBody>
             </PreviewPane>

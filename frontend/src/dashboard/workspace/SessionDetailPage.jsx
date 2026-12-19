@@ -78,7 +78,7 @@ import {
 import { readShareMomentOffsetMs } from '../notes/behaviorLensShareMomentUrl';
 import WorkspaceRailSplitter, { useWorkspaceRailWidth } from './WorkspaceRailSplitter';
 import { CUSTOM_EVENT_TAG_COLORS, PLAYBACK_SPEED_OPTIONS } from './sessionDetailConstants';
-import { getListReturnPath } from '../shared/behaviorLensPaths';
+import { getListReturnPath, RAIL_VIEW_QUERY_KEY } from '../shared/behaviorLensPaths';
 
 import {
   REPLAY_UP_NEXT_COUNTDOWN_SECONDS,
@@ -119,10 +119,11 @@ const SessionDetailPage = ({
     setSessionEntered(sessionId).catch(() => {});
   }, [currentUsername, sessionId]);
   const {
-    listReturnPath, sessionSlug, targetedNoteId, targetedReplyId
+    initialRailView, listReturnPath, sessionSlug, targetedNoteId, targetedReplyId
   } = useMemo(() => {
     const detailParams = new URLSearchParams(location.search);
     return {
+      initialRailView: detailParams.get(RAIL_VIEW_QUERY_KEY) || '',
       listReturnPath: getListReturnPath(location.state?.returnTo || detailParams.get('returnTo')),
       sessionSlug: location.state?.slug || detailParams.get('slug') || undefined,
       targetedNoteId: detailParams.get('note') || null,
@@ -145,7 +146,7 @@ const SessionDetailPage = ({
   const replayHasPlayedRef = useRef(false);
   const [payload, setPayload] = useState(null);
   const [upNextState, setUpNextState] = useState(null);
-  // Up next waits while a popover is open (Add Reviewer, Notes & Share), so it
+  // Up next waits while a popover is open (Add reviewer, Notes & Share), so it
   // never leaves the session in the middle of an edit.
   const [actionsPopoverOpen, setActionsPopoverOpen] = useState(false);
   const [notePopoverOpen, setNotePopoverOpen] = useState(false);
@@ -788,6 +789,7 @@ const SessionDetailPage = ({
     eventFilter,
     filteredInsights,
     firstEventTimestamp,
+    initialView: initialRailView,
     meta,
     onHoverEvent: viewMode === HEATMAP_VIEW_HEATMAP ? jumpToEvent : undefined,
     onSeekToEvent: jumpToEvent,
