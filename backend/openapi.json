@@ -2605,8 +2605,8 @@
       "StudyCreate": {
         "properties": {
           "consent_text": {
-            "default": "",
             "maxLength": 20000,
+            "minLength": 1,
             "title": "Consent Text",
             "type": "string"
           },
@@ -2621,12 +2621,15 @@
               "type": "string"
             },
             "maxItems": 20,
+            "minItems": 1,
             "title": "Task Ids",
             "type": "array"
           }
         },
         "required": [
-          "name"
+          "name",
+          "consent_text",
+          "task_ids"
         ],
         "title": "StudyCreate",
         "type": "object"
@@ -2731,14 +2734,7 @@
           },
           "task_versions": {
             "items": {
-              "anyOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "null"
-                }
-              ]
+              "type": "integer"
             },
             "title": "Task Versions",
             "type": "array"
@@ -2762,6 +2758,20 @@
           "updated_at"
         ],
         "title": "StudyOut",
+        "type": "object"
+      },
+      "StudyStatusUpdate": {
+        "properties": {
+          "status": {
+            "const": "closed",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "StudyStatusUpdate",
         "type": "object"
       },
       "StudyStep": {
@@ -2807,45 +2817,6 @@
           "state"
         ],
         "title": "StudyStep",
-        "type": "object"
-      },
-      "StudyUpdate": {
-        "properties": {
-          "consent_text": {
-            "default": "",
-            "maxLength": 20000,
-            "title": "Consent Text",
-            "type": "string"
-          },
-          "name": {
-            "maxLength": 200,
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          },
-          "status": {
-            "enum": [
-              "draft",
-              "open",
-              "closed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
-          "task_ids": {
-            "items": {
-              "type": "string"
-            },
-            "maxItems": 20,
-            "title": "Task Ids",
-            "type": "array"
-          }
-        },
-        "required": [
-          "name",
-          "status"
-        ],
-        "title": "StudyUpdate",
         "type": "object"
       },
       "TabClosed": {
@@ -6245,48 +6216,6 @@
       }
     },
     "/api/v1/projects/{project_ref}/studies/{study_id}": {
-      "delete": {
-        "operationId": "deleteStudy",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "study_id",
-            "required": true,
-            "schema": {
-              "title": "Study Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "project_ref",
-            "required": true,
-            "schema": {
-              "title": "Project Ref",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Delete Study",
-        "tags": [
-          "studies"
-        ]
-      },
       "get": {
         "operationId": "getStudy",
         "parameters": [
@@ -6335,9 +6264,11 @@
         "tags": [
           "studies"
         ]
-      },
+      }
+    },
+    "/api/v1/projects/{project_ref}/studies/{study_id}/status": {
       "put": {
-        "operationId": "updateStudy",
+        "operationId": "closeStudy",
         "parameters": [
           {
             "in": "path",
@@ -6362,7 +6293,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/StudyUpdate"
+                "$ref": "#/components/schemas/StudyStatusUpdate"
               }
             }
           },
@@ -6390,7 +6321,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Update Study",
+        "summary": "Close Study",
         "tags": [
           "studies"
         ]

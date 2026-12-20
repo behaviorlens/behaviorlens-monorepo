@@ -1,7 +1,7 @@
 // Seeds rich showcase data in Demo Shop so every dashboard screen has realistic examples:
 //   tasks            4 tasks covering Site events (with properties & versions), Page path,
 //                    Full URL, Element clicks, multi-rule All, failure rules and time limits
-//   studies          2 studies (one Open with graded Success & Failure attempts, one Draft)
+//   studies          2 studies (one with graded Success & Failure attempts, one nobody has joined)
 //   showcase session 1 full participant visit by Casey Morgan lighting up Session Replay,
 //                    Click Maps, Scroll Maps, Inspect Mode, Activity Log, Task Evaluation
 //                    (Success + evidence clocks + signals), Notes, Mentions, Review & Bookmark
@@ -322,7 +322,9 @@ const ensureTasks = async () => {
 
 const ensureStudies = async tasks => {
   const existing = (await call('GET', '/studies?limit=100')).items || [];
-  const byName = new Map(existing.map(study => [study.name, study]));
+  // A closed study takes nobody any more, so another one takes its place.
+  const byName = new Map(existing
+    .filter(study => study.status !== 'closed').map(study => [study.name, study]));
 
   let checkoutStudy = byName.get('Checkout usability study');
   if (!checkoutStudy) {
@@ -332,25 +334,15 @@ const ensureStudies = async tasks => {
       task_ids: [tasks.buyLamp.id, tasks.addLampToCart.id]
     });
   }
-  if (checkoutStudy.status !== 'open') {
-    checkoutStudy = await call('PUT', `/studies/${checkoutStudy.id}`, {
-      name: checkoutStudy.name,
-      consent_text: checkoutStudy.consent_text,
-      task_ids: checkoutStudy.task_ids,
-      status: 'open'
-    });
-  }
-
-  let draftStudy = byName.get('Catalog navigation study');
-  if (!draftStudy) {
-    draftStudy = await call('POST', '/studies', {
+  if (!byName.has('Catalog navigation study')) {
+    await call('POST', '/studies', {
       name: 'Catalog navigation study',
       consent_text: 'Your navigation on the demo shop is recorded to see how easily people find categories and complete multi-item orders.',
       task_ids: [tasks.findOutdoor.id, tasks.buyTwoItems.id]
     });
   }
 
-  return { checkoutStudy, draftStudy };
+  return checkoutStudy;
 };
 
 const recordStudyAttempt = async (browser, {
@@ -415,7 +407,7 @@ const addReview = async (sessionId, marks) => {
 
 const main = async () => {
   const tasks = await ensureTasks();
-  const { checkoutStudy } = await ensureStudies(tasks);
+  const checkoutStudy = await ensureStudies(tasks);
 
   const marks = {};
   const mark = name => { marks[name] = Date.now(); };

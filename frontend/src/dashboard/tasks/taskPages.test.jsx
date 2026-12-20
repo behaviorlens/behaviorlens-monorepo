@@ -105,8 +105,13 @@ describe('TaskPage', () => {
     await screen.findByLabelText(/^Title/);
     expect(screen.getByLabelText(/^Start at/).value).toBe('http://localhost:5174');
     press('Create task');
-    expect(screen.getByRole('alert').textContent).toBe('Enter a title.');
+    // Each is marked where it is, all at once, and only until it is changed.
+    expect(screen.getAllByRole('alert').map(node => node.textContent)).toEqual([
+      'Enter a title.', 'Write what the person should do.', 'Add at least one success rule.'
+    ]);
+    expect(screen.getByLabelText(/^Title/).getAttribute('aria-invalid')).toBe('true');
     type(/^Title/, 'Open the cart');
+    expect(screen.queryByText('Enter a title.')).toBeNull();
     type(/^Instructions/, 'Find the cart.');
     fireEvent.click(screen.getAllByRole('button', { name: '+ Add rule' })[0]);
     press('Create task');
@@ -233,8 +238,7 @@ describe('TaskPage', () => {
     type('Element selector', '');
     press('Test rules');
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(screen.getByRole('alert').textContent).toContain('Some rules are not finished');
-    expect(screen.getByText(/^Enter the element’s selector/)).toBeTruthy();
+    expect(screen.getByRole('alert').textContent).toMatch(/^Enter the element’s selector/);
     expect(service.tryCriteria).toHaveBeenCalledTimes(3);
   });
 });

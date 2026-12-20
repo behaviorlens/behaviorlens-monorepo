@@ -22,7 +22,6 @@ const openStudy = async project => {
   });
   const body = { name: 'Study', consent_text: CONSENT, task_ids: [task.id] };
   const study = await call('POST', `${base}/studies`, body);
-  await call('PUT', `${base}/studies/${study.id}`, { ...body, status: 'open' });
   return { study, task };
 };
 
@@ -215,7 +214,6 @@ test('a participant agrees, does two tasks, and leaves a clean recording behind'
     const findRule = { type: 'url_matches', part: 'path', match: 'equals', value: '/products/none' };
     const find = await taskFor('Find the umbrella', 'none', findRule);
     const study = await call('POST', `${base}/studies`, { name: 'Shop study', consent_text: CONSENT, task_ids: [buy.id, find.id] });
-    await call('PUT', `${base}/studies/${study.id}`, { name: study.name, consent_text: CONSENT, task_ids: study.task_ids, status: 'open' });
 
     // The shop records into this project instead of the demo one.
     await recordInto(context, project.ingest_key);

@@ -510,7 +510,7 @@ export const OptionalBadge = styled.span`
 
 export const GradingSectionCopy = styled.p`
   margin: -6px 0 2px;
-  color: #6f76a7;
+  color: ${({ $problem }) => ($problem ? '#dc2626' : '#6f76a7')};
   font-size: 13px;
   line-height: 1.45;
 `;
@@ -1063,10 +1063,12 @@ export const VersionBadge = styled.span`
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  color: ${({ $current }) => ($current ? '#0062c0' : '#343c6a')};
+  color: ${({ $current }) => ($current ? '#0062c0' : '#4f568a')};
   background: ${({ $current }) => ($current ? '#e6f4ff' : '#e3e5f5')};
   font-size: 11px;
   font-weight: 600;
+  /* A whole number: an inherited 16.5px puts the text a pixel too high. */
+  line-height: 16px;
   white-space: nowrap;
 `;
 

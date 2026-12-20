@@ -32,33 +32,50 @@ const timeLimitProblem = form => {
     : 'The time limit can be 10 seconds to 120 minutes, such as 5 or 0.5.';
 };
 
-// What is wrong with the rules and the time limit: { message, rules: { ruleId: problem } }.
-export const gradingProblems = form => {
-  const rules = { ...criteriaProblems(form.success), ...criteriaProblems(form.failure) };
-  if (form.success.rules.length === 0) return { message: 'Add at least one success rule.', rules };
-  if (Object.keys(rules).length > 0) {
-    return { message: 'Some rules are not finished. They are marked.', rules };
-  }
-  return { message: timeLimitProblem(form), rules };
+const withoutEmpty = problems => Object.fromEntries(
+  Object.entries(problems).filter(([, problem]) => problem)
+);
+
+// What is wrong with the rules and the time limit, each shown where it is:
+// { fields: { field: problem }, rules: { ruleOrGroupId: problem } }.
+export const gradingProblems = form => ({
+  fields: withoutEmpty({ timeLimit: timeLimitProblem(form) }),
+  rules: withoutEmpty({
+    [form.success.id]: form.success.rules.length === 0 ? 'Add at least one success rule.' : '',
+    ...criteriaProblems(form.success),
+    ...criteriaProblems(form.failure)
+  })
+});
+
+const titleProblem = title => {
+  if (!title) return 'Enter a title.';
+  return title.length > 200 ? 'A title can have at most 200 characters.' : '';
 };
 
-const detailsProblem = form => {
-  const title = form.title.trim();
-  const instructions = form.instructions.trim();
-  if (!title) return 'Enter a title.';
-  if (title.length > 200) return 'A title can have at most 200 characters.';
+const instructionsProblem = instructions => {
   if (!instructions) return 'Write what the person should do.';
-  if (instructions.length > 5000) return 'The instructions can have at most 5000 characters.';
-  return toOrigin(form.startUrl)
-    ? ''
-    : 'Enter the full address to start at, beginning with http:// or https://.';
+  return instructions.length > 5000 ? 'The instructions can have at most 5000 characters.' : '';
 };
 
 // The same, for the whole form.
 export const taskProblems = form => {
   const grading = gradingProblems(form);
-  return { message: detailsProblem(form) || grading.message, rules: grading.rules };
+  return {
+    fields: withoutEmpty({
+      title: titleProblem(form.title.trim()),
+      instructions: instructionsProblem(form.instructions.trim()),
+      startUrl: toOrigin(form.startUrl)
+        ? ''
+        : 'Enter the full address to start at, beginning with http:// or https://.',
+      ...grading.fields
+    }),
+    rules: grading.rules
+  };
 };
+
+export const hasProblems = ({ fields, rules }) => (
+  Object.keys(fields).length > 0 || Object.keys(rules).length > 0
+);
 
 export const gradingFromForm = form => ({
   successCriteria: criteriaFromGroup(form.success),

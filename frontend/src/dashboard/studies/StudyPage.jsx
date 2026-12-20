@@ -2,48 +2,50 @@ import React, {
   useCallback, useEffect, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import { useHistory, useLocation, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import {
-  Alert, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, InputText, CenteredLoader, Textarea
+  Alert, Button, CenteredLoader, ConfirmationDialog, Tooltip
 } from '../../ui';
-import { IconAngleLeft, IconCheck, IconCopyFilled } from '../../ui/icons';
+import { IconCheck, IconCopyFilled } from '../../ui/icons';
 import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 import {
-  createStudy, deleteStudy, getStudy, listTasks, updateStudy
+  closeStudy, getStudy, listTasks
 } from '../../services/BehaviorLensService';
+import { SelectorCopyIcon } from '../page-insights/ScBehaviorLensPageInsights';
 import {
-  CopyFailedNote, ProjectActions, ProjectCard, ProjectCardTitle, ProjectCopy, ProjectForm
+  CopyFailedNote, InvitationLinkBox, ProjectActions
 } from '../project/ScBehaviorLensProject';
 import { apiErrorMessage } from '../project/projectHelpers';
-import { studiesPath, studyLinkPath, studyPath } from '../shared/behaviorLensPaths';
+import { studyLinkPath } from '../shared/behaviorLensPaths';
+import { TaskFooterBar, VersionBadge, WidePage } from '../tasks/ScBehaviorLensTasks';
+import AllStudiesLink from './AllStudiesLink';
 import {
-  BackLink, GroupHeader, Note, ProseField, WidePage
-} from '../tasks/ScBehaviorLensTasks';
+  SetupLabel,
+  SetupTask,
+  SetupTasks,
+  StatusTag,
+  StudyHeaderCard,
+  StudyHeaderIdentity,
+  StudyHeaderRow,
+  StudyHeaderSection,
+  StudyHeaderTasksSection,
+  StudyHeaderTitle,
+  StudyLinkLabel,
+  StudyLinkRow
+} from './ScBehaviorLensStudies';
 import StudyResults from './StudyResults';
-import StudyTasksField from './StudyTasksField';
-import { StatusTag } from './ScBehaviorLensStudies';
 import { STUDY_STATUS_LABELS } from './studyHelpers';
 
-
-const toForm = study => ({
-  name: study?.name || '',
-  consentText: study?.consent_text || '',
-  taskIds: study?.task_ids || []
-});
-
-const AllStudiesLink = () => (
-  <BackLink to={studiesPath()} aria-label="Back to Studies">
-    <IconAngleLeft aria-hidden="true" />
-    Back
-  </BackLink>
-);
-
-// The link participants open. It works while the study is open.
-const StudyLinkCard = ({ study }) => {
+// Top card: study name, status pill, Close study action, participant link (while open),
+// and the Tasks section showing the pinned task versions.
+const StudyHeader = ({
+  busy = false, onClose, study, tasks
+}) => {
   const [copied, setCopied] = useState(false);
   const [failed, setFailed] = useState(false);
   const timerRef = useRef(null);
   const url = `${window.location.origin}${studyLinkPath(study.link_token)}`;
+  const isOpen = study.status === 'open';
 
   useEffect(() => () => clearTimeout(timerRef.current), []);
 
@@ -56,66 +58,108 @@ const StudyLinkCard = ({ study }) => {
   });
 
   return (
-    <ProjectCard aria-labelledby="study-link-title">
-      <ProjectCardTitle id="study-link-title">Participant link</ProjectCardTitle>
-      <ProjectCopy>
-        {study.status === 'open'
-          ? 'Send this to the people who take part. They need no account, and one link is for everyone.'
-          : 'The study is closed, so this link does not work now.'}
-      </ProjectCopy>
-      <ProjectActions>
-        <InputText
-          readOnly
-          aria-label="Participant link"
-          value={url}
-          style={{ flex: '1 1 320px' }}
-          onFocus={event => event.target.select()}
-        />
-        <Button
-          variant="outline"
-          colorStyle="secondary"
-          startIcon={copied ? IconCheck : IconCopyFilled}
-          onClick={copy}
-        >
-          Copy link
-        </Button>
-      </ProjectActions>
-      {failed && (
-        <CopyFailedNote role="status">
-          Your browser blocked copying. Select the link and copy it yourself.
-        </CopyFailedNote>
+    <StudyHeaderCard aria-labelledby="study-header-title">
+      <StudyHeaderSection>
+        <StudyHeaderRow>
+          <StudyHeaderIdentity>
+            <StudyHeaderTitle id="study-header-title">{study.name}</StudyHeaderTitle>
+            <StatusTag size="small" $status={study.status}>
+              {STUDY_STATUS_LABELS[study.status]}
+            </StatusTag>
+          </StudyHeaderIdentity>
+        </StudyHeaderRow>
+        {isOpen && (
+          <>
+            <StudyLinkRow>
+              <StudyLinkLabel>Participant link</StudyLinkLabel>
+              {/* The Members page's invitation link box: a click anywhere copies, the button's included. */}
+              <InvitationLinkBox $copyable onClick={copy}>
+                <input readOnly aria-label="Participant link" value={url} />
+                <button type="button" aria-label={copied ? 'Link copied' : 'Copy link'}>
+                  <SelectorCopyIcon aria-hidden="true">
+                    {copied ? <IconCheck /> : <IconCopyFilled />}
+                  </SelectorCopyIcon>
+                </button>
+              </InvitationLinkBox>
+            </StudyLinkRow>
+            {failed && (
+              <CopyFailedNote role="status">
+                Your browser blocked copying. Select the link and copy it yourself.
+              </CopyFailedNote>
+            )}
+          </>
+        )}
+      </StudyHeaderSection>
+
+      <StudyHeaderTasksSection aria-labelledby="study-tasks-heading">
+        <SetupLabel id="study-tasks-heading">Tasks</SetupLabel>
+        <SetupTasks aria-labelledby="study-tasks-heading">
+          {tasks.map((task, index) => {
+            const version = study.task_versions[index];
+            const edited = Boolean(task.version && task.version !== version);
+            const note = `Edited since, now at version ${task.version}. Participants still get version ${version}.`;
+            return (
+              <SetupTask key={task.id} data-testid="study-task">
+                <span>{`${index + 1}. ${task.title}`}</span>
+                {edited ? (
+                  <Tooltip
+                    as={VersionBadge}
+                    title={note}
+                    role="note"
+                    aria-label={`Version ${version}. ${note}`}
+                    data-testid="study-task-version"
+                  >
+                    {`Version ${version}`}
+                  </Tooltip>
+                ) : (
+                  <VersionBadge $current>{`Version ${version}`}</VersionBadge>
+                )}
+              </SetupTask>
+            );
+          })}
+        </SetupTasks>
+      </StudyHeaderTasksSection>
+
+      {isOpen && (
+        <TaskFooterBar>
+          <Button variant="outline" colorStyle="error" disabled={busy} onClick={onClose}>
+            Close study
+          </Button>
+        </TaskFooterBar>
       )}
-    </ProjectCard>
+    </StudyHeaderCard>
   );
 };
 
-StudyLinkCard.propTypes = {
-  study: PropTypes.object.isRequired
+StudyHeader.propTypes = {
+  busy: PropTypes.bool,
+  onClose: PropTypes.func.isRequired,
+  study: PropTypes.object.isRequired,
+  // The study's own tasks, in its order.
+  tasks: PropTypes.arrayOf(PropTypes.shape({
+    id: PropTypes.string.isRequired,
+    title: PropTypes.string.isRequired,
+    version: PropTypes.number
+  })).isRequired
 };
 
-// Creates a study, or shows one: its tasks, its link once it is open, and its results.
-const StudyEditor = ({ studyId = null }) => {
-  const history = useHistory();
-  const location = useLocation();
+// A study: header + link + tasks card, and unified results card. It can only be read and closed.
+const StudyView = ({ studyId }) => {
   const [study, setStudy] = useState(null);
   const [tasks, setTasks] = useState([]);
-  const [form, setForm] = useState(null);
   const [loadError, setLoadError] = useState('');
-  // Which button is at work: 'save', 'open', 'close' or none.
-  const [busy, setBusy] = useState('');
+  const [closing, setClosing] = useState(false);
   const [error, setError] = useState('');
-  const [saved, setSaved] = useState(location.state?.created ? 'The study was created.' : '');
-  const [confirming, setConfirming] = useState('');
+  const [saved, setSaved] = useState('');
+  const [confirming, setConfirming] = useState(false);
   const messagesRef = useRef(null);
 
   const load = useCallback(() => {
     setLoadError('');
-    return Promise.all([listTasks(), studyId ? getStudy(studyId) : null])
+    return Promise.all([listTasks(), getStudy(studyId)])
       .then(([{ items }, loaded]) => {
         setTasks(items);
         setStudy(loaded);
-        // Never over something typed meanwhile.
-        setForm(current => current || toForm(loaded));
       })
       .catch(problem => setLoadError(apiErrorMessage(problem, 'The study could not be loaded.')));
   }, [studyId]);
@@ -128,70 +172,19 @@ const StudyEditor = ({ studyId = null }) => {
     if (error || saved) messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [error, saved]);
 
-  const change = changes => {
-    setForm(current => ({ ...current, ...changes }));
-    setSaved('');
-  };
-
-  const send = (action, request, message) => {
-    if (busy) return;
-    setBusy(action);
+  const close = () => {
+    if (closing) return;
+    setClosing(true);
     setError('');
-    setSaved('');
-    request()
+    closeStudy(studyId)
       .then(stored => {
-        setBusy('');
-        setConfirming('');
-        if (!study) {
-          history.replace(studyPath(stored.id), { created: true });
-          return;
-        }
         setStudy(stored);
-        setForm(toForm(stored));
-        setSaved(message);
+        setSaved('The study is closed. Its results stay.');
       })
-      .catch(problem => {
-        setBusy('');
-        setConfirming('');
-        setError(apiErrorMessage(problem, 'The study could not be saved. Try again.'));
-        // Someone may have taken part since this page was opened.
-        if (problem?.response?.data?.errorCode === 'STUDY_HAS_PARTICIPANTS') {
-          getStudy(study.id).then(setStudy).catch(() => {});
-        }
-      });
-  };
-
-  const save = (action, status, message) => {
-    if (!form.name.trim()) {
-      setError('Enter a name.');
-      return;
-    }
-    const body = { name: form.name.trim(), consentText: form.consentText.trim(), taskIds: form.taskIds };
-    send(
-      action,
-      () => (study ? updateStudy(study.id, { ...body, status }) : createStudy(body)),
-      message
-    );
-  };
-
-  // Closing keeps what is stored: it never saves edits that are still being typed.
-  const close = () => send(
-    'close',
-    () => updateStudy(study.id, {
-      name: study.name, consentText: study.consent_text, taskIds: study.task_ids, status: 'closed'
-    }),
-    'The study is closed. Its results stay.'
-  );
-
-  const remove = () => {
-    setBusy('delete');
-    setError('');
-    deleteStudy(study.id)
-      .then(() => history.replace(studiesPath()))
-      .catch(problem => {
-        setBusy('');
-        setConfirming('');
-        setError(apiErrorMessage(problem, 'The study could not be deleted. Try again.'));
+      .catch(problem => setError(apiErrorMessage(problem, 'The study could not be closed. Try again.')))
+      .finally(() => {
+        setClosing(false);
+        setConfirming(false);
       });
   };
 
@@ -206,7 +199,7 @@ const StudyEditor = ({ studyId = null }) => {
       </WidePage>
     );
   }
-  if (!form) {
+  if (!study) {
     return (
       <WidePage>
         <CenteredLoader />
@@ -214,9 +207,7 @@ const StudyEditor = ({ studyId = null }) => {
     );
   }
 
-  const status = study?.status || 'draft';
-  const fixed = Boolean(study?.participant_count);
-  const studyTasks = (study?.task_ids || []).map(id => tasks.find(task => task.id === id)
+  const studyTasks = study.task_ids.map(id => tasks.find(task => task.id === id)
     || { id, title: 'Another task' });
 
   return (
@@ -229,136 +220,32 @@ const StudyEditor = ({ studyId = null }) => {
         </div>
       )}
 
-      {study && status !== 'draft' && <StudyLinkCard study={study} />}
-      {study && status !== 'draft' && <StudyResults studyId={study.id} tasks={studyTasks} />}
-
-      <ProjectCard aria-labelledby="study-setup-title">
-        <GroupHeader>
-          <ProjectCardTitle id="study-setup-title">{study ? study.name : 'New study'}</ProjectCardTitle>
-          {study && (
-            <StatusTag size="small" $status={status}>{STUDY_STATUS_LABELS[status]}</StatusTag>
-          )}
-        </GroupHeader>
-        <ProjectForm
-          noValidate
-          onSubmit={event => {
-            event.preventDefault();
-            save('save', status, 'Saved.');
-          }}
-        >
-          <FormControl id="study-name" required>
-            <FormLabel>Name</FormLabel>
-            <InputText
-              maxLength={200}
-              placeholder="Checkout study"
-              value={form.name}
-              onChange={event => change({ name: event.target.value })}
-            />
-            <FormHelperText>Participants see it too.</FormHelperText>
-          </FormControl>
-          <FormControl id="study-consent">
-            <FormLabel>Consent text</FormLabel>
-            <ProseField $rows={6}>
-              <Textarea
-                disabled={fixed}
-                maxLength={20000}
-                placeholder="Say who is asking, what is recorded, how long it is kept, and that they can stop at any time."
-                value={form.consentText}
-                onChange={event => change({ consentText: event.target.value })}
-              />
-            </ProseField>
-            <FormHelperText>People read this and agree to it before anything is recorded.</FormHelperText>
-          </FormControl>
-          <FormControl>
-            <FormLabel htmlFor="study-add-task">Tasks, in the order people get them</FormLabel>
-            <StudyTasksField
-              disabled={fixed}
-              tasks={tasks}
-              taskIds={form.taskIds}
-              versions={study?.task_versions}
-              onChange={taskIds => change({ taskIds })}
-            />
-          </FormControl>
-          {fixed && (
-            <Note>
-              People have taken part, so the tasks and the consent text are fixed. Editing a task
-              does not change what participants of this study are asked. You can still rename the
-              study, close it or open it again.
-            </Note>
-          )}
-          <ProjectActions>
-            <Button type="submit" loader={busy === 'save'} loaderText="Saving" disabled={Boolean(busy)}>
-              {study ? 'Save study' : 'Create study'}
-            </Button>
-            {study && status !== 'open' && (
-              <Button
-                variant="outline"
-                colorStyle="secondary"
-                loader={busy === 'open'}
-                loaderText="Opening"
-                disabled={Boolean(busy)}
-                onClick={() => save('open', 'open', 'The study is open. Send the link to the people who take part.')}
-              >
-                {status === 'closed' ? 'Save and open again' : 'Save and open'}
-              </Button>
-            )}
-            {study && status === 'open' && (
-              <Button
-                variant="outline"
-                colorStyle="secondary"
-                disabled={Boolean(busy)}
-                onClick={() => setConfirming('close')}
-              >
-                Close study
-              </Button>
-            )}
-            {study && !fixed && (
-              <Button
-                variant="outline"
-                colorStyle="error"
-                disabled={Boolean(busy)}
-                onClick={() => setConfirming('delete')}
-              >
-                Delete study
-              </Button>
-            )}
-          </ProjectActions>
-        </ProjectForm>
-      </ProjectCard>
+      <StudyHeader busy={closing} study={study} tasks={studyTasks} onClose={() => setConfirming(true)} />
+      <StudyResults closed={study.status === 'closed'} studyId={study.id} tasks={studyTasks} />
 
       <ConfirmationDialog
-        isOpen={confirming === 'close'}
+        isOpen={confirming}
         title="Close this study?"
-        description="Nobody can join, or start another task. Someone in the middle of a task can finish it. You can open the study again."
+        description="Nobody can join, or start another task. Someone in the middle of a task can finish it. A closed study cannot be opened again."
         confirmText="Close study"
         confirmLoadingText="Closing"
-        isConfirming={busy === 'close'}
-        onCancel={() => setConfirming('')}
-        onConfirm={close}
-      />
-      <ConfirmationDialog
-        isOpen={confirming === 'delete'}
-        title="Delete this study?"
-        description="Its link stops working. The tasks stay. It cannot be undone."
-        confirmText="Delete study"
-        confirmLoadingText="Deleting"
         confirmButtonProps={{ colorStyle: 'error', variant: 'outline' }}
-        isConfirming={busy === 'delete'}
-        onCancel={() => setConfirming('')}
-        onConfirm={remove}
+        isConfirming={closing}
+        onCancel={() => setConfirming(false)}
+        onConfirm={close}
       />
     </WidePage>
   );
 };
 
-StudyEditor.propTypes = {
-  studyId: PropTypes.string
+StudyView.propTypes = {
+  studyId: PropTypes.string.isRequired
 };
 
-// Each study, and the new one, starts with its own state.
+// Each study starts with its own state.
 const StudyPage = () => {
   const { studyId } = useParams();
-  return <StudyEditor key={studyId || 'new'} studyId={studyId || null} />;
+  return <StudyView key={studyId} studyId={studyId} />;
 };
 
 export default StudyPage;

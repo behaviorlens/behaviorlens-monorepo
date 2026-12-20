@@ -4,7 +4,7 @@ import React, {
 import { flushSync } from 'react-dom';
 import PropTypes from 'prop-types';
 import {
-  Alert, Avatar, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, Loader
+  Alert, Avatar, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, CenteredLoader
 } from '../../ui';
 import {
   formatSessionNoteDate,
@@ -532,12 +532,7 @@ export const SessionNotesStateGate = ({ children, controller }) => {
   const { loadNotes, notesError, notesLoading } = controller;
 
   if (notesLoading) {
-    return (
-      <ReviewLoading role="status">
-        <Loader size="small" />
-        <span>Loading notes...</span>
-      </ReviewLoading>
-    );
+    return <CenteredLoader />;
   }
   if (notesError) {
     return (

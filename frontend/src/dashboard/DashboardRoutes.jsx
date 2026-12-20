@@ -5,6 +5,7 @@ import SessionDetailPage from './workspace/SessionDetailPage';
 import SharedWithMePage from './notes/SharedWithMePage';
 import ProjectSettingsPage from './project/ProjectSettingsPage';
 import ProjectMembersPage from './project/ProjectMembersPage';
+import NewStudyPage from './studies/NewStudyPage';
 import StudiesPage from './studies/StudiesPage';
 import StudyPage from './studies/StudyPage';
 import TaskPage from './tasks/TaskPage';
@@ -67,7 +68,8 @@ const BehaviorLensShellRoutes = () => {
           <Route exact path={TASKS_ROUTE} component={TasksPage} />
           <Route exact path={[NEW_TASK_ROUTE, TASK_ROUTE]} component={TaskPage} />
           <Route exact path={STUDIES_ROUTE} component={StudiesPage} />
-          <Route exact path={[NEW_STUDY_ROUTE, STUDY_DETAIL_ROUTE]} component={StudyPage} />
+          <Route exact path={NEW_STUDY_ROUTE} component={NewStudyPage} />
+          <Route exact path={STUDY_DETAIL_ROUTE} component={StudyPage} />
         </Switch>
       </BehaviorLensShell>
     </BehaviorLensSavedFiltersProvider>

@@ -8,7 +8,7 @@ import {
   IconPencilLine,
   IconPlayFilled
 } from '../../ui/icons';
-import { Button } from '../../ui';
+import { Button, CenteredLoader } from '../../ui';
 import { UserContext } from '../../contexts/UserContext';
 import {
   listSessions,
@@ -42,15 +42,6 @@ import {
   SharedMessage,
   SharedMessageBlock,
   SharedSearchWrap,
-  SharedSkeletonAction,
-  SharedSkeletonAvatar,
-  SharedSkeletonBlock,
-  SharedSkeletonBody,
-  SharedSkeletonCard,
-  SharedSkeletonMedia,
-  SharedSkeletonPreview,
-  SharedSkeletonPreviewBody,
-  SharedSkeletonRow,
   SharedTitle,
   SharedTitleLink,
   SharedToolbar,
@@ -193,26 +184,6 @@ const findInboxItem = async (itemId, offset = 0) => {
 // different routes. Below it the page behaves exactly as it did — a row is a
 // link to the replay.
 const PREVIEW_MIN_WIDTH = 880;
-const LOADING_ROWS = [
-  {
-    id: 'one', title: '72%', byline: '46%', message: '88%', path: '64%'
-  },
-  {
-    id: 'two', title: '58%', byline: '38%', message: '76%', path: '52%'
-  },
-  {
-    id: 'three', title: '78%', byline: '51%', message: '92%', path: '68%'
-  },
-  {
-    id: 'four', title: '64%', byline: '43%', message: '81%', path: '57%'
-  },
-  {
-    id: 'five', title: '74%', byline: '48%', message: '86%', path: '61%'
-  },
-  {
-    id: 'six', title: '61%', byline: '40%', message: '79%', path: '55%'
-  }
-];
 
 const useSharedInboxPageState = () => {
   const history = useHistory();
@@ -265,6 +236,9 @@ const SharedWithMePage = () => {
   const [usersByUsername, setUsersByUsername] = useState(new Map());
   const layoutRef = useRef(null);
   const selectedCardRef = useRef(null);
+  // How the next selection scrolls the list: 'center' once it has loaded, 'nearest'
+  // for the arrow keys, null for a click, which leaves the list where it is.
+  const selectionScrollRef = useRef('center');
   const selectedParamRef = useRef(selectedParam);
   selectedParamRef.current = selectedParam;
   const [refreshTick, setRefreshTick] = useState(0);
@@ -611,6 +585,9 @@ const SharedWithMePage = () => {
       const current = items.findIndex(item => item.id === selectedItem?.id);
       const step = event.key === 'ArrowDown' ? 1 : -1;
       const next = Math.min(items.length - 1, Math.max(0, current + step));
+      selectionScrollRef.current = 'nearest';
+      // Leave the link of the note clicked before, so Enter opens the one selected now.
+      if (tag === 'A') event.target.blur();
       selectItem(items[next].id);
     };
     window.addEventListener('keydown', onKeyDown);
@@ -631,6 +608,7 @@ const SharedWithMePage = () => {
     }
     event.preventDefault();
     const isUnselecting = selectedItem?.id === item.id;
+    selectionScrollRef.current = null;
     selectItem(isUnselecting ? '' : item.id);
     if (isUnselecting && event.detail > 0) {
       event.currentTarget.blur();
@@ -644,12 +622,13 @@ const SharedWithMePage = () => {
   } = useScrollEdgeFades(`${loading}:${items.map(item => item.id).join(':')}`);
 
   useLayoutEffect(() => {
-    if (loading || !selectedItem || !selectedCardRef.current) return;
-
-    selectedCardRef.current.scrollIntoView({
-      block: 'center',
-      inline: 'nearest'
-    });
+    if (loading) {
+      selectionScrollRef.current = 'center';
+      return;
+    }
+    const block = selectionScrollRef.current;
+    selectionScrollRef.current = null;
+    if (block) selectedCardRef.current?.scrollIntoView({ block, inline: 'nearest' });
   }, [loading, selectedItem?.id]);
 
   return (
@@ -713,57 +692,7 @@ const SharedWithMePage = () => {
       </VisuallyHidden>
 
       {loading ? (
-        <SharedLayout
-          data-pane={String(showLoadingPane)}
-          role="status"
-          aria-label="Loading Mentions & Notes"
-        >
-          <SharedListColumn $hasPane={showLoadingPane} aria-hidden="true">
-            <SharedList>
-              {LOADING_ROWS.map(row => (
-                <SharedSkeletonCard key={row.id}>
-                  <SharedSkeletonAvatar $width={40} $height={40} />
-                  <SharedSkeletonBody>
-                    <SharedSkeletonRow>
-                      <SharedSkeletonBlock $width={row.title} $height={14} />
-                      <SharedSkeletonBlock $width={16} $height={16} />
-                    </SharedSkeletonRow>
-                    <SharedSkeletonBlock $width={row.byline} $height={11} />
-                    <SharedSkeletonBlock $width={row.message} $height={13} />
-                    <SharedSkeletonRow>
-                      <SharedSkeletonBlock $width={60} $height={25} />
-                      <SharedSkeletonBlock $width={row.path} $height={11} />
-                    </SharedSkeletonRow>
-                  </SharedSkeletonBody>
-                </SharedSkeletonCard>
-              ))}
-            </SharedList>
-          </SharedListColumn>
-          {showLoadingPane && (
-            <SharedSkeletonPreview aria-hidden="true">
-              <PreviewPaneBody>
-                <SharedSkeletonPreviewBody>
-                  <SharedSkeletonBlock $width="76%" $height={16} />
-                  <SharedSkeletonRow>
-                    <SharedSkeletonAvatar $width={20} $height={20} />
-                    <SharedSkeletonBlock $width="38%" $height={11} />
-                  </SharedSkeletonRow>
-                  <SharedSkeletonMedia />
-                  <SharedSkeletonBlock $width="100%" $height={64} />
-                  <SharedSkeletonBlock $width="28%" $height={14} />
-                  <SharedSkeletonBlock $width="82%" $height={12} />
-                  <SharedSkeletonBlock $width="68%" $height={12} />
-                  <SharedSkeletonBlock $width="100%" $height={34} />
-                  <SharedSkeletonBlock $width="100%" $height={1} />
-                  <SharedSkeletonBlock $width="100%" $height={16} />
-                  <SharedSkeletonBlock $width="92%" $height={16} />
-                  <SharedSkeletonBlock $width="86%" $height={16} />
-                </SharedSkeletonPreviewBody>
-                <SharedSkeletonAction $width="100%" $height={32} />
-              </PreviewPaneBody>
-            </SharedSkeletonPreview>
-          )}
-        </SharedLayout>
+        <CenteredLoader aria-label="Loading Mentions & Notes" />
       ) : loadError ? (
         <SharedEmpty role="alert">
           <strong>{loadError}</strong>

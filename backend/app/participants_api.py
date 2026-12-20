@@ -29,7 +29,7 @@ from app.collab import new_id, now
 from app.models import Participant, Project, Study, StudyTask, Task, TaskAttempt, TaskVersion
 from app.ratelimit import RateLimiter, get_rate_limiter
 from app.session_lifecycle import get_enqueue_evaluation
-from app.study_tasks import AssignedTask, assigned_tasks, fix_versions, starts_on_allowed_site
+from app.study_tasks import AssignedTask, assigned_tasks, starts_on_allowed_site
 
 router = APIRouter(prefix="/api/v1/study-links/{token}", tags=["participants"])
 
@@ -89,7 +89,7 @@ class TabClosed(BaseModel):
 def _study(db: Session, limiter: RateLimiter, token: str, lock: bool = False) -> Study:
     query = select(Study).where(Study.link_token == token)
     study = db.scalar(query.with_for_update() if lock else query)
-    if study is None or study.status == "draft":
+    if study is None:
         raise AuthError(404, "STUDY_LINK_INVALID", "This study link is not valid.")
     if not limiter.allow(f"study:{study.id}"):
         raise too_many_attempts()
@@ -195,10 +195,7 @@ def join_study(
         raise AuthError(
             409, "CONSENT_CHANGED", "The consent text has just changed. Please read it again."
         )
-    tasks = assigned_tasks(db, study.id)
-    _check_recorded(db, study, tasks)
-    # From the first participant on, everyone gets these.
-    fix_versions(db, study.id, tasks)
+    _check_recorded(db, study, assigned_tasks(db, study.id))
     secret = secrets.token_urlsafe(32)
     db.add(
         Participant(

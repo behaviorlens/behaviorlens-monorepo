@@ -500,9 +500,9 @@ class Study(Base):
         ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
     )
     name: Mapped[str] = mapped_column(String(200), nullable=False)
-    consent_text: Mapped[str] = mapped_column(Text, nullable=False, default="")
-    # draft -> open (takes participants) <-> closed
-    status: Mapped[str] = mapped_column(String(16), nullable=False, default="draft")
+    consent_text: Mapped[str] = mapped_column(Text, nullable=False)
+    # "open" (takes participants) from the start, then "closed" for good
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
     # In the link participants get. Kept as it is, so members can copy the link again.
     link_token: Mapped[str] = mapped_column(String(64), nullable=False, default=_link_token)
     created_by_id: Mapped[uuid.UUID | None] = mapped_column(
@@ -525,11 +525,11 @@ class StudyTask(Base):
         ForeignKey("projects.id", ondelete="CASCADE"), nullable=False, index=True
     )
     position: Mapped[int] = mapped_column(Integer, nullable=False)
-    # Null until someone takes part: the study then still follows the task.
-    task_version_id: Mapped[str | None] = mapped_column(
-        ForeignKey("task_versions.id", name="fk_study_tasks_task_version_id")
+    # The task as it was when the study was created.
+    task_version_id: Mapped[str] = mapped_column(
+        ForeignKey("task_versions.id", name="fk_study_tasks_task_version_id"), nullable=False
     )
-    title: Mapped[str | None] = mapped_column(String(200))
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
 
 
 class Participant(Base):

@@ -275,7 +275,7 @@ const RuleEditor = ({
         </RemoveButton>
       </RuleFields>
       {rule.type === 'custom_event' && <CustomEventFields rule={rule} onChange={onChange} />}
-      {problem && <Problem>{problem}</Problem>}
+      {problem && <Problem role="alert">{problem}</Problem>}
     </RuleItem>
   );
 };
@@ -305,6 +305,7 @@ const CriteriaEditor = ({
   const setRules = rules => onChange({ ...group, rules });
   const full = group.rules.length >= MAX_GROUP_RULES;
   const showMatchSwitch = group.rules.length > 1;
+  const groupProblem = problems[group.id];
 
   const matchSwitch = showMatchSwitch && (
     <MatchControl>
@@ -332,9 +333,13 @@ const CriteriaEditor = ({
           {matchSwitch}
         </GradingSectionHeader>
       )}
-      {description && <GradingSectionCopy>{description}</GradingSectionCopy>}
+      {/* A problem with the whole group replaces its description, as a field's does its hint. */}
+      {(groupProblem || description) && (
+        <GradingSectionCopy $problem={Boolean(groupProblem)} role={groupProblem ? 'alert' : undefined}>
+          {groupProblem || description}
+        </GradingSectionCopy>
+      )}
       {!title && matchSwitch}
-      {problems[group.id] && <Problem>{problems[group.id]}</Problem>}
       {group.rules.length > 0 && (
         <RuleList>
           {group.rules.map(rule => (

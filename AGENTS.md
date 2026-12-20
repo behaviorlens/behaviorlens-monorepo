@@ -189,8 +189,8 @@ Paths are relative to `frontend/src`.
   - `tasks/`: `TasksPage.jsx`, `TaskPage.jsx` (create and edit), the rule editor
     `CriteriaEditor.jsx` with `PickRuleDialog.jsx` and `TestRulesDialog.jsx`; `taskCriteria.js`
     turns API criteria into the editor's model and back, `taskForm.js` checks the form.
-  - `studies/`: `StudiesPage.jsx`, `StudyPage.jsx` (create, edit, open, close), `StudyResults.jsx`,
-    `studyHelpers.js`.
+  - `studies/`: `StudiesPage.jsx`, `NewStudyPage.jsx` (set up and open), `StudyPage.jsx` (link,
+    setup, close) with `StudyResults.jsx`, `studyHelpers.js`.
   - `evaluation/`: the Task evaluation rail tab `SessionEvaluationPanel.jsx`, `OutcomeBadge.jsx`,
     `CheckGroups.jsx`, its boxes `EvidenceBox.jsx`, the wording of outcomes `evaluationText.js`.
   - `shared/`: activity derivation `behaviorLensEvents.jsx`, dashboard URLs
@@ -228,9 +228,9 @@ Paths are relative to `frontend/src`.
 - Tasks, studies and attempts live in `backend/app/studies_api.py`; `backend/app/criteria.py`
   defines the criteria format. `backend/app/tasks.py` is the Celery jobs, not these tasks. A stored
   `TaskVersion` never changes: a task's new instructions, start URL, criteria or time limit are
-  a new version, and each attempt keeps the version it ran under. Once a study has a
-  participant, its tasks and consent text are fixed, and so are the versions and titles its
-  participants get: read a study's tasks through `backend/app/study_tasks.py`, never through
+  a new version, and each attempt keeps the version it ran under. A study is
+  open as soon as it is created, and can then only be closed, for good. It keeps the versions and
+  titles its tasks had: read a study's tasks through `backend/app/study_tasks.py`, never through
   `Task.current_version`, and send nobody to a start address outside the allowed origins.
   `backend/app/criteria_api.py` offers a recording's interactions as rules and tries criteria on it,
   storing nothing.

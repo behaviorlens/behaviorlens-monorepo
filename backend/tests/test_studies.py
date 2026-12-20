@@ -47,11 +47,6 @@ def _create_study(client: TestClient, **changes: Any) -> dict[str, Any]:
     return response.json()
 
 
-def _study_body(study: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    kept = {name: study[name] for name in ("name", "consent_text", "task_ids", "status")}
-    return {**kept, **changes}
-
-
 def _attempt(harness: Harness, task_id: str, study_id: str | None = None, **fields: Any) -> str:
     """Stores an attempt at the task's current version, as the recorder will."""
     with harness.make_session() as db:
@@ -251,36 +246,28 @@ def test_a_task_is_deleted_only_while_nothing_uses_it(harness: Harness) -> None:
 # Studies
 
 
-def test_a_study_starts_as_a_draft_and_keeps_its_task_order(harness: Harness) -> None:
+def test_a_study_is_open_from_the_start_and_keeps_its_task_order(harness: Harness) -> None:
     client = harness.client
     first, second = _create_task(client), _create_task(client)
     study = _create_study(client, task_ids=[second["id"], first["id"]])
-    assert study["status"] == "draft"
+    assert study["status"] == "open"
     assert study["task_ids"] == [second["id"], first["id"]]
+    assert study["task_versions"] == [1, 1]
     assert study["participant_count"] == 0
-    reordered = client.put(
-        f"{BASE}/studies/{study['id']}",
-        json=_study_body(study, task_ids=[first["id"], second["id"]]),
-    ).json()
-    assert reordered["task_ids"] == [first["id"], second["id"]]
-    assert client.get(f"{BASE}/studies").json() == {"total": 1, "items": [reordered]}
+    assert client.get(f"{BASE}/studies").json() == {"total": 1, "items": [study]}
 
 
-def test_a_study_opens_only_when_it_can_run(harness: Harness) -> None:
+def test_a_study_is_created_only_when_it_can_run(harness: Harness) -> None:
     client = harness.client
     task = _create_task(client)
     elsewhere = _create_task(client, start_url="http://elsewhere.test/")
-    study = _create_study(client, task_ids=[task["id"]])
-    url = f"{BASE}/studies/{study['id']}"
+    body = {"name": "Checkout", "consent_text": "We record you.", "task_ids": [task["id"]]}
 
-    for changes in ({"consent_text": " "}, {"task_ids": []}, {"task_ids": [elsewhere["id"]]}):
-        response = client.put(url, json=_study_body(study, status="open", **changes))
-        assert (response.status_code, response.json()["errorCode"]) == (422, "STUDY_NOT_READY")
-        # A refused change leaves the study as it was.
-        assert client.get(url).json() == study
-
-    opened = client.put(url, json=_study_body(study, status="open"))
-    assert (opened.status_code, opened.json()["status"]) == (200, "open")
+    for changes in ({"name": " "}, {"consent_text": " "}, {"task_ids": []}):
+        assert client.post(f"{BASE}/studies", json={**body, **changes}).status_code == 422
+    refused = client.post(f"{BASE}/studies", json={**body, "task_ids": [elsewhere["id"]]})
+    assert (refused.status_code, refused.json()["errorCode"]) == (422, "STUDY_NOT_READY")
+    assert client.get(f"{BASE}/studies").json()["total"] == 0
 
 
 def test_a_study_takes_only_its_own_projects_tasks_once_each(harness: Harness) -> None:
@@ -292,44 +279,26 @@ def test_a_study_takes_only_its_own_projects_tasks_once_each(harness: Harness) -
         ([foreign["id"]], "STUDY_TASK_UNKNOWN"),
         ([task["id"], task["id"]], "STUDY_TASK_REPEATED"),
     ):
-        response = client.post(f"{BASE}/studies", json={"name": "Study", "task_ids": task_ids})
+        body = {"name": "Study", "consent_text": "We record you.", "task_ids": task_ids}
+        response = client.post(f"{BASE}/studies", json=body)
         assert (response.status_code, response.json()["errorCode"]) == (422, code)
     assert client.get(f"{BASE}/studies").json()["total"] == 0
 
 
-def test_tasks_and_consent_are_fixed_once_someone_takes_part(harness: Harness) -> None:
+def test_a_study_can_only_be_closed_and_stays_closed(harness: Harness) -> None:
     client = harness.client
-    task, spare = _create_task(client), _create_task(client)
-    study = _create_study(client, task_ids=[task["id"]])
+    study = _create_study(client, task_ids=[_create_task(client)["id"]])
     url = f"{BASE}/studies/{study['id']}"
-    study = client.put(url, json=_study_body(study, status="open")).json()
-    _attempt(harness, task["id"], study["id"])
+    # There is nothing to edit or delete it with.
+    assert client.put(url, json=study).status_code == 405
+    assert client.delete(url).status_code == 405
 
-    for changes in (
-        {"consent_text": "Something else"},
-        {"task_ids": [task["id"], spare["id"]]},
-        {"status": "draft"},
-    ):
-        response = client.put(url, json=_study_body(study, **changes))
-        assert response.status_code == 409
-        assert response.json()["errorCode"] == "STUDY_HAS_PARTICIPANTS"
-    assert client.delete(url).status_code == 409
-
-    closed = client.put(url, json=_study_body(study, name="Round 1", status="closed")).json()
-    assert (closed["name"], closed["status"], closed["participant_count"]) == (
-        "Round 1",
-        "closed",
-        1,
-    )
-
-
-def test_an_unused_study_can_be_deleted_and_frees_its_tasks(harness: Harness) -> None:
-    client = harness.client
-    task = _create_task(client)
-    study = _create_study(client, task_ids=[task["id"]])
-    assert client.delete(f"{BASE}/studies/{study['id']}").status_code == 204
-    assert client.get(f"{BASE}/studies/{study['id']}").status_code == 404
-    assert client.delete(f"{BASE}/tasks/{task['id']}").status_code == 204
+    closed = client.put(f"{url}/status", json={"status": "closed"}).json()
+    assert closed == {**study, "status": "closed", "updated_at": closed["updated_at"]}
+    # Closing it again changes nothing, and it cannot be opened again.
+    assert client.put(f"{url}/status", json={"status": "closed"}).json() == closed
+    assert client.put(f"{url}/status", json={"status": "open"}).status_code == 422
+    assert client.get(url).json() == closed
 
 
 # Attempts
@@ -392,9 +361,10 @@ def test_one_session_holds_several_attempts_and_filters_find_them(harness: Harne
 
 def test_another_projects_tasks_and_studies_are_not_found(harness: Harness) -> None:
     insider = harness.signed_in("insider", "other")
-    task = _create_task(insider, OTHER)
+    task = _create_task(insider, OTHER, start_url="http://other.test/")
     _attempt(harness, task["id"])
-    study = insider.post(f"{OTHER}/studies", json={"name": "Theirs"}).json()
+    body = {"name": "Theirs", "consent_text": "We record you.", "task_ids": [task["id"]]}
+    study = insider.post(f"{OTHER}/studies", json=body).json()
     # A member of "shop" asks for them under their own project.
     client = harness.client
     for method, path, body in (
@@ -403,8 +373,7 @@ def test_another_projects_tasks_and_studies_are_not_found(harness: Harness) -> N
         ("DELETE", f"tasks/{task['id']}", None),
         ("GET", f"tasks/{task['id']}/versions", None),
         ("GET", f"studies/{study['id']}", None),
-        ("PUT", f"studies/{study['id']}", _study_body(study)),
-        ("DELETE", f"studies/{study['id']}", None),
+        ("PUT", f"studies/{study['id']}/status", {"status": "closed"}),
     ):
         assert client.request(method, f"{BASE}/{path}", json=body).status_code == 404, path
     for listing in ("tasks", "studies", "attempts"):

@@ -79,7 +79,7 @@ export const CopyFailedNote = styled.span`
   font-size: 13px;
 `;
 
-// The invitation link in Inspect Mode's selector box. The link stays a real field, so it
+// An invitation link, or a study's participant link, in Inspect Mode's selector box. The link stays a real field, so it
 // can still be selected by hand when the browser blocks copying.
 export const InvitationLinkBox = styled(SelectorBox)`
   /* The fill and border of Notes & Share's link field. */

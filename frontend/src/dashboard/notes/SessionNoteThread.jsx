@@ -2,7 +2,9 @@ import React, {
   useCallback, useEffect, useLayoutEffect, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import { Avatar, Button, ConfirmationDialog } from '../../ui';
+import {
+  Avatar, Button, CenteredLoader, ConfirmationDialog
+} from '../../ui';
 import {
   IconAngleDown,
   IconTurnArrowLeftFilled
@@ -44,8 +46,7 @@ import {
   ReplyThread,
   ReplyThreadFade,
   ReplyThreadFrame,
-  ReviewActionError,
-  ReviewLoading
+  ReviewActionError
 } from './ScBehaviorLensSessionNotesThread';
 import {
   editReplyComposerId,
@@ -615,7 +616,7 @@ const SessionNoteThread = ({
       {noteHighlightSurface}
       {composing && !replyingTo && renderReplyComposer(false)}
       {loading && (!activityOnly || targetReplyId != null) && (
-        <ReviewLoading>Loading replies...</ReviewLoading>
+        <CenteredLoader />
       )}
       {!loading && isRail && (
         (!activityOnly && replies.length > 0)

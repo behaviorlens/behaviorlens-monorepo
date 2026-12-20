@@ -7,10 +7,9 @@ PUT    .../tasks/{task_id}            replace it; a changed definition is a new 
 DELETE .../tasks/{task_id}            delete a task nothing uses
 GET    .../tasks/{task_id}/versions   every version, newest first
 GET    .../studies                    the project's studies, newest first
-POST   .../studies                    create one, as a draft
+POST   .../studies                    create one, open from the start
 GET    .../studies/{study_id}         one study
-PUT    .../studies/{study_id}         replace it, open it or close it
-DELETE .../studies/{study_id}         delete a study nobody has taken part in
+PUT    .../studies/{study_id}/status  close it, for good
 GET    .../attempts                   attempts with their results, newest first
 GET    .../attempts/{attempt_id}/evaluations   every result an attempt has had
 
@@ -50,11 +49,11 @@ from app.models import (
 )
 from app.projects_api import origin_of
 from app.signals import SignalKind
-from app.study_tasks import assigned_tasks, starts_on_allowed_site
+from app.study_tasks import starts_on_allowed_site
 
 router = APIRouter(prefix="/api/v1/projects/{project_ref}", tags=["studies"])
 
-StudyStatus = Literal["draft", "open", "closed"]
+StudyStatus = Literal["open", "closed"]
 
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Limit = Annotated[int, Query(ge=1, le=200)]
@@ -114,13 +113,16 @@ class TaskVersionList(BaseModel):
 
 class StudyCreate(BaseModel):
     name: Title
-    consent_text: Annotated[str, StringConstraints(strip_whitespace=True, max_length=20_000)] = ""
+    consent_text: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=20_000)
+    ]
     # In the order participants get them.
-    task_ids: list[str] = Field(default_factory=list, max_length=20)
+    task_ids: Annotated[list[str], Field(min_length=1, max_length=20)]
 
 
-class StudyUpdate(StudyCreate):
-    status: StudyStatus
+class StudyStatusUpdate(BaseModel):
+    # A study is created open, and closing it is final.
+    status: Literal["closed"]
 
 
 class StudyOut(BaseModel):
@@ -131,9 +133,8 @@ class StudyOut(BaseModel):
     # The participants' link is the dashboard's /study/<link_token>.
     link_token: str
     task_ids: list[str]
-    # The version of each task that participants get, in the same order. Null until someone
-    # takes part: the study then still follows its tasks.
-    task_versions: list[int | None]
+    # The version of each task that participants get, in the same order.
+    task_versions: list[int]
     participant_count: int
     created_by: str
     created_at: str
@@ -410,10 +411,10 @@ def list_task_versions(task_id: str, project: MemberProject, db: Db) -> TaskVers
 def _studies_out(db: Session, studies: Iterable[Study]) -> list[StudyOut]:
     studies = list(studies)
     ids = [study.id for study in studies]
-    tasks: dict[str, list[tuple[str, int | None]]] = {study_id: [] for study_id in ids}
+    tasks: dict[str, list[tuple[str, int]]] = {study_id: [] for study_id in ids}
     for study_id, task_id, version in db.execute(
         select(StudyTask.study_id, StudyTask.task_id, TaskVersion.version)
-        .outerjoin(TaskVersion, TaskVersion.id == StudyTask.task_version_id)
+        .join(TaskVersion, TaskVersion.id == StudyTask.task_version_id)
         .where(StudyTask.study_id.in_(ids))
         .order_by(StudyTask.position)
     ):
@@ -452,53 +453,43 @@ def _study(db: Session, project: Project, study_id: str, lock: bool = False) -> 
     return study
 
 
-def _study_task_ids(db: Session, study: Study) -> list[str]:
-    return list(
-        db.scalars(
-            select(StudyTask.task_id)
-            .where(StudyTask.study_id == study.id)
-            .order_by(StudyTask.position)
-        )
-    )
-
-
-def _set_tasks(db: Session, project: Project, study: Study, task_ids: list[str]) -> None:
+def _add_tasks(db: Session, project: Project, study: Study, task_ids: list[str]) -> None:
+    """Gives the study its tasks as they are now, title included: editing one later does not
+    change what its participants are asked."""
     if len(set(task_ids)) != len(task_ids):
         raise AuthError(422, "STUDY_TASK_REPEATED", "A study can include each task once.")
-    found = db.scalar(
-        select(func.count())
-        .select_from(Task)
-        .where(Task.project_id == project.id, Task.id.in_(task_ids))
-    )
-    if found != len(task_ids):
+    found = {
+        task.id: (task, version)
+        for task, version in db.execute(
+            select(Task, TaskVersion)
+            .join(
+                TaskVersion,
+                (TaskVersion.task_id == Task.id) & (TaskVersion.version == Task.current_version),
+            )
+            .where(Task.project_id == project.id, Task.id.in_(task_ids))
+        )
+    }
+    if len(found) != len(task_ids):
         raise AuthError(422, "STUDY_TASK_UNKNOWN", "A task in this study no longer exists.")
-    db.execute(delete(StudyTask).where(StudyTask.study_id == study.id))
-    db.add_all(
-        StudyTask(study_id=study.id, task_id=task_id, project_id=project.id, position=position)
-        for position, task_id in enumerate(task_ids)
-    )
-
-
-def _check_can_open(db: Session, project: Project, study: Study, body: StudyUpdate) -> None:
-    """A study takes participants once they can agree to it, have something to do, and
-    would be recorded doing it."""
-    if not body.consent_text:
-        raise AuthError(422, "STUDY_NOT_READY", "Write the consent text before opening the study.")
-    if not body.task_ids:
-        raise AuthError(422, "STUDY_NOT_READY", "Add a task before opening the study.")
-    for task in assigned_tasks(db, study.id):
-        if not starts_on_allowed_site(project, task.version):
+    for position, task_id in enumerate(task_ids):
+        task, version = found[task_id]
+        if not starts_on_allowed_site(project, version):
             raise AuthError(
                 422,
                 "STUDY_NOT_READY",
                 f"“{task.title}” starts on a site that is not in this project's allowed "
                 "origins, so visits there would not be recorded.",
             )
-
-
-def _has_participants(db: Session, study: Study) -> bool:
-    query = select(Participant.id).where(Participant.study_id == study.id).limit(1)
-    return db.scalar(query) is not None
+        db.add(
+            StudyTask(
+                study_id=study.id,
+                task_id=task_id,
+                project_id=project.id,
+                position=position,
+                task_version_id=version.id,
+                title=task.title,
+            )
+        )
 
 
 @router.get("/studies", response_model=StudyList, operation_id="listStudies")
@@ -524,14 +515,14 @@ def create_study(body: StudyCreate, project: MemberProject, user: CurrentUser, d
         project_id=project.id,
         name=body.name,
         consent_text=body.consent_text,
-        status="draft",
+        status="open",
         created_by_id=user.id,
         created_at=moment,
         updated_at=moment,
     )
     db.add(study)
     db.flush()
-    _set_tasks(db, project, study, body.task_ids)
+    _add_tasks(db, project, study, body.task_ids)
     db.commit()
     return _studies_out(db, [study])[0]
 
@@ -541,46 +532,15 @@ def get_study(study_id: str, project: MemberProject, db: Db) -> StudyOut:
     return _studies_out(db, [_study(db, project, study_id)])[0]
 
 
-@router.put("/studies/{study_id}", response_model=StudyOut, operation_id="updateStudy")
-def update_study(study_id: str, body: StudyUpdate, project: MemberProject, db: Db) -> StudyOut:
+@router.put("/studies/{study_id}/status", response_model=StudyOut, operation_id="closeStudy")
+def close_study(study_id: str, body: StudyStatusUpdate, project: MemberProject, db: Db) -> StudyOut:
     study = _study(db, project, study_id, lock=True)
-    tasks_changed = _study_task_ids(db, study) != body.task_ids
-    # What people agreed to and were asked to do stays as it was once someone took part.
-    fixed_part_changed = (
-        tasks_changed or study.consent_text != body.consent_text or body.status == "draft"
-    )
-    if fixed_part_changed and _has_participants(db, study):
-        raise AuthError(
-            409,
-            "STUDY_HAS_PARTICIPANTS",
-            "People have taken part in this study, so its tasks and consent text are fixed. "
-            "You can still rename it, close it or open it again.",
-        )
-    if tasks_changed:
-        _set_tasks(db, project, study, body.task_ids)
-    if body.status == "open":
-        _check_can_open(db, project, study, body)
-    study.name = body.name
-    study.consent_text = body.consent_text
-    study.status = body.status
-    study.updated_at = now()
-    db.commit()
+    # Two members may close it at the same time.
+    if study.status != body.status:
+        study.status = body.status
+        study.updated_at = now()
+        db.commit()
     return _studies_out(db, [study])[0]
-
-
-@router.delete("/studies/{study_id}", status_code=204, operation_id="deleteStudy")
-def delete_study(study_id: str, project: MemberProject, db: Db) -> Response:
-    study = _study(db, project, study_id, lock=True)
-    if _has_participants(db, study):
-        raise AuthError(
-            409,
-            "STUDY_HAS_PARTICIPANTS",
-            "People have taken part in this study, so it cannot be deleted. Close it instead.",
-        )
-    db.execute(delete(StudyTask).where(StudyTask.study_id == study.id))
-    db.delete(study)
-    db.commit()
-    return Response(status_code=204)
 
 
 # Attempts

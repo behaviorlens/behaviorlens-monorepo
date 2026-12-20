@@ -24,7 +24,7 @@ import TaskVersions from './TaskVersions';
 import TestRulesDialog from './TestRulesDialog';
 import { replaceRuleInGroup, ruleFromApi } from './taskCriteria';
 import {
-  formFromTask, gradingFromForm, gradingProblems, taskFromForm, taskProblems
+  formFromTask, gradingFromForm, gradingProblems, hasProblems, taskFromForm, taskProblems
 } from './taskForm';
 import {
   BackLink,
@@ -39,7 +39,7 @@ import {
 } from './ScBehaviorLensTasks';
 
 const FORM_ID = 'task-form';
-const NO_PROBLEMS = { message: '', rules: {} };
+const NO_PROBLEMS = { fields: {}, rules: {} };
 
 const AllTasksLink = () => (
   <BackLink to={tasksPath()} aria-label="Back to Tasks">
@@ -71,6 +71,9 @@ const TaskEditor = ({ taskId = null }) => {
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const messagesRef = useRef(null);
+  const editorRef = useRef(null);
+  // Counts the checks that found something, so each brings its first problem into view.
+  const [failedChecks, setFailedChecks] = useState(0);
 
   const load = useCallback(() => {
     setLoadError('');
@@ -95,17 +98,35 @@ const TaskEditor = ({ taskId = null }) => {
     loadVersions();
   }, [load, loadVersions]);
 
-  const formError = problems.message || saveError;
   useEffect(() => {
-    if (formError) messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [formError, problems]);
+    if (saveError) messagesRef.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [saveError]);
+
+  useEffect(() => {
+    if (!failedChecks) return;
+    editorRef.current?.querySelector('[role="alert"]')?.scrollIntoView?.({ block: 'center' });
+  }, [failedChecks]);
+
+  // Marks what is wrong where it is, and says whether nothing was.
+  const passes = found => {
+    setProblems(found);
+    setSaveError('');
+    if (!hasProblems(found)) return true;
+    setFailedChecks(current => current + 1);
+    return false;
+  };
 
   const change = changes => {
     setForm(current => ({ ...current, ...changes }));
-    if ('success' in changes || 'failure' in changes || 'timeLimit' in changes) {
-      setRevision(current => current + 1);
-      setProblems(NO_PROBLEMS);
-    }
+    const rulesChanged = 'success' in changes || 'failure' in changes;
+    // What was changed is no longer marked; the rest stays until the next check.
+    setProblems(current => ({
+      fields: Object.fromEntries(
+        Object.entries(current.fields).filter(([name]) => !(name in changes))
+      ),
+      rules: rulesChanged ? {} : current.rules
+    }));
+    if (rulesChanged || 'timeLimit' in changes) setRevision(current => current + 1);
   };
 
   // Starts empty each time, as the test dialog does.
@@ -124,10 +145,7 @@ const TaskEditor = ({ taskId = null }) => {
 
   // Unfinished rules are marked on the page, as when saving, rather than tested.
   const testRules = () => {
-    const found = gradingProblems(form);
-    setProblems(found);
-    setSaveError('');
-    if (found.message) return;
+    if (!passes(gradingProblems(form))) return;
     // It starts empty each time.
     setTestSession(null);
     setTesting(gradingFromForm(form));
@@ -136,10 +154,7 @@ const TaskEditor = ({ taskId = null }) => {
   const save = event => {
     event.preventDefault();
     if (saving) return;
-    const found = taskProblems(form);
-    setProblems(found);
-    setSaveError('');
-    if (found.message) return;
+    if (!passes(taskProblems(form))) return;
     setSaving(true);
     (task ? updateTask(task.id, taskFromForm(form)) : createTask(taskFromForm(form)))
       // A new task's empty form is not worth going back to.
@@ -182,68 +197,87 @@ const TaskEditor = ({ taskId = null }) => {
   }
 
   const origin = toOrigin(form.startUrl);
+  const errorProps = (name, id) => ({
+    'aria-invalid': Boolean(problems.fields[name]),
+    'aria-describedby': problems.fields[name] ? `${id}-helper` : undefined
+  });
   const notRecorded = Boolean(origin) && !project.allowed_origins.includes(origin);
 
   return (
     <WidePage>
       <AllTasksLink />
-      {formError && (
+      {saveError && (
         <div ref={messagesRef}>
-          <Alert colorStyle="error" compact role="alert" description={formError} />
+          <Alert colorStyle="error" compact role="alert" description={saveError} />
         </div>
       )}
 
-      <TaskEditorCard>
+      <TaskEditorCard ref={editorRef}>
         <TaskDetailsSection aria-labelledby="task-what-title">
           <GroupHeader>
             <ProjectCardTitle id="task-what-title">{task ? task.title : 'Task details'}</ProjectCardTitle>
             {task && <VersionBadge $current>{`Version ${task.version}`}</VersionBadge>}
           </GroupHeader>
           <ProjectForm id={FORM_ID} onSubmit={save} noValidate>
-            <FormControl id="task-title" required>
+            <FormControl id="task-title" required colorStyle={problems.fields.title ? 'error' : undefined}>
               <FormLabel>Title</FormLabel>
               <InputText
                 placeholder="Buy the desk lamp"
                 value={form.title}
                 onChange={event => change({ title: event.target.value })}
+                {...errorProps('title', 'task-title')}
               />
+              {problems.fields.title && <FormHelperText role="alert">{problems.fields.title}</FormHelperText>}
             </FormControl>
-            <FormControl id="task-instructions" required>
+            <FormControl
+              id="task-instructions"
+              required
+              colorStyle={problems.fields.instructions ? 'error' : undefined}
+            >
               <FormLabel>Instructions</FormLabel>
               <ProseField>
                 <Textarea
                   placeholder="Find a desk lamp and order it."
                   value={form.instructions}
                   onChange={event => change({ instructions: event.target.value })}
+                  {...errorProps('instructions', 'task-instructions')}
                 />
               </ProseField>
-              <FormHelperText>
-                What the person reads. Say what to achieve, not which buttons to press.
+              <FormHelperText role={problems.fields.instructions ? 'alert' : undefined}>
+                {problems.fields.instructions
+                  || 'What the person reads. Say what to achieve, not which buttons to press.'}
               </FormHelperText>
             </FormControl>
             <FieldRow>
-              <FormControl id="task-start" required>
+              <FormControl id="task-start" required colorStyle={problems.fields.startUrl ? 'error' : undefined}>
                 <FormLabel>Start at</FormLabel>
                 <InputText
                   type="url"
                   value={form.startUrl}
                   onChange={event => change({ startUrl: event.target.value })}
+                  {...errorProps('startUrl', 'task-start')}
                 />
+                {problems.fields.startUrl && (
+                  <FormHelperText role="alert">{problems.fields.startUrl}</FormHelperText>
+                )}
                 {notRecorded && (
                   <FormHelperText role="status">
                     {`Visits to ${origin} are not recorded: it is not one of the allowed origins in Project Settings.`}
                   </FormHelperText>
                 )}
               </FormControl>
-              <FormControl id="task-limit">
+              <FormControl id="task-limit" colorStyle={problems.fields.timeLimit ? 'error' : undefined}>
                 <FormLabel>Time limit in minutes</FormLabel>
                 <InputText
                   inputMode="decimal"
                   placeholder="No limit"
                   value={form.timeLimit}
                   onChange={event => change({ timeLimit: event.target.value })}
+                  {...errorProps('timeLimit', 'task-limit')}
                 />
-                <FormHelperText>Running out of time counts as a failure.</FormHelperText>
+                <FormHelperText role={problems.fields.timeLimit ? 'alert' : undefined}>
+                  {problems.fields.timeLimit || 'Timeouts count as failures.'}
+                </FormHelperText>
               </FormControl>
             </FieldRow>
           </ProjectForm>

@@ -9,8 +9,7 @@ import {
   NOTIFICATION_SURFACE,
   PANE_PREVIEW_WIDTH,
   PREVIEW_PLAYER_CARD_BACKGROUND,
-  SenderAvatar,
-  SharedSkeletonBlock
+  SenderAvatar
 } from './ScBehaviorLensSharedList';
 
 export * from './ScBehaviorLensSharedList';
@@ -172,29 +171,6 @@ export const PreviewPaneBody = styled.div`
   border-radius: 12px;
 `;
 
-export const SharedSkeletonPreview = styled(PreviewPane)`
-  pointer-events: none;
-`;
-
-export const SharedSkeletonPreviewBody = styled.div`
-  display: grid;
-  gap: 16px;
-`;
-
-export const SharedSkeletonMedia = styled(SharedSkeletonBlock)`
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
-`;
-
-export const SharedSkeletonAction = styled(SharedSkeletonBlock)`
-  align-self: stretch;
-  width: 100%;
-  margin-top: auto;
-  border-radius: 4px;
-`;
-
 export const PaneHead = styled.div`
   flex: none;
 `;
@@ -269,6 +245,12 @@ export const PaneNoteScroller = styled.div`
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+
+  /* While the note loads, its loader is in the middle of the whole area (PaneNoteThread's). */
+  > * > .bl-loader-center {
+    position: absolute;
+    inset: 0;
+  }
 `;
 
 export const PaneNoteFade = styled.div`
@@ -441,14 +423,63 @@ export const SharedPlayerPreviewClose = styled(WorkspaceActionPopoverClose)`
   }
 `;
 
+// Drawn here rather than with accent-color: browsers lighten their own slider while it is
+// hovered or dragged, which flickers. `--played` is the part played, from 0 to 1.
+const RANGE_THUMB = 16;
+const rangeTrack = css`
+  height: 4px;
+  border: 0;
+  border-radius: 2px;
+  background: linear-gradient(
+    to right,
+    #0a1551 calc(${RANGE_THUMB / 2}px + (100% - ${RANGE_THUMB}px) * var(--played, 0)),
+    #d4d8e5 0
+  );
+`;
+const rangeThumb = css`
+  box-sizing: border-box;
+  width: ${RANGE_THUMB}px;
+  height: ${RANGE_THUMB}px;
+  border: 0;
+  border-radius: 50%;
+  background: #0a1551;
+`;
+
 export const PanePlayerRange = styled.input`
   width: 100%;
   min-width: 0;
-  height: 4px;
-  accent-color: #0a1551;
+  height: ${RANGE_THUMB}px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
   cursor: pointer;
 
+  &::-webkit-slider-runnable-track {
+    ${rangeTrack}
+  }
+
+  &::-moz-range-track {
+    ${rangeTrack}
+  }
+
+  &::-webkit-slider-thumb {
+    appearance: none;
+    margin-top: ${(4 - RANGE_THUMB) / 2}px;
+    ${rangeThumb}
+  }
+
+  &::-moz-range-thumb {
+    ${rangeThumb}
+  }
+
+  &:focus-visible {
+    border-radius: 4px;
+    outline: 2px solid #0075e3;
+    outline-offset: 2px;
+  }
+
   &:disabled {
+    opacity: 0.5;
     cursor: not-allowed;
   }
 `;

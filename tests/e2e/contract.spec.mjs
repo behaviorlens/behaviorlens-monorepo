@@ -50,7 +50,6 @@ const openStudy = async () => {
   });
   const study = { name: 'Contract study', consent_text: 'You are recorded.', task_ids: [task.id] };
   const { id, link_token: token } = await callProjects('POST', `${base}/studies`, study);
-  await callProjects('PUT', `${base}/studies/${id}`, { ...study, status: 'open' });
 
   const sessionId = randomBytes(18).toString('hex');
   const attemptId = randomBytes(18).toString('hex');
@@ -181,19 +180,16 @@ test('every service function the dashboard calls matches the API', async ({ page
       out.tasks = await service.listTasks();
       out.taskInUse = await attempt(service.deleteTask(studyTask));
 
-      const study = { name: 'Second study', consentText: '', taskIds: [secondId] };
+      const study = { name: 'Second study', consentText: 'You are recorded.', taskIds: [secondId] };
+      const elsewhere = await service.createTask({ ...task, startUrl: 'https://elsewhere.example.test/' });
+      out.studyNotReady = await attempt(service.createStudy({ ...study, taskIds: [elsewhere.id] }));
+      out.taskDeleted = await attempt(service.deleteTask(elsewhere.id));
+      out.taskGone = await attempt(service.getTask(elsewhere.id));
       out.studyCreated = await service.createStudy(study);
       const secondStudy = out.studyCreated.id;
-      out.studyNotReady = await attempt(service.updateStudy(secondStudy, { ...study, status: 'open' }));
-      out.studyUpdated = await service.updateStudy(secondStudy, {
-        ...study, consentText: 'You are recorded.', status: 'open'
-      });
       out.studyFetched = await service.getStudy(secondStudy);
+      out.studyClosed = await service.closeStudy(secondStudy);
       out.studies = await service.listStudies();
-      out.studyInUse = await attempt(service.deleteStudy(made.studyId));
-      out.studyDeleted = await attempt(service.deleteStudy(secondStudy));
-      out.taskDeleted = await attempt(service.deleteTask(secondId));
-      out.taskGone = await attempt(service.getTask(secondId));
 
       out.attempts = await service.listAttempts({ sessionId: made.sessionId });
       out.otherAttempts = await service.listAttempts({ taskId: studyTask, outcome: 'failure' });
@@ -370,25 +366,25 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.studyCreated).toEqual({
     id: expect.stringMatching(ID),
     name: 'Second study',
-    consent_text: '',
-    status: 'draft',
+    consent_text: 'You are recorded.',
+    status: 'open',
     link_token: expect.any(String),
     task_ids: [result.taskCreated.id],
-    task_versions: [null],
+    task_versions: [expect.any(Number)],
     participant_count: 0,
     created_by: 'demo-reviewer',
     created_at: expect.stringMatching(TIME),
     updated_at: expect.stringMatching(TIME)
   });
   expect(result.studyNotReady.error).toMatchObject({ status: 422, data: { errorCode: 'STUDY_NOT_READY' } });
-  expect(result.studyUpdated).toMatchObject({ status: 'open', consent_text: 'You are recorded.' });
-  expect(result.studyFetched).toEqual(result.studyUpdated);
+  expect(result.studyFetched).toEqual(result.studyCreated);
+  expect(result.studyClosed).toEqual({
+    ...result.studyCreated, status: 'closed', updated_at: expect.stringMatching(TIME)
+  });
   expect(result.studies).toMatchObject({ total: 2 });
   expect(result.studies.items.find(item => item.id === study.studyId)).toMatchObject({
     participant_count: 1, task_versions: [1]
   });
-  expect(result.studyInUse.error).toMatchObject({ status: 409, data: { errorCode: 'STUDY_HAS_PARTICIPANTS' } });
-  expect(result.studyDeleted).toEqual({ value: '' });
 
   const evidence = {
     chunk_seq: 0, event_index: 3, timestamp_ms: expect.any(Number), replay_time_ms: 1500

@@ -253,19 +253,21 @@ Trial        { attempt_id, task_title, outcome, reason, recording_complete, chec
 | --- | --- | --- |
 | `listStudies` | `GET …/studies?limit&offset` | `{total, items: [Study]}` |
 | `getStudy` | `GET …/studies/{study_id}` | `Study`; `404 STUDY_NOT_FOUND` |
-| `createStudy` | `POST …/studies` `{name, consent_text, task_ids}` | `201 Study`, a draft; `422 STUDY_TASK_REPEATED` or `STUDY_TASK_UNKNOWN` |
-| `updateStudy` | `PUT …/studies/{study_id}` `{name, consent_text, task_ids, status}`, whole | `Study`; `404`; `409 STUDY_HAS_PARTICIPANTS` (tasks and consent text are fixed once someone took part); `422 STUDY_NOT_READY` (opened without consent text, tasks, or with a start address outside the allowed origins) |
-| `deleteStudy` | `DELETE …/studies/{study_id}` | `204`; `404`; `409 STUDY_HAS_PARTICIPANTS` |
+| `createStudy` | `POST …/studies` `{name, consent_text, task_ids}`, none empty | `201 Study`, open from the start; `422 STUDY_TASK_REPEATED` or `STUDY_TASK_UNKNOWN`; `422 STUDY_NOT_READY` (a task starts outside the project's allowed origins) |
+| `closeStudy` | `PUT …/studies/{study_id}/status` `{status: "closed"}` | `Study`; `404`. For good: a closed study cannot be opened again |
 
 ```
-Study { id, name, consent_text, status, link_token, task_ids, task_versions: [null | int],
+Study { id, name, consent_text, status, link_token, task_ids, task_versions: [int],
         participant_count, created_by, created_at, updated_at }
-        status: "draft" | "open" | "closed"
+        status: "open" | "closed"
 ```
 
-`task_versions` goes with `task_ids`. It is `null` while a study follows its tasks. The first
-participant fixes the version and the title of each task for everyone in the study, and
-editing a task no longer changes what they are asked or where they are sent.
+A study is open as soon as it is created, and nothing in it can be changed after that. It can
+only be closed. Studies are deleted only with their project, so a task in a study stays too.
+
+`task_versions` goes with `task_ids`. Creating the study fixes the version and the title of each
+task for everyone in it, and editing a task does not change what they are asked or where they
+are sent.
 
 The participant link is `/study/{link_token}` on the dashboard.
 
@@ -303,8 +305,8 @@ Signal     { kind, attempt_id, page_url, replay_time_ms, duration_ms, count,
 
 The page at `/study/{token}` is for participants: no account, no sign-in cookie, no CSRF
 token. The study's link holds `token`. Joining answers a participant token, which the page
-keeps for its tab and sends as `X-BL-Participant` (*participant* below). A study that is a
-draft, or no study, answers `404 STUDY_LINK_INVALID`.
+keeps for its tab and sends as `X-BL-Participant` (*participant* below). An unknown
+link answers `404 STUDY_LINK_INVALID`.
 
 | Service function | Request | Answers |
 | --- | --- | --- |

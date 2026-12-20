@@ -44,10 +44,11 @@ stats and replays to the dashboard.
 3. The recorder on the site takes the code out of the address, exchanges it for the attempt,
    and only then records. The site never gets the study's link or the participant's token.
 
-Until someone joins, a study follows its tasks. The first participant fixes the version and
-title of each task (`app/study_tasks.py`), so everyone in a study is asked the same thing and
-a later edit does not reach them. Joining and starting are refused while a task starts
-outside the project's allowed origins, where nothing would be recorded.
+A study is open as soon as it is created, and its name, consent text and tasks never change
+after that. It keeps the version and title each task had (`app/study_tasks.py`), so everyone in
+a study is asked the same thing and a later edit of a task does not reach them. Closing it is
+final. Joining and starting are refused while a task starts outside the project's allowed
+origins, where nothing would be recorded.
 
 Participant tokens and codes are stored hashed. The link token is stored as it is, so members
 can copy the link again.

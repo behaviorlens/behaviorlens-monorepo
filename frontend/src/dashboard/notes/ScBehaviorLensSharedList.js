@@ -1,7 +1,7 @@
 import styled, { css } from 'styled-components';
 import { Link } from 'react-router-dom';
 import {
-  BookmarkedToggleLabel, SearchWrap, SkeletonBlock
+  BookmarkedToggleLabel, SearchWrap
 } from '../sessions/ScBehaviorLensSessionListPage';
 import { BEHAVIORLENS_SHELL_COLUMN_GAP } from '../useCompactShellNav';
 
@@ -155,40 +155,6 @@ export const SharedList = styled.div`
   display: grid;
   gap: 8px;
   padding: 8px 6px;
-`;
-
-export const SharedSkeletonCard = styled.div`
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  gap: 12px;
-  min-height: 114px;
-  padding: 14px;
-  border-radius: 10px;
-  background: ${NOTIFICATION_SURFACE};
-`;
-
-export const SharedSkeletonBlock = styled(SkeletonBlock)`
-  @media (prefers-reduced-motion: reduce) {
-    animation: none;
-  }
-`;
-
-export const SharedSkeletonAvatar = styled(SharedSkeletonBlock)`
-  flex: 0 0 auto;
-  border-radius: 50%;
-`;
-
-export const SharedSkeletonBody = styled.div`
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-width: 0;
-`;
-
-export const SharedSkeletonRow = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
 `;
 
 // A container, not a link. Wrapping the whole card in an anchor gave screen

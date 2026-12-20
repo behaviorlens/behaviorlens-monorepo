@@ -665,11 +665,26 @@ export interface paths {
         };
         /** Get Study */
         get: operations["getStudy"];
-        /** Update Study */
-        put: operations["updateStudy"];
+        put?: never;
         post?: never;
-        /** Delete Study */
-        delete: operations["deleteStudy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/projects/{project_ref}/studies/{study_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Close Study */
+        put: operations["closeStudy"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1761,15 +1776,12 @@ export interface components {
         };
         /** StudyCreate */
         StudyCreate: {
-            /**
-             * Consent Text
-             * @default
-             */
+            /** Consent Text */
             consent_text: string;
             /** Name */
             name: string;
             /** Task Ids */
-            task_ids?: string[];
+            task_ids: string[];
         };
         /** StudyInvitation */
         StudyInvitation: {
@@ -1812,9 +1824,17 @@ export interface components {
             /** Task Ids */
             task_ids: string[];
             /** Task Versions */
-            task_versions: (number | null)[];
+            task_versions: number[];
             /** Updated At */
             updated_at: string;
+        };
+        /** StudyStatusUpdate */
+        StudyStatusUpdate: {
+            /**
+             * Status
+             * @constant
+             */
+            status: "closed";
         };
         /** StudyStep */
         StudyStep: {
@@ -1831,23 +1851,6 @@ export interface components {
             time_limit_seconds: number | null;
             /** Title */
             title: string;
-        };
-        /** StudyUpdate */
-        StudyUpdate: {
-            /**
-             * Consent Text
-             * @default
-             */
-            consent_text: string;
-            /** Name */
-            name: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "draft" | "open" | "closed";
-            /** Task Ids */
-            task_ids?: string[];
         };
         /** TabClosed */
         TabClosed: {
@@ -3665,7 +3668,7 @@ export interface operations {
             };
         };
     };
-    updateStudy: {
+    closeStudy: {
         parameters: {
             query?: never;
             header?: never;
@@ -3677,7 +3680,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StudyUpdate"];
+                "application/json": components["schemas"]["StudyStatusUpdate"];
             };
         };
         responses: {
@@ -3689,36 +3692,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["StudyOut"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    deleteStudy: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                study_id: string;
-                project_ref: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

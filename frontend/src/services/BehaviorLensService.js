@@ -238,26 +238,19 @@ export const tryCriteria = (sessionId, {
 
 // Studies: tasks given to people through a link, in order.
 
-const studyBody = ({ name, consentText, taskIds }) => ({
-  name, consent_text: consentText, task_ids: taskIds
-});
-
 export const listStudies = ({ limit = 200, offset = 0 } = {}) => api.get(projectPath('/studies'), {
   params: { limit, offset }
 });
 
 export const getStudy = studyId => api.get(studyPath(studyId));
 
-export const createStudy = study => api.post(projectPath('/studies'), studyBody(study));
+// Open from the start, and never changed after that.
+export const createStudy = ({ name, consentText, taskIds }) => api.post(projectPath('/studies'), {
+  name, consent_text: consentText, task_ids: taskIds
+});
 
-// status: 'draft', 'open' or 'closed'.
-export const updateStudy = (studyId, study) => api.put(
-  studyPath(studyId),
-  { ...studyBody(study), status: study.status }
-);
-
-// Only a study nobody has taken part in.
-export const deleteStudy = studyId => api.delete(studyPath(studyId));
+// For good: a closed study cannot be opened again.
+export const closeStudy = studyId => api.put(`${studyPath(studyId)}/status`, { status: 'closed' });
 
 // Attempts at tasks, with their results. Filters: taskId, studyId, sessionId, outcome.
 export const listAttempts = ({

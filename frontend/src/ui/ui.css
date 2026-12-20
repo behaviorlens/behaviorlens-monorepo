@@ -74,7 +74,9 @@
   outline-offset: 0;
 }
 
-.bl-form-control[data-color='error'] .bl-input.bl-input {
+.bl-form-control[data-color='error'] .bl-input.bl-input,
+.bl-form-control[data-color='error'] .bl-textarea-container,
+.bl-form-control[data-color='error'] .bl-dropdown.bl-dropdown {
   border-color: #dc2626;
 }
 

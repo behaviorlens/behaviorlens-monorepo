@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import styled from 'styled-components';
-import { Button, Loader } from '../../ui';
+import { Button, CenteredLoader } from '../../ui';
 import { IconPlus } from '../../ui/icons';
 import NotesEmptyIllustration from '../../assets/behaviorlens-mentions-notes-empty.svg';
 import { RAIL_SURFACE } from '../workspace/ScBehaviorLensEventRail';
@@ -12,7 +12,6 @@ import {
   SessionNotesRailListFrame,
   SessionNotesList,
   SessionNotesStateGate,
-  ReviewLoading,
   useReviewMentionUsers
 } from './SessionNotesUI';
 import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
@@ -65,13 +64,11 @@ const NotesRailHydration = styled.div`
   visibility: ${({ $ready }) => ($ready ? 'visible' : 'hidden')};
 `;
 
-const NotesRailLoading = styled(ReviewLoading)`
+const NotesRailLoading = styled.div`
   position: absolute;
   z-index: 2;
   inset: 0;
-  align-items: flex-start;
-  box-sizing: border-box;
-  padding: 8px 20px;
+  display: flex;
   background: ${RAIL_SURFACE};
 `;
 
@@ -208,7 +205,7 @@ const SessionNotesRail = ({
   const threadsReady = listedCountReady && replyThreadsReady && !mentionUsersLoading;
   // Once the rail has shown its notes it stays shown: a note that arrives on the
   // quiet 30-second refresh loads its replies in place instead of putting the
-  // whole rail back to "Loading notes...". Only a real reload resets it.
+  // whole rail back to its loader. Only a real reload resets it.
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
     if (controller.notesLoading) {
@@ -327,10 +324,10 @@ const SessionNotesRail = ({
             </SessionNotesStateGate>
           </SessionNotesRailListFrame>
         </NotesRailScroller>
-        {!controller.notesLoading && !controller.notesError && !railReady && (
-          <NotesRailLoading role="status">
-            <Loader size="small" />
-            <span>Loading notes...</span>
+        {/* One loader in the middle of the rail, for the notes and then their replies. */}
+        {!controller.notesError && !railReady && (
+          <NotesRailLoading>
+            <CenteredLoader />
           </NotesRailLoading>
         )}
         {showEmptyState && (

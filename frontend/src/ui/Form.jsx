@@ -58,6 +58,8 @@ export const InputText = forwardRef(function InputText({ className, id, size, ..
       ref={ref}
       id={id || control?.id}
       required={control?.required}
+      // Sets aria-invalid, which Mantine does not take as a prop.
+      error={control?.colorStyle === 'error' || undefined}
       size={size === 'small' ? 'xs' : 'sm'}
       classNames={{ root: cx('bl-input-container', className), input: 'bl-input' }}
       {...rest}

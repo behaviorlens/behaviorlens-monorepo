@@ -103,7 +103,8 @@ tasks to people through a link. Each attempt is recorded and graded from its rec
    **Choose from a session** to take a rule from a visit you already have. **Try the rules**
    shows what they would say about a visit, without saving anything.
 2. On **Studies**, choose **New study**. Write the consent text, add the tasks, open the study
-   and send its participant link. People need no account.
+   and send its participant link. People need no account. An open study can no longer be
+   changed, and a closed one cannot be opened again.
 3. The study's page lists every attempt with its outcome. **Open session** shows the replay
    with the **Task evaluation** tab: the outcome, which rules were met and when, and signs of
    trouble such as rage clicks.

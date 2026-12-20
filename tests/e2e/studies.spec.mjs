@@ -85,11 +85,11 @@ test('a task and a study made in the dashboard show how each attempt went', asyn
     await page.getByRole('link', { name: 'New study' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Lamp study');
     await page.getByRole('textbox', { name: 'Consent text' }).fill('Your visit is recorded for this study.');
-    await page.getByRole('combobox', { name: 'Add a task' }).click();
-    await page.getByRole('option', { name: 'Buy the desk lamp' }).click();
-    await page.getByRole('button', { name: 'Create study' }).click();
-    await expect(page.getByText('The study was created.')).toBeVisible();
-    await page.getByRole('button', { name: 'Save and open' }).click();
+    await page.getByRole('button', { name: '+ Add task' }).click();
+    await expect(page.getByRole('combobox', { name: 'Task 1' })).toContainText('Buy the desk lamp');
+    await page.getByRole('button', { name: 'Open study' }).click();
+    await page.getByRole('dialog', { name: 'Open this study?' }).getByRole('button', { name: 'Open study' }).click();
+    await expect(page).toHaveURL(/\/studies\/[0-9a-f]{36}$/);
     const link = await page.getByLabel('Participant link').last().inputValue();
     expect(link).toMatch(/\/study\/.+/);
     const studyUrl = page.url();
@@ -127,7 +127,8 @@ test('a task and a study made in the dashboard show how each attempt went', asyn
     await expect(rowOf('success')).toContainText('Participant 1', { timeout: 60_000 });
     await expect(rowOf('failure')).toContainText('Participant 2', { timeout: 60_000 });
     await expect(rowOf('failure')).toContainText('1 rage click', { timeout: 60_000 });
-    await expect(page.getByLabel('Consent text')).toBeDisabled();
+    // A study can only be read.
+    await expect(page.getByRole('textbox', { name: 'Consent text' })).toHaveCount(0);
 
     // The failure: the rule that was not met, and the signal in the Activity Log.
     await rowOf('failure').getByRole('link', { name: 'Open session' }).click();

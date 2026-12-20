@@ -137,6 +137,8 @@ const SharedReplayPlayer = ({ offsetSeconds, sessionId }) => {
           autoPlay: false,
           skipInactive: false,
           showController: false,
+          // The visitor's own focus changes must not take the keyboard from the list.
+          triggerFocus: false,
           width,
           height: Math.max(1, mountNode.clientHeight || Math.round(width / PLAYER_ASPECT_RATIO)),
           mouseTail: {
@@ -328,6 +330,7 @@ const SharedReplayPlayer = ({ offsetSeconds, sessionId }) => {
           max={Math.max(1, durationMs)}
           step="100"
           value={clampTime(currentTimeMs, durationMs)}
+          style={{ '--played': clampTime(currentTimeMs, durationMs) / Math.max(1, durationMs) }}
           disabled={!ready || failed}
           onChange={seek}
           aria-label="Session replay position"

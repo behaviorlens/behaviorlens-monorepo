@@ -2,7 +2,7 @@ import { listAttempts } from '../../services/BehaviorLensService';
 
 const PAGE = 200;
 
-export const STUDY_STATUS_LABELS = { draft: 'Draft', open: 'Open', closed: 'Closed' };
+export const STUDY_STATUS_LABELS = { open: 'Open', closed: 'Closed' };
 
 // Every attempt of a study, so its counts are never those of one page.
 export const loadStudyAttempts = async studyId => {
@@ -20,7 +20,7 @@ export const loadStudyAttempts = async studyId => {
   return [...found.values()];
 };
 
-export const countOutcomes = attempts => attempts.reduce((counts, { evaluation }) => {
+const countOutcomes = attempts => attempts.reduce((counts, { evaluation }) => {
   const key = evaluation?.outcome || 'waiting';
   return { ...counts, [key]: counts[key] + 1 };
 }, {
@@ -34,12 +34,6 @@ export const resultsByTask = (attempts, tasks) => tasks.map(task => {
     taskId: task.id, title: task.title, attempts: own.length, counts: countOutcomes(own)
   };
 });
-
-// How many of every 100 graded attempts were inconclusive, or null before the first one.
-export const inconclusiveShare = attempts => {
-  const graded = attempts.filter(attempt => attempt.evaluation).length;
-  return graded ? Math.round((100 * countOutcomes(attempts).inconclusive) / graded) : null;
-};
 
 // Participants are anonymous: they are numbered by when they first started a task.
 export const numberParticipants = attempts => {
