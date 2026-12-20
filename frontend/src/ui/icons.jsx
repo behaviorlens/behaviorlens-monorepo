@@ -1,10 +1,10 @@
 import { forwardRef } from 'react';
 import {
   AppWindow, ArrowDown, ArrowDownUp, ArrowUp, ArrowUpDown, Bookmark, Check, ChevronDown,
-  ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardCheck, ClipboardList, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FastForward, FileCode, FilePen,
+  ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardCheck, ClipboardList, Clock, ClockFading, Copy, EllipsisVertical, ExternalLink, Eye, EyeOff, FastForward, FileCode, FilePen,
   Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, LogOut, Maximize2, MessageSquareText,
   Minimize2, Minus, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
-  Search, Send, SlidersHorizontal, Target, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
+  Search, Send, Shield, SlidersHorizontal, Target, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
   Wifi, Wrench, X, ZoomIn
 } from 'lucide-react';
 
@@ -41,6 +41,7 @@ export const IconDesktop = Monitor;
 export const IconDesktopFilled = Monitor;
 export const IconEllipsisVertical = EllipsisVertical;
 export const IconExpand = Maximize2;
+export const IconExternalLink = ExternalLink;
 export const IconEye = Eye;
 export const IconEyeSlash = EyeOff;
 export const IconFastForward = FastForward;
@@ -68,6 +69,7 @@ export const IconPlayFilled = solid(Play);
 export const IconPlus = forwardRef(function IconPlus(props, ref) {
   return <Plus ref={ref} strokeWidth={2} absoluteStrokeWidth {...props} />;
 });
+export const IconShield = Shield;
 export const IconSliders = SlidersHorizontal;
 export const IconTarget = Target;
 export const IconTrashFilled = Trash2;

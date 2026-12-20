@@ -245,12 +245,12 @@ test('a participant agrees, does two tasks, and leaves a clean recording behind'
     await shop.reload();
     await expect.poll(() => panelText(shop)).toContain('Buy the desk lamp');
     await shop.getByTestId('nav-cart').click();
-    await pressInPanel(shop, 'Hide');
+    await pressInPanel(shop, 'Hide the task');
     await shop.getByTestId('checkout-button').click();
     await fillCheckout(shop);
     await shop.getByTestId('place-order').click();
     await shop.waitForURL(/\/order\//);
-    await pressInPanel(shop, 'Show');
+    await pressInPanel(shop, 'Show the task');
     await pressInPanel(shop, 'I’m done');
     await expect.poll(() => panelText(shop)).toContain('your recording is saved');
 
@@ -276,7 +276,7 @@ test('a participant agrees, does two tasks, and leaves a clean recording behind'
     await pressInPanel(second, 'Give up');
     await expect.poll(() => panelText(second)).toContain('your recording is saved');
     await second.close();
-    await expect(page.getByText('That was everything')).toBeVisible();
+    await expect(page.getByText('All done, thank you!')).toBeVisible();
 
     const attempts = async () => (await call('GET', `${base}/attempts?study_id=${study.id}`)).items;
     await expect.poll(async () => (await attempts()).map(item => [

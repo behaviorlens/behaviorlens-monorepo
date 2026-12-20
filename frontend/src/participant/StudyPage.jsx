@@ -2,12 +2,17 @@ import React, {
   useCallback, useEffect, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import AuthLayout from '../auth/AuthLayout';
+import BrandMark from '../auth/BrandMark';
 import { useVisibleInterval } from '../lib/useVisibleInterval';
 import {
   getStudyInvitation, joinStudy, reportTaskTabClosed, startStudyTask
 } from '../services/BehaviorLensService';
-import { Alert, Button, Loader } from '../ui';
+import {
+  Alert, Button, CenteredLoader, Loader
+} from '../ui';
+import {
+  IconCheck, IconClock, IconExternalLink, IconShield
+} from '../ui/icons';
 import {
   currentTask, followTab, openInNewTab, readParticipantToken, storeParticipantToken, timeLimitText
 } from './studyVisit';
@@ -19,11 +24,43 @@ const messageOf = error => error?.response?.data?.message
   || 'Something went wrong. Check your connection and try again.';
 const codeOf = error => error?.response?.data?.errorCode || '';
 
+const StudyCard = ({
+  children, eyebrow = '', eyebrowTone = 'muted', footer = null, note = '', pill = '', title, ...rest
+}) => (
+  <section className="study-card" {...rest}>
+    <div className="study-body">
+      <div className="study-header">
+        {eyebrow && (
+          <p className={`study-eyebrow${eyebrowTone === 'brand' ? ' is-brand' : ''}`}>
+            {eyebrow}
+          </p>
+        )}
+        <div className="study-heading">
+          <h1 className="study-title">{title}</h1>
+          {pill && <span className="study-pill">{pill}</span>}
+        </div>
+      </div>
+      {children}
+    </div>
+    {footer && <div className="study-footer">{footer}</div>}
+    {note && <p className="study-note">{note}</p>}
+  </section>
+);
+
+StudyCard.propTypes = {
+  children: PropTypes.node.isRequired,
+  eyebrow: PropTypes.string,
+  eyebrowTone: PropTypes.oneOf(['muted', 'brand']),
+  footer: PropTypes.node,
+  note: PropTypes.string,
+  pill: PropTypes.string,
+  title: PropTypes.string.isRequired
+};
+
 const Message = ({ title, children }) => (
-  <div className="auth-card" role="status">
-    <h1 className="auth-title study-center">{title}</h1>
-    <p className="auth-copy study-center">{children}</p>
-  </div>
+  <StudyCard title={title} role="status">
+    <p className="study-copy">{children}</p>
+  </StudyCard>
 );
 
 Message.propTypes = {
@@ -31,24 +68,52 @@ Message.propTypes = {
   children: PropTypes.node.isRequired
 };
 
+const CompleteMessage = ({ studyName }) => (
+  <section className="study-card study-done" role="status">
+    <div className="study-done-body">
+      <span className="study-done-icon" aria-hidden="true">
+        <IconCheck size={26} strokeWidth={2.5} />
+      </span>
+      <h1 className="study-title">All done, thank you!</h1>
+      <p className="study-copy">
+        You’ve finished
+        {' '}
+        <strong>{studyName}</strong>
+        .
+      </p>
+    </div>
+    <p className="study-note">You can close this page now.</p>
+  </section>
+);
+
+CompleteMessage.propTypes = {
+  studyName: PropTypes.string.isRequired
+};
+
 const Consent = ({
   error, onAgree, pending, study
 }) => (
-  <div className="auth-card study-card">
-    <h1 className="auth-title">{study.name}</h1>
-    <p className="auth-copy">
-      {`This study has ${study.tasks.length === 1 ? 'one task' : `${study.tasks.length} tasks`} on a website. Please read this before you decide to take part.`}
-    </p>
+  <StudyCard
+    eyebrow="Before you take part in"
+    title={study.name}
+    pill={study.tasks.length === 1 ? '1 task' : `${study.tasks.length} tasks`}
+    footer={(
+      <Button fullWidth loader={pending} loaderText="Joining" onClick={onAgree}>
+        I agree and want to take part
+      </Button>
+    )}
+    note="Don’t want to take part? You can simply close this page."
+  >
     {/* Focusable, so it can be scrolled with the keyboard. */}
-    <div className="study-consent" role="region" aria-label="Consent text" tabIndex={0}>
+    <div className="study-text" role="region" aria-label="Consent text" tabIndex={0}>
       {study.consent_text}
     </div>
-    <p className="auth-copy">If you do not want to take part, close this page. Nothing has been recorded.</p>
+    <div className="study-meta-row">
+      <IconShield size={15} aria-hidden="true" />
+      <span>Nothing is recorded until you agree and start a task.</span>
+    </div>
     {error && <Alert colorStyle="error" compact role="alert" description={error} />}
-    <Button className="auth-submit" fullWidth loader={pending} loaderText="Joining" onClick={onAgree}>
-      I agree and want to take part
-    </Button>
-  </div>
+  </StudyCard>
 );
 
 const studyShape = PropTypes.shape({
@@ -69,23 +134,65 @@ const TaskStep = ({
 }) => {
   const running = task.state === 'running';
   return (
-    <div className="auth-card study-card">
-      <p className="study-progress">{`Task ${task.number} of ${task.total}`}</p>
-      <h1 className="auth-title">{task.title}</h1>
-      <p className="study-instructions">{task.instructions}</p>
-      {task.time_limit_seconds && <p className="auth-copy">{timeLimitText(task.time_limit_seconds)}</p>}
-      {!running && (
-        <p className="auth-copy">
-          The website opens in a new tab, with a small panel that repeats the task. Press
-          {' '}
-          <strong>I’m done</strong>
-          {' '}
-          there when you have finished, or
-          {' '}
-          <strong>Give up</strong>
-          {' '}
-          if you cannot.
-        </p>
+    <StudyCard
+      eyebrow={`Task ${task.number} of ${task.total}`}
+      eyebrowTone="brand"
+      title={task.title}
+      footer={running ? (
+        <Button fullWidth variant="outline" colorStyle="secondary" loader={pending} loaderText="Opening" onClick={onStart}>
+          Closed it by mistake? Start again
+        </Button>
+      ) : (
+        <Button fullWidth endIcon={IconExternalLink} loader={pending} loaderText="Opening" onClick={onStart}>
+          Start task
+        </Button>
+      )}
+    >
+      {running && (
+        <div className="study-waiting" role="status">
+          <Loader size="small" role="presentation" aria-label={undefined} />
+          <span>The task is open in another tab. This page continues by itself when you finish.</span>
+        </div>
+      )}
+      {/* Focusable, so it can be scrolled with the keyboard. */}
+      <div
+        className={`study-text ${running ? 'is-muted' : 'is-task'}`}
+        role="region"
+        aria-label="Instructions"
+        tabIndex={0}
+      >
+        {task.instructions}
+      </div>
+      {!running ? (
+        <div className="study-meta-list">
+          {task.time_limit_seconds && (
+            <div className="study-meta-row">
+              <IconClock size={15} aria-hidden="true" />
+              <span>{timeLimitText(task.time_limit_seconds)}</span>
+            </div>
+          )}
+          <div className="study-meta-row is-top">
+            <IconExternalLink size={15} aria-hidden="true" />
+            <span>
+              Opens in a new tab with a small task panel. Press
+              {' '}
+              <span className="study-kbd">I’m done</span>
+              {' '}
+              when finished, or
+              {' '}
+              <span className="study-kbd">Give up</span>
+              {' '}
+              if you cannot.
+            </span>
+          </div>
+        </div>
+      ) : (
+        task.time_limit_seconds && (
+          <div className="study-meta-row">
+            <IconClock size={15} aria-hidden="true" />
+            <span>{timeLimitText(task.time_limit_seconds)}</span>
+          </div>
+        )
       )}
       {error && <Alert colorStyle="error" compact role="alert" description={error} />}
       {address && (
@@ -94,22 +201,7 @@ const TaskStep = ({
           Open the task in a new tab
         </a>
       )}
-      {running ? (
-        <>
-          <div className="study-waiting" role="status">
-            <Loader size="small" role="presentation" aria-label={undefined} />
-            <span>The task is open in another tab. This page continues by itself when you finish.</span>
-          </div>
-          <Button variant="outline" colorStyle="secondary" fullWidth loader={pending} loaderText="Opening" onClick={onStart}>
-            Closed it by mistake? Start again
-          </Button>
-        </>
-      ) : (
-        <Button className="auth-submit" fullWidth loader={pending} loaderText="Opening" onClick={onStart}>
-          Start task
-        </Button>
-      )}
-    </div>
+    </StudyCard>
   );
 };
 
@@ -224,23 +316,32 @@ const StudyPage = ({ token }) => {
       content = <Message title="This study link is not valid">Check that you copied all of it, or ask the person who sent it to you.</Message>;
     } else {
       content = (
-        <div className="auth-card" role="alert">
-          <h1 className="auth-title study-center">The study could not be opened</h1>
-          <p className="auth-copy study-center">{messageOf(failure)}</p>
-          <Button onClick={() => load().catch(setFailure)}>Try again</Button>
-        </div>
+        <StudyCard
+          title="The study could not be opened"
+          role="alert"
+          footer={<Button fullWidth onClick={() => load().catch(setFailure)}>Try again</Button>}
+        >
+          <p className="study-copy">{messageOf(failure)}</p>
+        </StudyCard>
       );
     }
   } else if (!study) {
-    content = <Loader />;
+    content = <CenteredLoader />;
   } else if (!study.joined) {
     content = <Consent study={study} error={error} pending={pending} onAgree={agree} />;
   } else if (!task) {
-    content = <Message title="That was everything">Thank you for taking part. You can close this page.</Message>;
+    content = <CompleteMessage studyName={study.name} />;
   } else {
     content = <TaskStep task={task} address={address} error={error} pending={pending} onStart={start} />;
   }
-  return <AuthLayout>{content}</AuthLayout>;
+  return (
+    <main className="study-page">
+      <div className="study-stack">
+        <BrandMark />
+        {content}
+      </div>
+    </main>
+  );
 };
 
 StudyPage.propTypes = {

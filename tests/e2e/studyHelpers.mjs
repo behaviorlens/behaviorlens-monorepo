@@ -40,9 +40,11 @@ export const panelText = async page => {
   return nodes.length ? text(nodes.find(node => node.nodeName === 'SECTION')) : '';
 };
 
+// `label` is the button's text, or its accessible name when it shows only an icon.
 export const pressInPanel = async (page, label) => {
   const { client, nodes, text } = await panelNodes(page);
-  const button = nodes.find(node => node.nodeName === 'BUTTON' && text(node) === label);
+  const button = nodes.find(node => node.nodeName === 'BUTTON'
+    && (text(node) === label || node.attributes?.includes(label)));
   const { model } = await client.send('DOM.getBoxModel', { backendNodeId: button.backendNodeId });
   const [left, top, , , right, bottom] = model.content;
   await page.mouse.click((left + right) / 2, (top + bottom) / 2);

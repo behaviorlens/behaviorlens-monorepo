@@ -64,7 +64,8 @@ describe('a participant\'s visit', () => {
   let root;
 
   const panelHosts = () => document.querySelectorAll(`[${PANEL_ATTRIBUTE}]`);
-  const button = label => [...root.querySelectorAll('button')].find(node => node.textContent === label);
+  const button = label => [...root.querySelectorAll('button')]
+    .find(node => (node.getAttribute('aria-label') || node.textContent) === label);
   const visible = selector => !root.querySelector(selector).closest('[hidden]');
   const events = () => transport.send.mock.calls.flatMap(([, batch]) => batch.events);
   const open = options => startVisit({
@@ -138,9 +139,9 @@ describe('a participant\'s visit', () => {
     const siteHandler = vi.fn();
     document.body.addEventListener('click', siteHandler);
     document.addEventListener('click', siteHandler);
-    button('Hide').click();
+    button('Hide the task').click();
     expect(visible('.actions')).toBe(false);
-    button('Show').click();
+    button('Show the task').click();
     expect(visible('.actions')).toBe(true);
     expect(siteHandler).not.toHaveBeenCalled();
     document.querySelector('[data-testid="buy"]').click();

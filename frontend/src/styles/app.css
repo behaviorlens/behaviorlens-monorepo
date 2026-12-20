@@ -285,56 +285,243 @@ body {
   box-shadow: 0 18px 44px rgba(10, 21, 81, 0.1), 0 2px 6px rgba(10, 21, 81, 0.04);
 }
 
-/* The study page, for participants: the sign-in card with room for longer text. */
-.auth-stack:has(.study-card) {
-  max-width: 560px;
+/* The study page, for participants: the dashboard's card, titles and buttons. */
+.study-page {
+  display: flex;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 32px 16px;
+  overflow: auto;
+  background: #f8fafb;
 }
 
-.auth-card.study-card {
-  max-width: 560px;
+.study-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 600px;
+  /* The middle of the screen, or the top when the card is taller than it. */
+  margin: auto;
 }
 
-.study-center {
+.study-page .auth-brand {
+  align-self: center;
+}
+
+.study-card {
+  border: 1px solid #e5eaf5;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 6px rgba(10, 21, 81, 0.05);
+}
+
+.study-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 28px 32px 24px;
+}
+
+.study-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.study-eyebrow {
+  margin: 0;
+  color: #6f76a7;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
+}
+
+.study-eyebrow.is-brand {
+  color: #0075e3;
+}
+
+.study-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+
+.study-title {
+  margin: 0;
+  min-width: 0;
+  color: #0a1551;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.study-pill {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #e6f4ff;
+  color: #0062c0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+/* The consent text or a task's instructions, as they were written. */
+.study-text {
+  max-height: 40vh;
+  padding: 2px 0 2px 16px;
+  overflow: auto;
+  border-left: 3px solid #c5daf6;
+  color: #1d2556;
+  font-size: 15px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.study-text.is-task {
+  border-left-color: #0075e3;
+}
+
+.study-text.is-muted {
+  border-left-color: #d6deed;
+  color: #4a5284;
+  font-size: 14px;
+  line-height: 1.65;
+}
+
+.study-meta-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid #eef0f6;
+}
+
+.study-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #5b6296;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.study-meta-row.is-top {
+  align-items: flex-start;
+}
+
+.study-meta-row svg {
+  flex: none;
+  color: #6f76a7;
+}
+
+.study-meta-row.is-top svg {
+  margin-top: 3px;
+}
+
+.study-kbd {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid #d6deed;
+  border-radius: 5px;
+  background: #ffffff;
+  color: #0a1551;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+}
+
+.study-copy {
+  margin: 0;
+  color: #5b6296;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.study-body .auth-link {
+  font-size: 14px;
+}
+
+.study-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 0 32px 28px;
+}
+
+/* A card's last line, in a strip of its own. */
+.study-note {
+  margin: 0;
+  padding: 14px 24px;
+  border-top: 1px solid #eef0f6;
+  color: #6f76a7;
+  font-size: 13px;
+  line-height: 1.5;
   text-align: center;
 }
 
-.study-consent {
-  max-height: 40vh;
-  padding: 14px 16px;
-  overflow: auto;
-  border: 1px solid #dbe3f1;
-  border-radius: 10px;
-  background: #f8fafe;
-  color: #2b3468;
-  font-size: 14px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
+/* After the last task: a narrower card, centred under the logo. */
+.study-done {
+  box-sizing: border-box;
+  align-self: center;
+  width: 100%;
+  max-width: 400px;
+  text-align: center;
 }
 
-.study-progress {
-  margin: 0 0 -10px;
-  color: #5a6390;
-  font-size: 13px;
-  font-weight: 600;
+.study-done-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 24px 26px;
 }
 
-.study-instructions {
-  margin: 0;
+.study-done strong {
   color: #0a1551;
-  font-size: 16px;
-  line-height: 1.6;
+  font-weight: 600;
   overflow-wrap: anywhere;
-  white-space: pre-line;
+}
+
+.study-done-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 10px;
+  border-radius: 999px;
+  background: #e2f5df;
+  color: #1f6b1f;
+}
+
+@media (max-width: 560px) {
+  .study-body {
+    padding: 20px 20px 18px;
+  }
+
+  .study-footer {
+    padding: 0 20px 20px;
+  }
 }
 
 .study-waiting {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px;
-  border-radius: 10px;
-  background: #eef5fd;
+  padding: 14px 16px;
+  border-radius: 8px;
+  background: #edf5ff;
   color: #0a1551;
   font-size: 14px;
   line-height: 1.5;

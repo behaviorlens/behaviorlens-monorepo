@@ -102,7 +102,7 @@ describe('the study page', () => {
     await press('Start task');
     study.tasks = [task('a', 'finished'), task('b', 'finished')];
     await act(async () => { await vi.advanceTimersByTimeAsync(PROGRESS_MS); });
-    expect(screen.getByText('That was everything')).toBeTruthy();
+    expect(screen.getByText('All done, thank you!')).toBeTruthy();
   });
 
   it('continues after a reload without asking again', async () => {
