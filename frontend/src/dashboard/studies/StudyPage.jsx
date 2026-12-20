@@ -4,7 +4,7 @@ import React, {
 import PropTypes from 'prop-types';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
 import {
-  Alert, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, InputText, Loader, Textarea
+  Alert, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, InputText, CenteredLoader, Textarea
 } from '../../ui';
 import { IconAngleLeft, IconCheck, IconCopyFilled } from '../../ui/icons';
 import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
@@ -32,9 +32,9 @@ const toForm = study => ({
 });
 
 const AllStudiesLink = () => (
-  <BackLink to={studiesPath()}>
+  <BackLink to={studiesPath()} aria-label="Back to Studies">
     <IconAngleLeft aria-hidden="true" />
-    All studies
+    Back
   </BackLink>
 );
 
@@ -206,7 +206,13 @@ const StudyEditor = ({ studyId = null }) => {
       </WidePage>
     );
   }
-  if (!form) return <WidePage aria-busy="true"><Loader /></WidePage>;
+  if (!form) {
+    return (
+      <WidePage>
+        <CenteredLoader />
+      </WidePage>
+    );
+  }
 
   const status = study?.status || 'draft';
   const fixed = Boolean(study?.participant_count);

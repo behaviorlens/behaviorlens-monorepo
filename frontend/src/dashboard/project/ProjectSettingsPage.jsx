@@ -3,7 +3,7 @@ import React, {
 } from 'react';
 import {
   Alert, Button, ConfirmationDialog, FormControl, FormHelperText, FormLabel, InputNumber,
-  InputText, Loader, Textarea
+  InputText, CenteredLoader, Textarea
 } from '../../ui';
 import { IconCheck, IconCopyFilled } from '../../ui/icons';
 import { ProjectContext } from '../../contexts/ProjectContext';
@@ -157,7 +157,11 @@ const ProjectSettingsPage = () => {
   }
 
   if (!project || !form) {
-    return <ProjectPage aria-busy="true"><Loader /></ProjectPage>;
+    return (
+      <ProjectPage>
+        <CenteredLoader />
+      </ProjectPage>
+    );
   }
 
   return (

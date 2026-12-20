@@ -3,6 +3,7 @@ import {
 } from 'react';
 import { Loader as MantineLoader, Popover } from '@mantine/core';
 import { Check, ChevronDown, Search, X } from 'lucide-react';
+import useScrollEdgeFades from '../lib/useScrollEdgeFades';
 import { cx } from './cx';
 import { useFormControl } from './Form';
 
@@ -111,6 +112,10 @@ export const Dropdown = forwardRef(function Dropdown({
   const visibleOptions = searchable && !onSearch && term
     ? options.filter(option => textOf(option.label).toLowerCase().includes(term.toLowerCase()))
     : options;
+
+  const { fadeBottom, fadeTop, scrollRef } = useScrollEdgeFades(
+    `${opened}:${Boolean(loader)}:${visibleOptions.length}`
+  );
 
   const setOpen = (next, anchor) => {
     if (next && (disabled || readOnly)) {
@@ -275,36 +280,41 @@ export const Dropdown = forwardRef(function Dropdown({
             />
           </div>
         )}
-        <div
-          role="listbox"
-          aria-multiselectable={multiple || undefined}
-          className="bl-dropdown-options"
-          // The pointer's highlight leaves with the pointer; the keyboard sets
-          // its own again with the arrow keys.
-          onMouseLeave={() => setActive(-1)}
-        >
-          {loader && (
-            <div className="bl-dropdown-status"><MantineLoader size={18} color="brand" /></div>
-          )}
-          {!loader && visibleOptions.length === 0 && (
-            <div className="bl-dropdown-status">{noResultFoundText}</div>
-          )}
-          {!loader && visibleOptions.map((option, index) => (
-            <div
-              key={String(option.value)}
-              role="option"
-              aria-selected={isSelected(option)}
-              data-active={index === active || undefined}
-              className={cx('bl-dropdown-option', option.props.className)}
-              style={option.props.style}
-              onMouseEnter={() => setActive(index)}
-              onMouseDown={event => event.preventDefault()}
-              onClick={() => choose(option)}
-            >
-              <span className="bl-dropdown-option-label">{option.label}</span>
-              {isSelected(option) && <Check className="bl-dropdown-option-check" aria-hidden="true" />}
-            </div>
-          ))}
+        <div className="bl-dropdown-options-frame">
+          <div
+            ref={scrollRef}
+            role="listbox"
+            aria-multiselectable={multiple || undefined}
+            className="bl-dropdown-options"
+            // The pointer's highlight leaves with the pointer; the keyboard sets
+            // its own again with the arrow keys.
+            onMouseLeave={() => setActive(-1)}
+          >
+            {loader && (
+              <div className="bl-dropdown-status"><MantineLoader size={18} color="brand" /></div>
+            )}
+            {!loader && visibleOptions.length === 0 && (
+              <div className="bl-dropdown-status">{noResultFoundText}</div>
+            )}
+            {!loader && visibleOptions.map((option, index) => (
+              <div
+                key={String(option.value)}
+                role="option"
+                aria-selected={isSelected(option)}
+                data-active={index === active || undefined}
+                className={cx('bl-dropdown-option', option.props.className)}
+                style={option.props.style}
+                onMouseEnter={() => setActive(index)}
+                onMouseDown={event => event.preventDefault()}
+                onClick={() => choose(option)}
+              >
+                <span className="bl-dropdown-option-label">{option.label}</span>
+                {isSelected(option) && <Check className="bl-dropdown-option-check" aria-hidden="true" />}
+              </div>
+            ))}
+          </div>
+          <span className="bl-dropdown-fade" data-edge="top" style={{ opacity: fadeTop }} aria-hidden="true" />
+          <span className="bl-dropdown-fade" data-edge="bottom" style={{ opacity: fadeBottom }} aria-hidden="true" />
         </div>
       </Popover.Dropdown>
     </Popover>

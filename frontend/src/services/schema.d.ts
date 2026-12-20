@@ -14,6 +14,7 @@ export interface paths {
         /**
          * Get Invitation
          * @description What a link offers, for whoever holds it: shown before they sign in or register.
+         *     A signed-in member of the project is told so, even when the link was already used.
          */
         get: operations["getInvitation"];
         put?: never;
@@ -571,8 +572,8 @@ export interface paths {
         };
         /**
          * List Recorded Rules
-         * @description The pages, interactions and site events of a recording, as rules it meets. Each
-         *     different one once, where it first happened.
+         * @description The interactions of a recording, as rules it meets. Each different one once, where
+         *     it first happened.
          */
         get: operations["listRecordedRules"];
         put?: never;
@@ -1238,6 +1239,7 @@ export interface components {
             invited_by?: string | null;
             /** Invited By Avatar Url */
             invited_by_avatar_url?: string | null;
+            member_of?: components["schemas"]["ProjectMembership"] | null;
             /** Project Name */
             project_name: string;
             /**
@@ -1425,12 +1427,9 @@ export interface components {
             description: string;
             /** Element */
             element: string | null;
-            /** Properties */
-            properties: components["schemas"]["PropertyMatch"][];
             /** Replay Time Ms */
             replay_time_ms: number;
-            /** Rule */
-            rule: components["schemas"]["UrlMatches"] | components["schemas"]["InteractionOccurred"] | components["schemas"]["CustomEvent"];
+            rule: components["schemas"]["InteractionOccurred"];
         };
         /** RecordedRuleList */
         RecordedRuleList: {
@@ -1604,7 +1603,7 @@ export interface components {
         };
         /**
          * SessionAttempt
-         * @description A task attempted during a session, for the list's outcome badges.
+         * @description A task attempted during a session, for the list's study pill and outcome filter.
          */
         SessionAttempt: {
             /** Ended */
@@ -1613,6 +1612,10 @@ export interface components {
             id: string;
             /** Outcome */
             outcome: ("success" | "failure" | "inconclusive" | "technical_interruption") | null;
+            /** Study Id */
+            study_id: string | null;
+            /** Study Name */
+            study_name: string | null;
             /** Task Id */
             task_id: string;
             /** Task Title */

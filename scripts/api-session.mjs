@@ -10,20 +10,20 @@ export const CREDENTIALS = {
 
 const sessions = new Map();
 
-const signIn = async api => {
+const signIn = async (api, credentials) => {
   let response;
   try {
     response = await fetch(`${api}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(CREDENTIALS)
+      body: JSON.stringify(credentials)
     });
   } catch (error) {
     throw new Error(`The API is not reachable at ${api} (${error.message}).`);
   }
   if (!response.ok) {
     throw new Error(
-      `Could not sign in to ${api} as ${CREDENTIALS.username} (HTTP ${response.status}). `
+      `Could not sign in to ${api} as ${credentials.username} (HTTP ${response.status}). `
       + 'Set BL_USERNAME and BL_PASSWORD, or create the demo reviewer with: python -m app.seed'
     );
   }
@@ -32,15 +32,17 @@ const signIn = async api => {
   return { cookie, csrf };
 };
 
-// fetch() against the API, signed in once per API origin. `path` starts with /api/v1.
-export const apiFetch = async (api, path, init = {}) => {
-  if (!sessions.has(api)) {
-    sessions.set(api, signIn(api).catch(error => {
-      sessions.delete(api);
+// fetch() against the API, signed in once per API origin and account. `path` starts
+// with /api/v1.
+export const apiFetch = async (api, path, init = {}, credentials = CREDENTIALS) => {
+  const account = `${api} ${credentials.username}`;
+  if (!sessions.has(account)) {
+    sessions.set(account, signIn(api, credentials).catch(error => {
+      sessions.delete(account);
       throw error;
     }));
   }
-  const { cookie, csrf } = await sessions.get(api);
+  const { cookie, csrf } = await sessions.get(account);
   return fetch(`${api}${path}`, {
     ...init,
     headers: { ...init.headers, Cookie: cookie, 'X-BL-CSRF': csrf }

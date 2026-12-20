@@ -402,10 +402,10 @@ export const PageScopeHeader = styled.div`
 
 // The rail's other card titles (Element Selector, Selected Element, Click Map).
 export const PageScopeTitle = styled.div`
-  color: #6c73a8;
-  font-size: 16px;
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 700;
-  line-height: normal;
+  line-height: 1.2;
   text-transform: uppercase;
 `;
 
@@ -424,8 +424,8 @@ export const PageViewHeaderControls = styled.div`
   flex: 0 0 auto;
 `;
 
-// Header pager matching SessionListPage's PagerButton / PagerLabel tokens:
-// 28px borderless buttons, 6px radius, #4276ff on #e7edff hover, #c7c9dc disabled.
+// Header pager in the colours of SessionListPage's PagerButton / PagerLabel (#4276ff on
+// #e7edff hover, #c7c9dc disabled), smaller: arrows as tall as the 13px count between them.
 export const PageViewStepper = styled.div`
   display: inline-flex;
   align-items: center;
@@ -434,6 +434,9 @@ export const PageViewStepper = styled.div`
 `;
 
 export const PageViewPagerCount = styled.span`
+  /* 1px up: digits sit low in their line, so this centres them on the arrows. */
+  position: relative;
+  top: -1px;
   color: #6f76a7;
   font-size: 13px;
   font-weight: 500;
@@ -446,12 +449,12 @@ export const PageViewStepButton = styled.button`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
+  width: 22px;
+  height: 22px;
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
   color: #343c6a;
   font-family: inherit;
@@ -459,8 +462,8 @@ export const PageViewStepButton = styled.button`
   transition: color 120ms ease, background-color 120ms ease;
 
   svg {
-    width: 16px;
-    height: 16px;
+    width: 13px;
+    height: 13px;
   }
 
   &:hover:not(:disabled) {
@@ -494,8 +497,8 @@ export const PageViewDropdown = styled(Dropdown)`
 export const ScrollMapCard = styled(InsightsCard)`
   display: flex;
   flex-direction: column;
-  gap: 20px;
-  padding: 14px 16px;
+  gap: 8px;
+  padding: 16px;
 `;
 
 export const InsightsCardHeader = styled.div`
@@ -507,10 +510,10 @@ export const InsightsCardHeader = styled.div`
 `;
 
 export const InsightsSectionLabel = styled.div`
-  color: #6c73a8;
-  font-size: 16px;
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 700;
-  line-height: normal;
+  line-height: 1.2;
   text-transform: uppercase;
 `;
 
@@ -677,7 +680,7 @@ export const ScrollAttentionLegend = styled.div`
   flex-direction: column;
   gap: 4px;
   width: 100%;
-  padding-top: 4px;
+  margin-top: 8px;
   color: #9ca3b3;
   font-size: 10px;
   font-weight: 500;
@@ -693,7 +696,7 @@ export const ScrollMapMetricRows = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  gap: 12px;
 `;
 
 export const ScrollMapMetricRow = styled.div`
@@ -701,7 +704,6 @@ export const ScrollMapMetricRow = styled.div`
   align-items: center;
   gap: 6px;
   min-width: 0;
-  padding: 6px 0;
   color: #6d7381;
   font-size: 12px;
   font-weight: 400;

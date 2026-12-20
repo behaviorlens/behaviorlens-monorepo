@@ -2,7 +2,7 @@ import React from 'react';
 import PropTypes from 'prop-types';
 import styled, { css } from 'styled-components';
 import { Textarea } from '../../ui';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
 // The rail's composer buttons keep the standard size; only the spacing differs.
 export const railComposerActions = css`

@@ -1,7 +1,9 @@
 import styled, { css } from 'styled-components';
 import { ModalActions, ModalBody } from '../../ui';
 import { SHELL_COMPACT_MAX_WIDTH } from '../useCompactShellNav';
-import { sidebarRailRow, sidebarRow, sidebarRowActive } from '../shellSidebarRail';
+import {
+  SIDEBAR_WIDTH, sidebarRailRow, sidebarRow, sidebarRowActive
+} from '../shellSidebarRail';
 
 const focusRing = css`
   outline: 2px solid #4276ff;
@@ -28,8 +30,11 @@ export const SavedFiltersToggle = styled.button`
   ${({ $selected }) => $selected && sidebarRowActive}
 `;
 
+// Always as wide as the open sidebar, which clips it: while the sidebar slides open the
+// text is uncovered rather than wrapped onto extra lines.
 export const SavedFiltersBody = styled.div`
   display: flex;
+  width: ${SIDEBAR_WIDTH}px;
 
   &[hidden] {
     display: none;
@@ -40,14 +45,10 @@ export const SavedFiltersBody = styled.div`
   min-height: 0;
 
   @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
+    width: auto;
     flex: 0 0 auto;
   }
 `;
-
-// Stacked above the page the shell card must never scroll, so the list gives
-// up its extra rows first. Saved Filters sits last under Mentions & Notes.
-export const SAVED_FILTERS_COMPACT_VISIBLE_COUNT = 1;
-const SAVED_FILTERS_ITEM_HEIGHT_PX = 28;
 
 export const SavedFiltersListWrap = styled.div`
   position: relative;
@@ -58,7 +59,6 @@ export const SavedFiltersListWrap = styled.div`
 
   @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
     flex: 0 0 auto;
-    max-height: ${SAVED_FILTERS_COMPACT_VISIBLE_COUNT * SAVED_FILTERS_ITEM_HEIGHT_PX}px;
   }
 `;
 
@@ -94,11 +94,11 @@ export const SavedFiltersList = styled.ul`
   overscroll-behavior: contain;
   scrollbar-width: thin;
 
+  /* Stacked, every filter shows and the whole menu scrolls when it has to. */
   @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
     flex: 0 0 auto;
-    max-height: ${SAVED_FILTERS_COMPACT_VISIBLE_COUNT * SAVED_FILTERS_ITEM_HEIGHT_PX}px;
+    overflow: visible;
   }
-
 `;
 
 // Pills indented under the Saved Filters tab; a selected one is pale blue so
@@ -119,7 +119,8 @@ export const SavedFiltersItem = styled.li`
   }
 
   @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
-    margin: 0 0 3px;
+    /* The bullet as far under the label as on the sidebar; its rows start 17px further left. */
+    margin: 0 0 3px 23px;
   }
 `;
 
@@ -238,6 +239,10 @@ export const SavedFilterModalBody = styled(ModalBody)`
 
 export const SavedFiltersMessage = styled.div`
   padding: ${({ $inset }) => ($inset ? '4px 12px 4px 52px' : '0')};
+
+  @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
+    padding-left: ${({ $inset }) => ($inset ? '35px' : '0')};
+  }
   font-size: 12px;
   line-height: 1.4;
   color: ${({ $error }) => ($error ? '#dc2626' : '#6f76a7')};
@@ -249,4 +254,8 @@ export const SavedFiltersStatus = styled.div`
   flex-wrap: wrap;
   gap: 8px;
   padding: 4px 12px 4px 52px;
+
+  @media (max-width: ${SHELL_COMPACT_MAX_WIDTH}px) {
+    padding-left: 35px;
+  }
 `;

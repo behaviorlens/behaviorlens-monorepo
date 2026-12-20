@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Loader } from '../../ui';
+import { Alert, Button, CenteredLoader } from '../../ui';
 import { useVisibleInterval } from '../../lib/useVisibleInterval';
 import OutcomeBadge from '../evaluation/OutcomeBadge';
 import { OUTCOME_OPTIONS, reasonText, signalCountsText } from '../evaluation/evaluationText';
@@ -85,7 +85,7 @@ const StudyResults = ({ studyId, tasks }) => {
           </ProjectActions>
         </>
       )}
-      {!attempts && !failed && <Loader />}
+      {!attempts && !failed && <CenteredLoader />}
       {attempts && attempts.length === 0 && (
         <ProjectCopy>Nobody has started a task yet. Attempts appear here as people take part.</ProjectCopy>
       )}

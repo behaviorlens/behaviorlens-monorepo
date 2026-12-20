@@ -1027,6 +1027,16 @@
             ],
             "title": "Invited By Avatar Url"
           },
+          "member_of": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectMembership"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "project_name": {
             "title": "Project Name",
             "type": "string"
@@ -1538,45 +1548,18 @@
             ],
             "title": "Element"
           },
-          "properties": {
-            "items": {
-              "$ref": "#/components/schemas/PropertyMatch"
-            },
-            "title": "Properties",
-            "type": "array"
-          },
           "replay_time_ms": {
             "title": "Replay Time Ms",
             "type": "integer"
           },
           "rule": {
-            "discriminator": {
-              "mapping": {
-                "custom_event": "#/components/schemas/CustomEvent",
-                "interaction_occurred": "#/components/schemas/InteractionOccurred",
-                "url_matches": "#/components/schemas/UrlMatches"
-              },
-              "propertyName": "type"
-            },
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/UrlMatches"
-              },
-              {
-                "$ref": "#/components/schemas/InteractionOccurred"
-              },
-              {
-                "$ref": "#/components/schemas/CustomEvent"
-              }
-            ],
-            "title": "Rule"
+            "$ref": "#/components/schemas/InteractionOccurred"
           }
         },
         "required": [
           "rule",
           "description",
           "element",
-          "properties",
           "replay_time_ms"
         ],
         "title": "RecordedRule",
@@ -2110,7 +2093,7 @@
         "type": "object"
       },
       "SessionAttempt": {
-        "description": "A task attempted during a session, for the list's outcome badges.",
+        "description": "A task attempted during a session, for the list's study pill and outcome filter.",
         "properties": {
           "ended": {
             "title": "Ended",
@@ -2137,6 +2120,28 @@
             ],
             "title": "Outcome"
           },
+          "study_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Id"
+          },
+          "study_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Study Name"
+          },
           "task_id": {
             "title": "Task Id",
             "type": "string"
@@ -2150,6 +2155,8 @@
           "id",
           "task_id",
           "task_title",
+          "study_id",
+          "study_name",
           "ended",
           "outcome"
         ],
@@ -3348,7 +3355,7 @@
   "paths": {
     "/api/v1/auth/invitations/{token}": {
       "get": {
-        "description": "What a link offers, for whoever holds it: shown before they sign in or register.",
+        "description": "What a link offers, for whoever holds it: shown before they sign in or register.\nA signed-in member of the project is told so, even when the link was already used.",
         "operationId": "getInvitation",
         "parameters": [
           {
@@ -5910,7 +5917,7 @@
     },
     "/api/v1/projects/{project_ref}/sessions/{session_id}/recorded-rules": {
       "get": {
-        "description": "The pages, interactions and site events of a recording, as rules it meets. Each\ndifferent one once, where it first happened.",
+        "description": "The interactions of a recording, as rules it meets. Each different one once, where\nit first happened.",
         "operationId": "listRecordedRules",
         "parameters": [
           {

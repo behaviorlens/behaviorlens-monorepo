@@ -19,28 +19,29 @@ const NewProjectPage = ({ hasProjects, onCreated }) => {
   const [siteUrl, setSiteUrl] = useState('');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
-  // The name's rule shows only once it has been broken (on submit, or on leaving the
+  // A field's rule shows only once it has been broken (on submit, or on leaving the
   // field) and hides again as soon as the user types, until the next check.
   const [checkName, setCheckName] = useState(false);
   const nameProblem = projectNameProblem(name);
   const shownNameProblem = checkName ? nameProblem : '';
+  const [checkSite, setCheckSite] = useState(false);
+  const siteProblem = toOrigin(siteUrl)
+    ? ''
+    : 'Enter the full address of the site, starting with http:// or https://.';
+  const shownSiteProblem = checkSite ? siteProblem : '';
   // The API makes the URL name from the project name; this previews it.
   const previewSlug = slugFromName(name);
 
   const submit = event => {
     event.preventDefault();
     if (pending) return;
-    if (nameProblem) {
+    setError('');
+    if (nameProblem || siteProblem) {
       setCheckName(true);
-      setError('');
-      return;
-    }
-    if (!toOrigin(siteUrl)) {
-      setError('Enter the full address of the site, starting with http:// or https://.');
+      setCheckSite(true);
       return;
     }
     setPending(true);
-    setError('');
     createProject({ name: name.trim(), siteUrl: siteUrl.trim() })
       .then(project => Promise.resolve(onCreated()).then(() => {
         history.push(projectSettingsPath(project.slug));
@@ -87,16 +88,28 @@ const NewProjectPage = ({ hasProjects, onCreated }) => {
             </FormHelperText>
           )}
         </FormControl>
-        <FormControl id="new-project-site" required>
+        <FormControl id="new-project-site" required colorStyle={shownSiteProblem ? 'error' : undefined}>
           <FormLabel>Site address</FormLabel>
           <InputText
             name="site_url"
             type="url"
             placeholder="https://www.example.com"
             value={siteUrl}
-            onChange={event => setSiteUrl(event.target.value)}
+            aria-invalid={Boolean(shownSiteProblem)}
+            aria-describedby="new-project-site-helper"
+            onChange={event => {
+              setSiteUrl(event.target.value);
+              setCheckSite(false);
+            }}
+            onBlur={() => {
+              if (siteUrl.trim()) setCheckSite(true);
+            }}
           />
-          <FormHelperText>Recordings are accepted from this origin. You can add more later.</FormHelperText>
+          {shownSiteProblem ? (
+            <FormHelperText role="alert">{shownSiteProblem}</FormHelperText>
+          ) : (
+            <FormHelperText>Recordings are accepted from this origin. You can add more later.</FormHelperText>
+          )}
         </FormControl>
         <Button type="submit" fullWidth loader={pending} loaderText="Creating project">
           Create project

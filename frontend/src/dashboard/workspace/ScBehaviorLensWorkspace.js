@@ -215,16 +215,12 @@ export const WorkspaceReviewPillDot = styled.span`
   flex: 0 0 auto;
 `;
 
-// The dot or check and the status word, as a badge shaped like the session list's
-// "Sorted by Most Recent" value, in the session list's amber or green.
+// The dot or check and the status word, in the session list's amber or green, on the
+// button's own white.
 export const WorkspaceReviewPillStatus = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 22px;
-  padding: 0 8px;
-  border-radius: 11px;
-  background: ${({ $resolved }) => ($resolved ? '#f1f9e6' : '#fef6e7')};
   color: ${({ $resolved }) => ($resolved ? '#64b200' : '#f59e0b')};
   font-weight: 700;
 

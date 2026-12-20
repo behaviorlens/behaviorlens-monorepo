@@ -40,6 +40,10 @@ export const buildPageViewInspectCatalog = ({
   });
   const pageStart = Number(pageView?.startTimestamp ?? Number.NEGATIVE_INFINITY);
   const pageEnd = Number(pageView?.endTimestamp ?? Number.POSITIVE_INFINITY);
+  const baseline = Number(firstTimestamp || 0);
+  const settledTimestamp = Number.isFinite(pageView?.seekOffset)
+    ? baseline + Number(pageView.seekOffset)
+    : Number.NEGATIVE_INFINITY;
   return [...(nodeIndex?.entries?.() || [])].reduce((catalog, [nodeId, node]) => {
     const spans = presence?.get?.(nodeId) || [];
     const span = spans.find(item => item.to > pageStart && item.from <= pageEnd);
@@ -47,11 +51,29 @@ export const buildPageViewInspectCatalog = ({
     if ((!span && !clickTimestamps.length) || (!isInspectableRecordedNode(node) && !clickTimestamps.length)) {
       return catalog;
     }
-    const timestamp = clickTimestamps[0]
-      ?? Math.max(pageStart, Number(span?.from) || pageStart);
+    // rrweb applies only events strictly before a seek target, so seeking to
+    // the node's own creation timestamp stops before it exists in the DOM.
+    const createdAt = Math.max(
+      Number.isFinite(pageStart) ? pageStart : Number.NEGATIVE_INFINITY,
+      Number.isFinite(span?.from) ? span.from : Number.NEGATIVE_INFINITY
+    );
+    const minTimestamp = Number.isFinite(createdAt) ? createdAt + 1 : pageStart;
+    const maxTimestamp = Math.min(
+      Number.isFinite(span?.to) ? span.to : pageEnd,
+      pageEnd
+    );
+    const preferredTimestamp = clickTimestamps[0]
+      ?? (Number.isFinite(settledTimestamp) ? settledTimestamp : minTimestamp);
+    const afterCreation = Number.isFinite(minTimestamp)
+      ? Math.max(preferredTimestamp, minTimestamp)
+      : preferredTimestamp;
+    const timestamp = Number.isFinite(maxTimestamp)
+      && maxTimestamp >= (Number.isFinite(minTimestamp) ? minTimestamp : Number.NEGATIVE_INFINITY)
+      ? Math.min(afterCreation, maxTimestamp)
+      : afterCreation;
     return [...catalog, {
       clickCount: clickTimestamps.length,
-      focusOffset: Math.max(0, timestamp - Number(firstTimestamp || 0)),
+      focusOffset: Math.max(0, timestamp - baseline),
       label: describeReplayNode(node) || String(node?.tagName || 'element').toLowerCase(),
       nodeId,
       tagName: String(node?.tagName || 'element').toLowerCase()

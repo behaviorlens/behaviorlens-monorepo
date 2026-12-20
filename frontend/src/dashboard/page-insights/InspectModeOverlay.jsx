@@ -199,7 +199,7 @@ const InspectOverlay = ({
       return;
     }
     const node = mirror.getNode(requestedNodeId);
-    if (node?.nodeType !== 1) {
+    if (node?.nodeType !== 1 || node.isConnected === false) {
       return;
     }
     onRequestHandledRef.current();

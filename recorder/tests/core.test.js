@@ -197,16 +197,27 @@ describe('createRecorder', () => {
 });
 
 describe('trackedEvent', () => {
-  it('keeps approved properties that are codes, numbers, booleans or lists of them', () => {
-    const properties = { product_ids: ['p9', 'p2'], item_count: 2, total: 110.5, currency: 'USD' };
+  it('keeps snake_case properties from any site when values are codes, numbers, booleans or lists', () => {
+    const properties = {
+      product_ids: ['p9', 'p2'],
+      item_count: 2,
+      total: 110.5,
+      currency: 'USD',
+      room_type: 'deluxe',
+      shipping_method: 'express',
+      passed: true
+    };
     expect(trackedEvent('order_placed', properties)).toEqual({
       event: { name: 'order_placed', properties }, dropped: []
     });
   });
 
-  it('leaves out everything that could be personal', () => {
+  it('leaves out everything that could be personal or malformed', () => {
     const { event, dropped } = trackedEvent('order_placed', {
       email: 'p9',
+      first_name: 'Jo',
+      user_phone: '555',
+      InvalidKey: 'p9',
       product_id: 'jo@example.com',
       category: 'Jo Smith',
       plan: '4000123456789010',
@@ -215,7 +226,7 @@ describe('trackedEvent', () => {
       step: { name: 'p9' }
     });
     expect(event.properties).toEqual({});
-    expect(dropped).toHaveLength(7);
+    expect(dropped).toHaveLength(10);
   });
 
   it('refuses names that are not plain identifiers', () => {

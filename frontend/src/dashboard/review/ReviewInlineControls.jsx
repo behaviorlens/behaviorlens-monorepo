@@ -2,7 +2,7 @@ import React, {
   useEffect, useMemo, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
-import styled, { createGlobalStyle } from 'styled-components';
+import styled from 'styled-components';
 import {
   Avatar,
   Button,
@@ -245,50 +245,6 @@ const ReviewerPickerState = styled.div`
   text-align: center;
 `;
 
-// The menu is the Dropdown's floating panel (.bl-dropdown-list), positioned by
-// Mantine, so it must keep its own position; the list is its scrolling options.
-// The top fade starts where the options do, below the search field.
-const ReviewerDropdownGlobalStyle = createGlobalStyle`
-  .behaviorlens-reviewer-dropdown-menu {
-    overflow: hidden;
-    border-radius: 4px 4px 12px 12px;
-  }
-
-  .behaviorlens-reviewer-dropdown-list {
-    border-radius: 0 0 12px 12px;
-  }
-
-  .behaviorlens-reviewer-dropdown-menu::before,
-  .behaviorlens-reviewer-dropdown-menu::after {
-    content: '';
-    position: absolute;
-    z-index: 3;
-    right: 0;
-    left: 0;
-    height: 10px;
-    pointer-events: none;
-    background: rgba(255, 255, 255, 0.55);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
-    transition: none;
-  }
-
-  .behaviorlens-reviewer-dropdown-menu::before {
-    top: var(--behaviorlens-reviewer-fade-offset, 0px);
-    opacity: var(--behaviorlens-reviewer-fade-top, 0);
-    mask-image: linear-gradient(to bottom, #000 30%, transparent);
-    -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
-  }
-
-  .behaviorlens-reviewer-dropdown-menu::after {
-    bottom: 0;
-    opacity: var(--behaviorlens-reviewer-fade-bottom, 0);
-    mask-image: linear-gradient(to bottom, transparent, #000 70%);
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 70%);
-  }
-`;
-
-const REVIEWER_FADE_DISTANCE = 96;
 const REVIEWER_DROPDOWN_OFFSET = 6;
 const REVIEWER_DROPDOWN_DEFAULT_HEIGHT = 180;
 
@@ -412,7 +368,6 @@ export const InlineReviewerControl = ({
   onUpdate,
   placeholder = 'Select a Reviewer',
   pickerMode = false,
-  scrollFades = false,
   showArrow = false,
   value = ''
 }) => {
@@ -423,60 +378,8 @@ export const InlineReviewerControl = ({
   const [saving, setSaving] = useState(false);
   const [menuHeight, setMenuHeight] = useState(REVIEWER_DROPDOWN_DEFAULT_HEIGHT);
   const requestRef = useRef(0);
-  const menuCleanupRef = useRef(null);
-  const menuSetupTimerRef = useRef(null);
   const controlWrapRef = useRef(null);
   const persistSelection = shouldPersistSelection(commitOnChange, onUpdate);
-
-  const clearMenuEnhancements = () => {
-    if (menuSetupTimerRef.current !== null) {
-      clearTimeout(menuSetupTimerRef.current);
-      menuSetupTimerRef.current = null;
-    }
-    menuCleanupRef.current?.();
-    menuCleanupRef.current = null;
-  };
-
-  const enhanceOpenMenu = () => {
-    const openMenus = Array.from(document.querySelectorAll('.bl-dropdown-list'));
-    const menu = openMenus[openMenus.length - 1];
-    if (!menu) return;
-
-    const list = menu.querySelector('.bl-dropdown-options');
-    if (!list) return;
-
-    list.classList.add('behaviorlens-reviewer-dropdown-list');
-    menu.classList.add('behaviorlens-reviewer-dropdown-menu');
-    menu.style.setProperty('--behaviorlens-reviewer-fade-offset', `${list.offsetTop}px`);
-
-    const updateFades = () => {
-      const remaining = Math.max(0, list.scrollHeight - list.scrollTop - list.clientHeight);
-      menu.style.setProperty(
-        '--behaviorlens-reviewer-fade-top',
-        String(Math.min(1, list.scrollTop / REVIEWER_FADE_DISTANCE))
-      );
-      menu.style.setProperty(
-        '--behaviorlens-reviewer-fade-bottom',
-        String(Math.min(1, remaining / REVIEWER_FADE_DISTANCE))
-      );
-    };
-
-    updateFades();
-    list.addEventListener('scroll', updateFades, { passive: true });
-    const observer = typeof MutationObserver === 'undefined'
-      ? null
-      : new MutationObserver(updateFades);
-    observer?.observe(list, { childList: true, subtree: true });
-    menuCleanupRef.current = () => {
-      list.removeEventListener('scroll', updateFades);
-      observer?.disconnect();
-      list.classList.remove('behaviorlens-reviewer-dropdown-list');
-      menu.classList.remove('behaviorlens-reviewer-dropdown-menu');
-      menu.style.removeProperty('--behaviorlens-reviewer-fade-top');
-      menu.style.removeProperty('--behaviorlens-reviewer-fade-bottom');
-      menu.style.removeProperty('--behaviorlens-reviewer-fade-offset');
-    };
-  };
 
   useEffect(() => {
     let active = true;
@@ -502,13 +405,6 @@ export const InlineReviewerControl = ({
     };
   }, []);
 
-  useEffect(() => () => {
-    if (menuSetupTimerRef.current !== null) {
-      clearTimeout(menuSetupTimerRef.current);
-    }
-    menuCleanupRef.current?.();
-  }, []);
-
   useEffect(() => {
     setReviewer(value || '');
   }, [value]);
@@ -524,10 +420,7 @@ export const InlineReviewerControl = ({
   const selectedUser = reviewerForValue(users, reviewer);
   const displayName = selectedUser?.name || reviewer || placeholder;
   const handleOpenChange = open => {
-    if (!open) {
-      clearMenuEnhancements();
-      return;
-    }
+    if (!open) return;
     setQuery('');
     if (matchPopoverBottom) {
       const controlWrap = controlWrapRef.current;
@@ -543,10 +436,6 @@ export const InlineReviewerControl = ({
           Math.min(REVIEWER_DROPDOWN_DEFAULT_HEIGHT, availableHeight)
         ));
       }
-    }
-    if (scrollFades || matchPopoverBottom) {
-      clearMenuEnhancements();
-      menuSetupTimerRef.current = setTimeout(enhanceOpenMenu, 0);
     }
   };
 
@@ -670,60 +559,59 @@ export const InlineReviewerControl = ({
   }
 
   return (
-    <>
-      {(scrollFades || matchPopoverBottom) && <ReviewerDropdownGlobalStyle />}
-      <ControlWrap ref={controlWrapRef}>
-        <InlineFormControl id={controlId}>
-          <ScreenReaderLabel>Reviewer</ScreenReaderLabel>
-          <Dropdown
-            value={selectedUser ? selectedUser.email : ''}
-            onChange={changeReviewer}
-            onOpenChange={handleOpenChange}
-            onSearch={setQuery}
-            disabled={disabled}
-            loader={usersLoading}
-            aria-busy={saving || undefined}
-            searchable="Search reviewers"
-            noResultFoundText="No reviewers found"
-            placement="bottom-start"
-            forceWidth
-            style={{
-              height: matchPopoverBottom ? menuHeight : undefined,
-              maxHeight: menuHeight
-            }}
-            zIndex={40}
-            size="small"
-            customTrigger={() => (
-              <ReviewerTrigger
-                type="button"
-                size="small"
-                colorStyle="secondary"
-                variant="outline"
-                endIcon={showArrow ? IconAngleDown : undefined}
-                aria-label={controlId}
-              >
-                <ReviewerDisplay
-                  avatar={selectedUser?.avatar}
-                  avatarSize={avatarSize}
-                  name={displayName}
-                  showAvatar={Boolean(reviewer)}
-                />
-              </ReviewerTrigger>
-            )}
-          >
-            {filteredUsers.map(user => (
-              <DropdownOption key={user.username} value={user.username}>
-                <ReviewerDisplay
-                  avatar={user.avatar}
-                  avatarSize={avatarSize}
-                  name={user.name}
-                />
-              </DropdownOption>
-            ))}
-          </Dropdown>
-        </InlineFormControl>
-      </ControlWrap>
-    </>
+    <ControlWrap ref={controlWrapRef}>
+      <InlineFormControl id={controlId}>
+        <ScreenReaderLabel>Reviewer</ScreenReaderLabel>
+        <Dropdown
+          value={selectedUser ? selectedUser.username : ''}
+          onChange={changeReviewer}
+          onOpenChange={handleOpenChange}
+          onSearch={setQuery}
+          disabled={disabled}
+          loader={usersLoading}
+          aria-busy={saving || undefined}
+          searchable="Search reviewers"
+          noResultFoundText="No reviewers found"
+          placement="bottom-start"
+          forceWidth
+          style={{
+            // Its foot lies on the popover's, whose corners are rounder.
+            borderRadius: matchPopoverBottom ? '4px 4px 12px 12px' : undefined,
+            height: matchPopoverBottom ? menuHeight : undefined,
+            maxHeight: menuHeight
+          }}
+          zIndex={40}
+          size="small"
+          customTrigger={() => (
+            <ReviewerTrigger
+              type="button"
+              size="small"
+              colorStyle="secondary"
+              variant="outline"
+              endIcon={showArrow ? IconAngleDown : undefined}
+              aria-label={controlId}
+            >
+              <ReviewerDisplay
+                avatar={selectedUser?.avatar}
+                avatarSize={avatarSize}
+                name={displayName}
+                showAvatar={Boolean(reviewer)}
+              />
+            </ReviewerTrigger>
+          )}
+        >
+          {filteredUsers.map(user => (
+            <DropdownOption key={user.username} value={user.username}>
+              <ReviewerDisplay
+                avatar={user.avatar}
+                avatarSize={avatarSize}
+                name={user.name}
+              />
+            </DropdownOption>
+          ))}
+        </Dropdown>
+      </InlineFormControl>
+    </ControlWrap>
   );
 };
 
@@ -739,7 +627,6 @@ InlineReviewerControl.propTypes = {
   onUpdate: PropTypes.func,
   placeholder: PropTypes.string,
   pickerMode: PropTypes.bool,
-  scrollFades: PropTypes.bool,
   showArrow: PropTypes.bool,
   value: PropTypes.string
 };

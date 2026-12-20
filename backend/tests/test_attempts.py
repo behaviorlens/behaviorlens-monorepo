@@ -10,7 +10,7 @@ import pytest
 from app.attempts import VARIANT_PATTERN, is_confirmed_complete
 from app.collab import new_id
 from app.config import get_settings
-from app.criteria import APPROVED_PROPERTIES
+from app.criteria import BLOCKED_PROPERTY_TOKENS
 from app.models import Project, RecordedSession, SessionChunk, TaskAttempt, TaskVersion
 from app.session_lifecycle import close_idle_sessions
 from tests.conftest import OTHER_PROJECT_KEY, PROJECT_KEY, Harness
@@ -274,9 +274,9 @@ def test_criteria_ask_only_for_what_the_recorder_reports() -> None:
     source = Path(__file__).parents[2] / "recorder" / "src" / "core" / "track.js"
     if not source.is_file():
         pytest.skip("the recorder's source is not next to the API here")
-    listed = re.search(r"APPROVED_PROPERTIES = \[(.*?)\]", source.read_text("utf-8"), re.DOTALL)
+    listed = re.search(r"BLOCKED_PROPERTY_TOKENS = \[(.*?)\]", source.read_text("utf-8"), re.DOTALL)
     assert listed
-    assert tuple(re.findall(r"'(\w+)'", listed.group(1))) == APPROVED_PROPERTIES
+    assert tuple(re.findall(r"'(\w+)'", listed.group(1))) == BLOCKED_PROPERTY_TOKENS
 
 
 def test_the_recorder_learns_whether_everything_before_a_batch_arrived(harness: Harness) -> None:

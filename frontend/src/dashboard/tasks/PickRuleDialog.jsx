@@ -1,87 +1,63 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, {
+  useEffect, useMemo, useRef, useState
+} from 'react';
 import PropTypes from 'prop-types';
 import {
-  Alert, Button, Checkbox, InputText, Loader, Modal, ModalBody, ModalHeader
+  Alert, CenteredLoader, Modal, ModalBody, ModalHeader
 } from '../../ui';
+import { IconMagnifyingGlass } from '../../ui/icons';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { listRecordedRules } from '../../services/BehaviorLensService';
 import { apiErrorMessage } from '../project/projectHelpers';
+import { SessionListFade } from '../sessions/ScBehaviorLensSessionListPage';
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
+import openSessionMenu from './openSessionMenu';
 import SessionPicker from './SessionPicker';
-import { INTERACTION_WORDS, propertyText } from './taskCriteria';
+import { INTERACTION_WORDS } from './taskCriteria';
 import {
-  Note, PickerBody, PickerList, PickerProperties, PickerRow, PickerText, PickerTime
+  Note,
+  PickerList,
+  PickerListFrame,
+  PickerRow,
+  PickerRowButton,
+  PickerSearchInput,
+  PickerText,
+  PickerTime,
+  SessionDialogBody,
+  TaskSearchWrap
 } from './ScBehaviorLensTasks';
+
+const TITLE = 'Choose an element';
+// A list this short is read faster than it is searched.
+const UNSEARCHED_ITEMS = 5;
 
 // Clicked “Add to cart” reads better than its selector, which is shown below it.
 const titleOf = ({ description, element, rule }) => (
-  rule.type === 'interaction_occurred' && element
-    ? `${INTERACTION_WORDS[rule.interaction]} “${element}”`
-    : description
+  element ? `${INTERACTION_WORDS[rule.interaction]} “${element}”` : description
 );
 
-const RecordedRule = ({ item, onUse }) => {
-  const [chosen, setChosen] = useState([]);
-  const toggle = index => setChosen(current => (
-    current.includes(index) ? current.filter(other => other !== index) : [...current, index]
-  ));
-  const use = () => onUse(item.rule.type === 'custom_event'
-    ? { ...item.rule, properties: item.properties.filter((property, index) => chosen.includes(index)) }
-    : item.rule);
-
-  return (
-    <PickerRow data-testid="recorded-rule">
-      <PickerTime>{formatReplayTimestamp(item.replay_time_ms)}</PickerTime>
-      <PickerText>
-        <span>{titleOf(item)}</span>
-        {item.rule.type === 'interaction_occurred' && item.element && (
-          <code title={item.rule.selector}>{item.rule.selector}</code>
-        )}
-        {item.properties.length > 0 && (
-          <PickerProperties role="group" aria-label="Only where">
-            {item.properties.map((property, index) => (
-              <Checkbox
-                key={propertyText(property)}
-                size="small"
-                label={`Only where ${propertyText(property)}`}
-                checked={chosen.includes(index)}
-                onChange={() => toggle(index)}
-              />
-            ))}
-          </PickerProperties>
-        )}
-      </PickerText>
-      <Button
-        variant="outline"
-        colorStyle="secondary"
-        aria-label={`Use: ${titleOf(item)}`}
-        onClick={use}
-      >
-        Use
-      </Button>
-    </PickerRow>
-  );
-};
-
-RecordedRule.propTypes = {
-  item: PropTypes.object.isRequired,
-  onUse: PropTypes.func.isRequired
-};
+// search-input for [data-testid="search-input"]; any other selector as it is.
+const shortSelector = selector => (
+  /^\[data-testid="([^"]+)"\]$/.exec(selector)?.[1] || selector
+);
 
 const NOTHING = { error: '', items: null, total: 0 };
 
-// Takes a rule from what a recorded session shows: a page, a click or a site event.
+// Takes an element rule from what someone clicked, changed or submitted in a recorded session.
 const PickRuleDialog = ({
-  isOpen, onClose, onPick, onSessionChange, session = null, title
+  isOpen, onClose, onPick, onSessionChange, session = null
 }) => {
   const [state, setState] = useState(NOTHING);
   const [term, setTerm] = useState('');
+  const pickerRef = useRef(null);
   const sessionId = session?.id;
 
   useEffect(() => {
-    if (!isOpen || !sessionId) return undefined;
-    let active = true;
+    if (!isOpen) return undefined;
     setState(NOTHING);
     setTerm('');
+    if (!sessionId) return undefined;
+    let active = true;
     listRecordedRules(sessionId)
       .then(({ items, total }) => {
         if (active) setState({ error: '', items, total });
@@ -105,51 +81,76 @@ const PickRuleDialog = ({
       `${titleOf(item)} ${item.description}`.toLowerCase().includes(wanted)
     ));
   }, [items, term]);
+  const { fadeBottom, fadeTop, scrollRef } = useScrollEdgeFades(shown.length);
 
   return (
-    <Modal open={isOpen} onClose={onClose} size="large" ariaLabel={title}>
+    <Modal
+      open={isOpen}
+      onClose={onClose}
+      onOpened={() => openSessionMenu(pickerRef.current)}
+      size="medium"
+      ariaLabel={TITLE}
+    >
       <ModalHeader
-        title={title}
-        description="Open a visit where it happened, and choose the moment that counts."
+        title={TITLE}
+        description="Open a visit and choose an element interacted with during it."
         closeButtonVisible
       />
       <ModalBody>
-        <PickerBody>
-          <SessionPicker id="pick-rule-session" session={session} onChange={onSessionChange} />
+        <SessionDialogBody>
+          <SessionPicker
+            ref={pickerRef}
+            id="pick-rule-session"
+            session={session}
+            onChange={onSessionChange}
+          />
           {error && <Alert colorStyle="error" compact role="alert" description={error} />}
-          {sessionId && !items && !error && <Loader />}
-          {items && items.length === 0 && (
-            <Note role="status">
-              Nothing in this visit can be used as a rule: no second page, click or site event.
-            </Note>
+          {sessionId && !items && !error && <CenteredLoader />}
+          {items?.length === 0 && (
+            <Note role="status">No element interactions were recorded in this visit.</Note>
           )}
-          {items && items.length > 0 && (
-            <InputText
-              type="search"
-              aria-label="Filter what happened"
-              placeholder="Filter, such as add to cart or order_placed"
-              value={term}
-              onChange={event => setTerm(event.target.value)}
-            />
+          {items?.length > UNSEARCHED_ITEMS && (
+            <TaskSearchWrap>
+              <IconMagnifyingGlass aria-hidden="true" />
+              <PickerSearchInput
+                type="search"
+                aria-label="Search elements"
+                placeholder="Search elements"
+                value={term}
+                onChange={event => setTerm(event.target.value)}
+              />
+            </TaskSearchWrap>
           )}
-          {items && items.length > 0 && shown.length === 0 && (
+          {items?.length > 0 && shown.length === 0 && (
             <Note role="status">Nothing matches.</Note>
           )}
           {shown.length > 0 && (
-            <PickerList aria-label="What happened in this session">
-              {shown.map(item => (
-                <RecordedRule
-                  key={`${sessionId}-${item.replay_time_ms}-${JSON.stringify([item.rule, item.properties])}`}
-                  item={item}
-                  onUse={onPick}
-                />
-              ))}
-            </PickerList>
+            <PickerListFrame>
+              <PickerList ref={scrollRef} aria-label="Elements in this session">
+                {shown.map(item => (
+                  <PickerRow key={item.description} data-testid="recorded-rule">
+                    <PickerRowButton
+                      type="button"
+                      aria-label={`Use: ${titleOf(item)}`}
+                      onClick={() => onPick(item.rule)}
+                    >
+                      <PickerText>
+                        <span>{titleOf(item)}</span>
+                        {item.element && <small>{shortSelector(item.rule.selector)}</small>}
+                      </PickerText>
+                      <PickerTime>{formatReplayTimestamp(item.replay_time_ms)}</PickerTime>
+                    </PickerRowButton>
+                  </PickerRow>
+                ))}
+              </PickerList>
+              <SessionListFade aria-hidden="true" $edge="top" $opacity={fadeTop} />
+              <SessionListFade aria-hidden="true" $edge="bottom" $opacity={fadeBottom} />
+            </PickerListFrame>
           )}
           {items && total > items.length && (
             <Note>{`Showing the first ${items.length} of ${total}.`}</Note>
           )}
-        </PickerBody>
+        </SessionDialogBody>
       </ModalBody>
     </Modal>
   );
@@ -160,8 +161,7 @@ PickRuleDialog.propTypes = {
   onClose: PropTypes.func.isRequired,
   onPick: PropTypes.func.isRequired,
   onSessionChange: PropTypes.func.isRequired,
-  session: PropTypes.object,
-  title: PropTypes.string.isRequired
+  session: PropTypes.object
 };
 
 export default PickRuleDialog;

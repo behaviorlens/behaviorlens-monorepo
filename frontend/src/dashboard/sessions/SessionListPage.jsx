@@ -65,7 +65,7 @@ import {
 } from '../saved-filters/ScBehaviorLensSavedFilterDashboard';
 import useSessionListEffectivePageSize from './useSessionListEffectivePageSize';
 import useSessionListSearchParams from './useSessionListSearchParams';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import SessionFiltersPopover from './SessionFiltersPopover';
 import SessionSortPopover from './SessionSortPopover';
 import useSavedFilterSessionResults from '../saved-filters/useSavedFilterSessionResults';

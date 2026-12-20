@@ -224,7 +224,7 @@ export const deleteTask = taskId => api.delete(taskPath(taskId));
 
 export const listTaskVersions = taskId => api.get(`${taskPath(taskId)}/versions`);
 
-// The pages, interactions and site events of a recording, as rules to choose from.
+// The interactions of a recording, as rules to choose from.
 export const listRecordedRules = sessionId => api.get(sessionSubpath(sessionId, '/recorded-rules'));
 
 // What criteria would say about a recording. Stores nothing.

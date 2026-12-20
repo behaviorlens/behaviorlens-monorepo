@@ -229,10 +229,9 @@ export const AiSummaryHeaderActions = styled.div`
 export const AiSummarySectionTitle = styled.h4`
   margin: 0;
   color: #6f76a7;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: 0.42px;
-  line-height: normal;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.2;
   text-transform: uppercase;
 `;
 

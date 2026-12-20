@@ -104,7 +104,6 @@ const SavedFiltersDialogs = () => {
       <ConfirmationDialog
         isOpen={deleteDialogOpen}
         isConfirming={deleting}
-        showCloseButton={false}
         title={pendingDeleteSavedFilter ? `Delete "${pendingDeleteSavedFilter.name}"?` : 'Delete Saved Filter?'}
         description={savedFilterIdsMatch(pendingDeleteSavedFilter?.id, selectedSavedFilter?.id)
           ? 'Session filters will return to their defaults.'

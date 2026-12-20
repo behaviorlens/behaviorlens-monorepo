@@ -1,5 +1,5 @@
 import {
-  cleanup, fireEvent, render, screen, within
+  act, cleanup, fireEvent, render, screen, waitFor, within
 } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import { MemoryRouter } from 'react-router-dom';
@@ -13,14 +13,13 @@ const service = vi.hoisted(() => ({
   listAttemptEvaluations: vi.fn(),
   listAttempts: vi.fn(),
   listReviewUsers: vi.fn(),
-  listSessionSignals: vi.fn(),
   listTasks: vi.fn()
 }));
 
 vi.mock('../../services/BehaviorLensService', () => service);
 
 const { default: SessionEvaluationPanel } = await import('./SessionEvaluationPanel');
-const { signalCountsText, signalText } = await import('./evaluationText');
+const { signalCountsText } = await import('./evaluationText');
 const { matchesClientFilters, readSessionFilterValues } = await import('../sessions/behaviorLensSessionFilters');
 const { buildSavedFilterFilters } = await import('../saved-filters/behaviorLensSavedFilters');
 const { getListReturnPath } = await import('../shared/behaviorLensPaths');
@@ -54,16 +53,6 @@ const ATTEMPT = {
   end_reason: 'gave_up',
   evaluation: result()
 };
-const RAGE = {
-  kind: 'rage_click',
-  attempt_id: 'a1',
-  page_url: 'http://shop.test/cart',
-  replay_time_ms: 9000,
-  duration_ms: 300,
-  count: 5,
-  events: []
-};
-
 const onSeek = vi.fn();
 const renderPanel = () => render(
   <MantineProvider theme={theme} env="test">
@@ -81,59 +70,57 @@ beforeEach(() => {
   Object.values(service).forEach(value => value?.mockReset?.());
   onSeek.mockReset();
   service.listAttempts.mockResolvedValue({ items: [ATTEMPT], total: 1 });
-  service.listSessionSignals.mockResolvedValue({ ready: true, items: [] });
 });
 
 afterEach(cleanup);
 
 describe('SessionEvaluationPanel', () => {
   it('shows why an attempt failed, and plays the replay from its evidence', async () => {
-    service.listSessionSignals.mockResolvedValue({
-      ready: true,
-      items: [RAGE, {
-        ...RAGE, kind: 'quick_exit', attempt_id: null, replay_time_ms: 12_000
-      }]
-    });
     renderPanel();
-    const attempt = await screen.findByTestId('evaluation-a1');
-    expect(within(attempt).getByTestId('outcome-badge').textContent).toBe('Failure');
-    expect(within(attempt).getAllByTestId('evaluation-check').map(row => row.dataset.met))
+    await screen.findByTestId('evaluation-a1');
+    const panel = screen.getByTestId('task-evaluation-panel');
+    expect(within(panel).getByTestId('outcome-badge').textContent).toBe('Failure');
+    expect(within(panel).getAllByTestId('evaluation-check').map(row => row.dataset.met))
       .toEqual(['true', 'false', 'false']);
-    expect(within(attempt).getByText(/5 quick clicks in one place on \/cart/)).toBeTruthy();
-    expect(screen.getByText('Signs of trouble outside the attempts')).toBeTruthy();
-    fireEvent.click(within(attempt).getByRole('button', { name: 'Jump replay to 00:08' }));
+    fireEvent.click(within(panel).getByRole('button', { name: 'Jump replay to 00:08. Met: Opened the cart' }));
     expect(onSeek).toHaveBeenCalledWith(8000);
   });
 
-  it('keeps the results from before the task changed', async () => {
-    const current = result({ task_version: 2 });
+  it('says when later rules changed the result, and nothing when they did not', async () => {
+    const current = result({ task_version: 3 });
+    const under = (version, outcome) => result({ task_version: version, outcome });
     service.listAttempts.mockResolvedValue({ items: [{ ...ATTEMPT, evaluation: current }], total: 1 });
     service.listAttemptEvaluations.mockResolvedValue({
-      items: [current, result({ outcome: 'success', reason: 'criteria_met' })], total: 2
+      items: [current, under(2, 'failure'), under(1, 'success')], total: 3
     });
     renderPanel();
-    expect(await screen.findByText(/Done under version 1 of the task, graded by version 2/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Earlier results' }));
-    const earlier = await screen.findByRole('list', { name: 'Earlier results' });
-    expect(earlier.textContent).toMatch(/^SuccessVersion 1/);
+    const note = await screen.findByText(/The rules have changed since/);
+    expect(note.textContent).toBe('Was Success under version 1. The rules have changed since.');
+    cleanup();
+    service.listAttemptEvaluations.mockClear();
+    service.listAttemptEvaluations.mockResolvedValue({
+      items: [current, under(2, 'success'), under(1, 'failure')], total: 3
+    });
+    renderPanel();
+    await screen.findByTestId('evaluation-a1');
+    await waitFor(() => expect(service.listAttemptEvaluations).toHaveBeenCalledWith('a1'));
+    await act(async () => {});
+    expect(screen.queryByText(/The rules have changed since/)).toBeNull();
   });
 
-  it('shows signals for a visit that was no attempt', async () => {
+  it('says when a visit was no attempt', async () => {
     service.listAttempts.mockResolvedValue({ items: [], total: 0 });
-    service.listSessionSignals.mockResolvedValue({ ready: true, items: [{ ...RAGE, attempt_id: null }] });
     renderPanel();
     expect(await screen.findByText(/was not an attempt at a task/)).toBeTruthy();
-    expect(screen.getByText('Rage click')).toBeTruthy();
   });
 
   it('says what it is still waiting for, and what could not be loaded', async () => {
     service.listAttempts.mockResolvedValue({
       items: [{ ...ATTEMPT, end_reason: null, evaluation: null }], total: 1
     });
-    service.listSessionSignals.mockResolvedValue({ ready: false, items: [] });
     renderPanel();
-    expect(await screen.findByText(/It is still going on/)).toBeTruthy();
-    expect(screen.getByText(/appear here once the visit has ended/)).toBeTruthy();
+    // Under the task's name, and in place of the rules.
+    expect(await screen.findAllByText(/It is still going on/)).toHaveLength(2);
     cleanup();
     service.listAttempts.mockRejectedValue(new Error('down'));
     renderPanel();
@@ -171,11 +158,8 @@ describe('outcomes in the session list', () => {
 });
 
 describe('signal words', () => {
-  it('counts and describes', () => {
+  it('counts them', () => {
     expect(signalCountsText({ rage_click: 1, inactivity: 2, dead_click: 0 })).toBe('1 rage click, 2 long pauses');
     expect(signalCountsText(null)).toBe('');
-    expect(signalText({ kind: 'inactivity', duration_ms: 12_400, page_url: null })).toEqual({
-      title: 'Long pause', detail: 'Nothing happened for 12 s.'
-    });
   });
 });

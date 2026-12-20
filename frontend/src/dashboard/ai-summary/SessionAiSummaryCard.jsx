@@ -44,7 +44,7 @@ import {
 } from './ScBehaviorLensAiSummary';
 import SeekClocks from './SeekClocks';
 import { resolveCitationParts } from './behaviorLensAiSummaryCitations';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { EMPTY_OBJECT } from '../../lib/propDefaults';
 
 export const collectSeekOffsets = (item, evidenceAnchors) => {

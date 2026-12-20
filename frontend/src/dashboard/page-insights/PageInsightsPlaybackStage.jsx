@@ -3,6 +3,7 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import RrwebPlayer from 'rrweb-player';
+import { Loader } from '../../ui';
 import {
   FullPageOverlay,
   InsightsPlaybackFrame,
@@ -609,6 +610,7 @@ const PageInsightsPlaybackStage = ({
           {!ready && (
             <InsightsStateWrap $overlay>
               <InsightsStatePanel role="status">
+                <Loader />
                 <InsightsStateTitle>Preparing replay</InsightsStateTitle>
                 <InsightsStateBody>Reconstructing this page view.</InsightsStateBody>
               </InsightsStatePanel>

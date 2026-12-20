@@ -3,7 +3,7 @@ import {
   AppWindow, ArrowDown, ArrowDownUp, ArrowUp, ArrowUpDown, Bookmark, Check, ChevronDown,
   ChevronLeft, ChevronRight, ChevronsUpDown, ClipboardCheck, ClipboardList, Clock, ClockFading, Copy, EllipsisVertical, Eye, EyeOff, FastForward, FileCode, FilePen,
   Flag, Funnel, Globe, Hourglass, House, Info, Keyboard, Link, LogOut, Maximize2, MessageSquareText,
-  Minimize2, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
+  Minimize2, Minus, Monitor, MousePointerClick, Pause, PencilLine, Play, Plus, Reply, RotateCcw,
   Search, Send, SlidersHorizontal, Target, Trash2, UserCheck, UserPlus, Users, Video, WandSparkles,
   Wifi, Wrench, X, ZoomIn
 } from 'lucide-react';
@@ -64,7 +64,10 @@ export const IconPauseFilled = solid(Pause);
 export const IconPencilLine = PencilLine;
 export const IconPencilLineFilled = PencilLine;
 export const IconPlayFilled = solid(Play);
-export const IconPlus = Plus;
+// Keep Plus at a crisp 2px stroke at every icon size so it doesn't anti-alias pale on blue buttons.
+export const IconPlus = forwardRef(function IconPlus(props, ref) {
+  return <Plus ref={ref} strokeWidth={2} absoluteStrokeWidth {...props} />;
+});
 export const IconSliders = SlidersHorizontal;
 export const IconTarget = Target;
 export const IconTrashFilled = Trash2;
@@ -77,3 +80,4 @@ export const IconWandMagicFilled = WandSparkles;
 export const IconWifi = Wifi;
 export const IconWrenchScrewdriver = Wrench;
 export const IconXmark = X;
+export const IconMinus = Minus;

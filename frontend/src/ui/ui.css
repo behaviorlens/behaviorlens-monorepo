@@ -52,8 +52,66 @@
   color: #dc2626;
 }
 
-.bl-form-control[data-color='error'] .bl-input {
+/* Every text box's hover and focus: a darker border, then a blue border with a light
+   blue ring. The doubled class outranks Mantine's own focus border. */
+.bl-input.bl-input {
+  color: #0a1551;
+}
+
+.bl-input.bl-input::placeholder,
+.bl-textarea::placeholder {
+  color: #6f76a7;
+  opacity: 1;
+}
+
+.bl-input.bl-input:hover:not(:focus):not(:disabled) {
+  border-color: #979dc6;
+}
+
+.bl-input.bl-input:focus {
+  border-color: #0075e3;
+  outline: 2px solid rgba(119, 207, 255, 0.5);
+  outline-offset: 0;
+}
+
+.bl-form-control[data-color='error'] .bl-input.bl-input {
   border-color: #dc2626;
+}
+
+.bl-loader-center {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 120px;
+}
+
+.bl-alert.bl-alert[data-color='error'] {
+  border: 1px solid #f6cccc;
+  border-radius: 10px;
+  background: #fff7f7;
+}
+
+.bl-alert[data-color='error'] .bl-alert-icon {
+  width: 18px;
+  height: 18px;
+  margin: 1px 9px 0 0;
+  color: #dc2626;
+}
+
+.bl-alert[data-color='error'] .bl-alert-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bl-alert[data-color='error'] .bl-alert-title {
+  color: #0a1551;
+}
+
+.bl-alert[data-color='error'] .bl-alert-message {
+  color: #343c6a;
 }
 
 .bl-input-number,
@@ -71,17 +129,6 @@
   background: #ffffff;
   outline: 2px solid transparent;
   outline-offset: 0;
-}
-
-/* The dropdowns' look: a darker border on hover; a blue border and light blue
-   ring when focused, in place of the browser's black outline. */
-.bl-input-number:hover:not(:focus):not(:disabled) {
-  border-color: #979dc6;
-}
-
-.bl-input-number:focus {
-  border-color: #0075e3;
-  outline-color: rgba(119, 207, 255, 0.5);
 }
 
 .bl-unstyled-input {
@@ -121,6 +168,21 @@
   outline: none;
 }
 
+/* Disabled number boxes and text areas: the gray Mantine gives a disabled InputText. */
+.bl-input.bl-input-number:disabled,
+.bl-textarea-container:has(> .bl-textarea:disabled) {
+  border-color: #ced4da;
+  color: #adb5bd;
+  background: #e9ecef;
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.bl-textarea:disabled {
+  cursor: not-allowed;
+}
+
+/* Labels are round; 4px corners are for what you press or type in. */
 .bl-tag {
   display: inline-flex;
   align-items: center;
@@ -128,7 +190,7 @@
   box-sizing: border-box;
   height: 28px;
   padding: 0 8px;
-  border-radius: 4px;
+  border-radius: 999px;
   color: #343c6a;
   background: #e3e5f5;
   font-size: 13px;
@@ -137,8 +199,9 @@
 }
 
 .bl-tag[data-size='small'] {
-  height: 24px;
-  font-size: 12px;
+  height: 20px;
+  font-size: 11px;
+  font-weight: 600;
 }
 
 .bl-tag > button {
@@ -171,6 +234,9 @@
   background: #ffffff;
   font-size: 14px;
   cursor: pointer;
+  /* A control, as its options are: dragging or double-clicking selects no text. */
+  -webkit-user-select: none;
+  user-select: none;
   outline-width: 2px;
   outline-style: solid;
   outline-color: transparent;
@@ -286,6 +352,35 @@
   outline-color: rgba(119, 207, 255, 0.5);
 }
 
+.bl-dropdown-options-frame {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Blurs options cut off by scrolling, as the session list does; clear of the scrollbar. */
+.bl-dropdown-fade {
+  position: absolute;
+  right: 16px;
+  left: 0;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+.bl-dropdown-fade[data-edge='top'] {
+  top: 0;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+}
+
+.bl-dropdown-fade[data-edge='bottom'] {
+  bottom: 0;
+  mask-image: linear-gradient(to bottom, transparent, #000 70%);
+}
+
 .bl-dropdown-options {
   flex: 1 1 auto;
   min-height: 0;
@@ -304,6 +399,8 @@
   color: #343c6a;
   font-size: 13px;
   cursor: pointer;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .bl-dropdown-option[data-active],
@@ -434,26 +531,36 @@
   font-size: 14px;
 }
 
-.bl-modal-close,
-.bl-dialog-close {
+/* The same as the close button of the Filters and Review popovers
+   (WorkspaceActionPopoverClose). */
+.bl-modal-close {
   display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-top: 3px;
+  padding: 0;
   border: 0;
-  padding: 4px;
   background: transparent;
   color: #6f76a7;
   cursor: pointer;
 }
 
-.bl-dialog-close {
-  position: absolute;
-  top: 12px;
-  right: 12px;
+.bl-modal-close svg {
+  width: 16px;
+  height: 16px;
 }
 
-.bl-modal-close svg,
-.bl-dialog-close svg {
-  width: 18px;
-  height: 18px;
+.bl-modal-close:hover {
+  color: #0a1551;
+}
+
+.bl-modal-close:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #0075e3;
+  outline-offset: 2px;
 }
 
 .bl-modal-body {
@@ -530,7 +637,9 @@
   transition-duration: 0s !important;
 }
 
-/* InputPassword: the show/hide button inside the field. */
+/* InputPassword: the show/hide button inside the field. It has the icon and hover colours
+   of the session page's bookmark and arrow buttons (WorkspaceIconButton), but no border:
+   the field already draws one around it. */
 .bl-input-password-toggle {
   display: inline-flex;
   align-items: center;
@@ -539,18 +648,19 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: transparent;
-  color: #6c73a8;
+  color: #343c6a;
   cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
 }
 
 .bl-input-password-toggle:hover {
-  background: #eef2fa;
-  color: #0a1551;
+  background: #e7edff;
+  color: #4276ff;
 }
 
 .bl-input-password-toggle:focus-visible {
   outline: 2px solid #0075e3;
-  outline-offset: 1px;
+  outline-offset: 2px;
 }

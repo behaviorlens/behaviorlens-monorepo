@@ -668,6 +668,9 @@ export const ContextBlock = styled(RowBlock).attrs({
     align-self: center;
     transform: translateY(-0.8px);
     gap: 2.5px;
+    /* Over the row's link, for the study pill in it; presses elsewhere fall through. */
+    z-index: 2;
+    pointer-events: none;
 
     & > :last-child {
       padding-left: 8px;

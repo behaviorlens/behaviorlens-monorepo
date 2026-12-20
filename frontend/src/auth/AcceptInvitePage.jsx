@@ -3,11 +3,13 @@ import React, {
 } from 'react';
 import PropTypes from 'prop-types';
 import { useHistory, useLocation, useParams } from 'react-router-dom';
-import { Alert, Button, Loader } from '../ui';
+import {
+  Alert, Avatar, Button, Loader
+} from '../ui';
 import { acceptInvitation, getInvitation } from '../services/BehaviorLensService';
-import { projectRoleWithArticle } from '../contexts/ProjectContext';
+import { PROJECT_ROLE_LABELS } from '../contexts/ProjectContext';
+import { initialsOf } from '../dashboard/project/projectHelpers';
 import { projectPath } from '../dashboard/shared/behaviorLensPaths';
-import InvitationBanner from './InvitationBanner';
 
 const LOADING = 'loading';
 const READY = 'ready';
@@ -91,27 +93,73 @@ const AcceptInvitePage = ({ onJoined, username }) => {
     );
   }
 
+  const { member_of: memberOf } = state.invitation;
+  // Someone who signed in from the link is already on the way to the project (join).
+  if (memberOf && !pending) {
+    return (
+      <main className="auth-page">
+        <div className="auth-card">
+          <div className="auth-heading">
+            <h1 className="auth-title auth-join-title">{`You're already in ${memberOf.name}`}</h1>
+            <p className="auth-copy">There is nothing to accept.</p>
+          </div>
+          <dl className="auth-join-details">
+            <div>
+              <dt>Your role</dt>
+              <dd>{PROJECT_ROLE_LABELS[memberOf.role] || PROJECT_ROLE_LABELS.member}</dd>
+            </div>
+            <div>
+              <dt>Signed in as</dt>
+              <dd><span>{username}</span></dd>
+            </div>
+          </dl>
+          <Button fullWidth onClick={() => history.replace(projectPath(memberOf.slug))}>
+            Go to project
+          </Button>
+        </div>
+      </main>
+    );
+  }
+
   const {
     invited_by: invitedBy, invited_by_avatar_url: invitedByAvatar, project_name: projectName, role
   } = state.invitation;
   return (
     <main className="auth-page">
       <div className="auth-card">
-        <InvitationBanner
-          projectName={projectName}
-          invitedBy={invitedBy || ''}
-          invitedByAvatar={invitedByAvatar || ''}
-        />
-        <div className="auth-heading">
-          <h1 className="auth-title">{`Join ${projectName}`}</h1>
-          <p className="auth-copy">
-            {`You are signed in as ${username}. Joining adds you to ${projectName} as ${projectRoleWithArticle(role) || 'a member'}.`}
-          </p>
-        </div>
+        <h1 className="auth-title auth-join-title">{`Join ${projectName}`}</h1>
+        <dl className="auth-join-details">
+          {invitedBy && (
+            <div>
+              <dt>Invited by</dt>
+              <dd>
+                <Avatar size="2x-small" img={invitedByAvatar || undefined} initials={initialsOf(invitedBy)} />
+                <span>{invitedBy}</span>
+              </dd>
+            </div>
+          )}
+          <div>
+            <dt>Your role</dt>
+            <dd>{PROJECT_ROLE_LABELS[role] || PROJECT_ROLE_LABELS.member}</dd>
+          </div>
+          <div>
+            <dt>Joining as</dt>
+            <dd><span>{username}</span></dd>
+          </div>
+        </dl>
         {error && <Alert colorStyle="error" compact role="alert" description={error} />}
-        <Button className="auth-submit" fullWidth loader={pending} loaderText="Joining" onClick={join}>
-          {`Join ${projectName}`}
-        </Button>
+        <div className="auth-join-actions">
+          <Button fullWidth loader={pending} loaderText="Joining" onClick={join}>Join project</Button>
+          <Button
+            variant="outline"
+            colorStyle="secondary"
+            fullWidth
+            disabled={pending}
+            onClick={() => history.replace('/app')}
+          >
+            Not now
+          </Button>
+        </div>
       </div>
     </main>
   );

@@ -53,20 +53,32 @@ test('a task and a study made in the dashboard show how each attempt went', asyn
     await page.getByRole('textbox', { name: 'Instructions' }).fill('Find a desk lamp and order it.');
     await page.getByRole('button', { name: 'Create task' }).click();
     await expect(page.getByRole('alert')).toContainText('Add at least one success rule.');
+    await page.getByRole('button', { name: '+ Add rule' }).first().click();
+    await page.getByRole('combobox', { name: 'Kind of rule' }).click();
+    await page.getByRole('option', { name: 'Element' }).click();
     await page.getByRole('button', { name: 'Choose from a session' }).first().click();
-    const picker = page.getByRole('dialog', { name: 'Choose a success rule' });
-    await picker.getByRole('combobox', { name: 'Session' }).click();
+    const picker = page.getByRole('dialog', { name: 'Choose an element' });
     await page.getByRole('option', { name: /^Example visitor/ }).click();
     await expect(picker.getByTestId('recorded-rule').filter({ hasText: 'Clicked “Add to cart”' })).toBeVisible();
-    await picker.getByLabel('Filter what happened').fill('order_placed');
-    await picker.getByRole('checkbox', { name: 'Only where product_ids contains p9' }).check();
-    await picker.getByRole('button', { name: 'Use: The site reported order_placed' }).click();
+    await picker.getByRole('button', { name: 'Close' }).click();
     await expect(picker).toBeHidden();
-    await expect(page.getByLabel('Event name')).toHaveValue('order_placed');
-    await page.getByRole('button', { name: 'Try the rules' }).click();
-    await expect(page.getByTestId('criteria-trial')).toContainText('Success');
+    await page.getByRole('combobox', { name: 'Kind of rule' }).click();
+    await page.getByRole('option', { name: 'Site event' }).click();
+    await page.getByRole('textbox', { name: 'Event name' }).fill('order_placed');
+    await page.getByRole('button', { name: '+ Add event property' }).click();
+    await page.getByRole('textbox', { name: 'Property', exact: true }).fill('product_ids');
+    await page.getByRole('combobox', { name: 'How the property matches' }).click();
+    await page.getByRole('option', { name: 'contains' }).click();
+    await page.getByRole('textbox', { name: 'Property value' }).fill('p9');
+    await page.getByRole('button', { name: 'Test rules' }).click();
+    const tester = page.getByRole('dialog', { name: 'Test rules on a session' });
+    await page.getByRole('option', { name: /^Example visitor/ }).click();
+    await expect(tester.getByTestId('criteria-trial')).toContainText('Success');
+    await tester.getByRole('button', { name: 'Close' }).click();
+    await expect(tester).toBeHidden();
     await page.getByRole('button', { name: 'Create task' }).click();
-    await expect(page.getByText('The task was created.')).toBeVisible();
+    // Back on the list.
+    await expect(page.getByRole('link', { name: 'Buy the desk lamp' })).toBeVisible();
 
     // The study.
     await page.goto(`${app}/studies`);
@@ -117,12 +129,14 @@ test('a task and a study made in the dashboard show how each attempt went', asyn
     await expect(rowOf('failure')).toContainText('1 rage click', { timeout: 60_000 });
     await expect(page.getByLabel('Consent text')).toBeDisabled();
 
-    // The failure: the rule that was not met, and the signal beside it.
+    // The failure: the rule that was not met, and the signal in the Activity Log.
     await rowOf('failure').getByRole('link', { name: 'Open session' }).click();
     const panel = page.getByTestId('task-evaluation-panel');
     await expect(panel.getByTestId('outcome-badge')).toHaveText('Failure');
     await expect(panel.getByTestId('evaluation-check')).toHaveAttribute('data-met', 'false');
-    await expect(panel.locator('[data-kind="rage_click"]')).toBeVisible();
+    await page.getByRole('tab', { name: 'Activity Log' }).click();
+    await expect(page.getByTestId('behaviorlens-activity-event').filter({ hasText: 'Rage clicked' }).first())
+      .toBeVisible();
 
     // The success: its evidence moves the replay to that moment.
     await page.goto(studyUrl);
@@ -131,32 +145,31 @@ test('a task and a study made in the dashboard show how each attempt went', asyn
     await expect(check).toHaveAttribute('data-met', 'true');
     const evidence = check.getByRole('button', { name: /^Jump replay to/ });
     // The player writes 0:11 where the evidence says 00:11.
-    const clock = (await evidence.textContent()).trim().replace(/^0/, '');
+    const clock = (await evidence.locator('time').textContent()).trim().replace(/^0/, '');
     const position = page.getByTestId('behaviorlens-control-time');
     await expect(position).not.toHaveText(new RegExp(`^${clock} /`));
     await evidence.click();
     await expect(position).toHaveText(new RegExp(`^${clock} /`));
 
-    // The session list shows outcomes and filters by them.
+    // The session list names the study and filters by outcome.
     await page.goto(app);
-    await expect(page.getByTestId('outcome-badge')).toHaveCount(2);
+    await expect(page.getByTestId('session-study')).toHaveCount(2);
     await page.goto(`${app}?outcome=success`);
-    await expect(page.getByTestId('outcome-badge')).toHaveText(['Success']);
+    await expect(page.getByTestId('session-study')).toHaveCount(1);
 
     // A stricter task grades both attempts again, and keeps the earlier results.
     await page.goto(`${app}/tasks`);
     await page.getByRole('link', { name: 'Buy the desk lamp' }).click();
     await page.getByRole('textbox', { name: 'Property value' }).fill('p1');
     await page.getByRole('button', { name: 'Save task' }).click();
-    await expect(page.getByText('Saved as version 2.')).toBeVisible();
+    await expect(page.getByText(/ · Version 2$/)).toBeVisible();
+    await page.getByRole('link', { name: 'Buy the desk lamp' }).click();
     await expect(page.getByTestId('task-version-1')).toBeVisible();
     await expect.poll(async () => (await callProjects('GET', `/${project.slug}/attempts`)).items
       .map(item => item.evaluation?.task_version), { timeout: 120_000 }).toEqual([2, 2]);
     await page.goto(studyUrl);
     await rowOf('failure').filter({ hasText: 'Participant 1' }).getByRole('link', { name: 'Open session' }).click();
-    await expect(panel).toContainText('Done under version 1 of the task, graded by version 2.');
-    await panel.getByRole('button', { name: 'Earlier results' }).click();
-    await expect(panel.getByRole('list', { name: 'Earlier results' })).toContainText('Success');
+    await expect(panel).toContainText('Was Success under version 1. The rules have changed since.');
 
     expect(errors).toEqual([]);
   } finally {

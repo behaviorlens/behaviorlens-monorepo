@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 
 import {
   bool, elementType, func, node, object, string
@@ -6,17 +6,24 @@ import {
 
 import { Button } from './Button';
 import {
-  Dialog, DialogActions, DialogBody, DialogCloseButton, DialogContent,
-  DialogDescription, DialogFooter, DialogIcon, DialogTitle
+  Dialog, DialogActions, DialogBody, DialogContent, DialogDescription, DialogFooter,
+  DialogIcon, DialogTitle
 } from './Overlay';
 import { EMPTY_OBJECT, NOOP } from '../lib/propDefaults';
 
 // A confirm/cancel dialog built from the Overlay parts; generic, no dashboard knowledge.
+// Keep it rendered and switch isOpen: the dialog slides in and out only when it is already
+// there as it opens. While it slides out it keeps showing what it last asked, because the
+// page has often cleared that by then ("Remove undefined?").
 const ConfirmationDialog = props => {
+  const { isOpen = false } = props;
+  const lastOpenProps = useRef(props);
+  useEffect(() => {
+    if (isOpen) lastOpenProps.current = props;
+  });
   const {
     cancelButtonProps = EMPTY_OBJECT,
     cancelText = 'Cancel',
-    closeButtonProps = EMPTY_OBJECT,
     confirmButtonProps = EMPTY_OBJECT,
     confirmLoadingText = '',
     confirmText = 'Confirm',
@@ -26,20 +33,15 @@ const ConfirmationDialog = props => {
     icon = null,
     iconColorStyle = 'informative',
     isConfirming = false,
-    isOpen = false,
+    isOpen: _isOpen,
     onCancel = NOOP,
     onConfirm = NOOP,
-    showCloseButton = true,
     title,
     ...dialogProps
-  } = props;
-
-  if (!isOpen) {
-    return null;
-  }
+  } = isOpen ? props : lastOpenProps.current;
 
   const handleCancel = () => {
-    if (isConfirming) {
+    if (isConfirming || !isOpen) {
       return;
     }
 
@@ -51,7 +53,7 @@ const ConfirmationDialog = props => {
   return (
     <Dialog
       {...dialogProps}
-      open
+      open={isOpen}
       ariaLabel={ariaLabel}
       onClose={handleCancel}
     >
@@ -92,7 +94,7 @@ const ConfirmationDialog = props => {
           {...confirmButtonProps}
           loader={isConfirming}
           loaderText={confirmLoadingText}
-          onClick={onConfirm}
+          onClick={isOpen ? onConfirm : undefined}
         >
           {confirmText}
         </Button>
@@ -102,12 +104,6 @@ const ConfirmationDialog = props => {
           {footer}
         </DialogFooter>
       )}
-      {showCloseButton && (
-        <DialogCloseButton
-          {...closeButtonProps}
-          onClick={handleCancel}
-        />
-      )}
     </Dialog>
   );
 };
@@ -115,7 +111,6 @@ const ConfirmationDialog = props => {
 ConfirmationDialog.propTypes = {
   cancelButtonProps: object,
   cancelText: node,
-  closeButtonProps: object,
   confirmButtonProps: object,
   confirmLoadingText: string,
   confirmText: node,
@@ -128,7 +123,6 @@ ConfirmationDialog.propTypes = {
   isOpen: bool,
   onCancel: func,
   onConfirm: func,
-  showCloseButton: bool,
   title: node.isRequired
 };
 

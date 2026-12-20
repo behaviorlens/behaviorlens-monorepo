@@ -2,13 +2,13 @@
 // implementation here without touching pages.
 export { Button, Link, UnstyledButton } from './Button';
 export { default as ConfirmationDialog } from './ConfirmationDialog';
-export { Alert, Loader } from './Feedback';
+export { Alert, CenteredLoader, Loader } from './Feedback';
 export {
   Checkbox, FormControl, FormHelperText, FormLabel, InputNumber, InputPassword, InputText,
   SegmentedControl, Textarea, Toggle, UnstyledInput, useFormControl
 } from './Form';
 export {
-  Dialog, DialogActions, DialogBody, DialogCloseButton, DialogContent, DialogDescription,
+  Dialog, DialogActions, DialogBody, DialogContent, DialogDescription,
   DialogFooter, DialogIcon, DialogTitle, Menu, MenuItem, MenuItemButton, MenuItemIcon,
   MenuItemTitle, MenuList, Modal, ModalActions, ModalBody, ModalHeader, Tooltip
 } from './Overlay';

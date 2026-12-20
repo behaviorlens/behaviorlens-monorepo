@@ -68,7 +68,7 @@ import {
   getVisibleAuthor,
   useReviewerMentionAutocomplete
 } from './SessionNoteComposer';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { EMPTY_ARRAY, NOOP } from '../../lib/propDefaults';
 import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
@@ -910,7 +910,6 @@ const SessionNoteThread = ({
         <ConfirmationDialog
           isOpen={Boolean(confirmingReplyId)}
           isConfirming={pending && confirmingReplyId !== null}
-          showCloseButton={false}
           title="Delete reply?"
           description="This reply will be removed from the note for every reviewer."
           confirmText="Delete reply"

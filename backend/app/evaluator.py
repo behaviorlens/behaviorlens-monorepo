@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from pydantic import TypeAdapter, ValidationError
+from pydantic import ValidationError
 
 from app.criteria import (
     AllRules,
@@ -32,10 +32,6 @@ from app.criteria import (
 )
 
 EVALUATOR_VERSION = 1
-
-_RULE: TypeAdapter[UrlMatches | InteractionOccurred | CustomEvent] = TypeAdapter(
-    UrlMatches | InteractionOccurred | CustomEvent
-)
 
 META = 4
 CUSTOM = 5
@@ -177,59 +173,29 @@ def _window(moments: list[Moment], attempt_id: str) -> _Window | None:
 
 def recorded_rules(
     batches: list[tuple[int, list[dict[str, Any]]]],
-) -> list[tuple[UrlMatches | InteractionOccurred | CustomEvent, str | None, Moment]]:
-    """Rules this recording meets, each with the name of its element and the event that
-    first met it: what someone writing criteria can choose from. An event the site
-    reported comes with every property that a rule can ask for."""
-    found: dict[str, tuple[UrlMatches | InteractionOccurred | CustomEvent, str | None, Moment]] = {}
-    page: str | None = None
+) -> list[tuple[InteractionOccurred, str | None, Moment]]:
+    """The interactions of this recording as rules it meets, each with the name of its
+    element and the event that first met it: what someone writing criteria can choose from."""
+    found: dict[str, tuple[InteractionOccurred, str | None, Moment]] = {}
     for moment in in_order(batches):
-        offered: list[tuple[dict[str, Any], str | None]] = []
-        href = page_of(moment.event)
-        if href and href != page:
-            # The page someone landed on is where an attempt starts, not somewhere it went.
-            if page is not None:
-                path = _path_of(href)
-                rule = {"type": "url_matches", "part": "path", "match": "equals", "value": path}
-                offered.append((rule, None))
-            page = href
         interaction = payload_of(moment.event, INTERACTION_TAG)
-        if interaction is not None:
-            name = interaction.get("name")
-            rule = {
-                "type": "interaction_occurred",
-                "interaction": interaction.get("type"),
-                "selector": interaction.get("selector"),
-            }
-            offered.append((rule, name if isinstance(name, str) else None))
-        tracked = payload_of(moment.event, TRACK_TAG)
-        if tracked is not None:
-            rule = {
-                "type": "custom_event",
-                "name": tracked.get("name"),
-                "properties": _property_rules(tracked.get("properties")),
-            }
-            offered.append((rule, None))
-        for fields, name in offered:
-            try:
-                rule = _RULE.validate_python(fields)
-            except ValidationError:
-                # Recorded, but nothing a criterion can ask for.
-                continue
-            found.setdefault(rule.model_dump_json(), (rule, name, moment))
+        if interaction is None:
+            continue
+        try:
+            rule = InteractionOccurred.model_validate(
+                {
+                    "type": "interaction_occurred",
+                    "interaction": interaction.get("type"),
+                    "selector": interaction.get("selector"),
+                }
+            )
+        except ValidationError:
+            # Recorded, but nothing a criterion can ask for.
+            continue
+        name = interaction.get("name")
+        element = name if isinstance(name, str) else None
+        found.setdefault(rule.model_dump_json(), (rule, element, moment))
     return list(found.values())
-
-
-def _property_rules(properties: Any) -> list[dict[str, Any]]:
-    rules = []
-    for name, value in properties.items() if isinstance(properties, dict) else ():
-        match = "contains" if isinstance(value, list) else "equals"
-        for item in value if isinstance(value, list) else [value]:
-            try:
-                rules.append(PropertyMatch(name=name, match=match, value=item).model_dump())
-            except ValidationError:
-                continue
-    return rules[:10]
 
 
 # Rules. Each is met from its first matching event on, so a rule's answer is that event.

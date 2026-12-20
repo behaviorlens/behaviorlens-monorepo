@@ -2,10 +2,11 @@ import React, {
   useCallback, useContext, useEffect, useMemo, useRef, useState
 } from 'react';
 import {
-  Alert, Avatar, Button, ConfirmationDialog, FormControl, FormLabel, InputText, Loader,
+  Alert, Avatar, Button, ConfirmationDialog, FormControl, FormHelperText, CenteredLoader,
   DropdownOption
 } from '../../ui';
 import { IconCheck, IconCopyFilled } from '../../ui/icons';
+import { SelectorCopyIcon } from '../page-insights/ScBehaviorLensPageInsights';
 import { PROJECT_ROLE_LABELS, ProjectContext } from '../../contexts/ProjectContext';
 import { UserContext } from '../../contexts/UserContext';
 import {
@@ -13,7 +14,7 @@ import {
 } from '../../services/BehaviorLensService';
 import { invitationPath } from '../shared/behaviorLensPaths';
 import {
-  CopyFailedNote, InviteRoleSwitch, MemberAction, MemberButtonSlot, MemberIdentity, MemberList, MemberRoleSelect, MemberRoleTag, MemberRow,
+  CopyFailedNote, InvitationLinkBox, InviteRoleSwitch, MemberAction, MemberButtonSlot, MemberIdentity, MemberList, MemberRoleSelect, MemberRoleTag, MemberRow,
   ProjectActions, ProjectCard,
   ProjectCardTitle, ProjectCopy, ProjectForm, ProjectPage
 } from './ScBehaviorLensProject';
@@ -142,6 +143,14 @@ const ProjectMembersPage = () => {
     </MemberRoleTag>
   );
 
+  if (!members && !loadError) {
+    return (
+      <ProjectPage>
+        <CenteredLoader />
+      </ProjectPage>
+    );
+  }
+
   return (
     <ProjectPage>
       {canManageMembers && (
@@ -169,25 +178,24 @@ const ProjectMembersPage = () => {
             </ProjectActions>
             {invitation && (
               <FormControl id="project-invitation-link">
-                <FormLabel>
-                  {`Link for one ${invitation.role === 'admin' ? 'admin' : 'member'}${invitation.expires ? `, valid until ${invitation.expires}` : ''}`}
-                </FormLabel>
-                <ProjectActions>
-                  <InputText
+                {/* A click anywhere copies, the button's included: it bubbles to the box. */}
+                <InvitationLinkBox $copyable onClick={copyInvitation}>
+                  <input
+                    id="project-invitation-link"
                     readOnly
+                    aria-label="Invitation link"
+                    aria-describedby="project-invitation-link-helper"
                     value={invitation.url}
-                    style={{ flex: '1 1 320px' }}
-                    onFocus={event => event.target.select()}
                   />
-                  <Button
-                    variant="outline"
-                    colorStyle="secondary"
-                    startIcon={linkCopied ? IconCheck : IconCopyFilled}
-                    onClick={copyInvitation}
-                  >
-                    Copy link
-                  </Button>
-                </ProjectActions>
+                  <button type="button" aria-label={linkCopied ? 'Link copied' : 'Copy link'}>
+                    <SelectorCopyIcon aria-hidden="true">
+                      {linkCopied ? <IconCheck /> : <IconCopyFilled />}
+                    </SelectorCopyIcon>
+                  </button>
+                </InvitationLinkBox>
+                <FormHelperText>
+                  {`For one ${invitation.role === 'admin' ? 'admin' : 'member'}.${invitation.expires ? ` Valid until ${invitation.expires}.` : ''}`}
+                </FormHelperText>
                 {linkCopyFailed && (
                   <CopyFailedNote role="status">
                     Your browser blocked copying. Select the link and copy it yourself.
@@ -219,7 +227,6 @@ const ProjectMembersPage = () => {
             </ProjectActions>
           </>
         )}
-        {!members && !loadError && <Loader />}
         {members && (
           <MemberList>
             {orderedMembers.map(member => (

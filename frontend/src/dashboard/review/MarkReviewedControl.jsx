@@ -45,7 +45,7 @@ const StatusSegmentedControl = styled(SegmentedControl)`
   }
 
   .mantine-SegmentedControl-label[data-active] {
-    color: ${({ $resolved }) => ($resolved ? '#559600' : '#d97706')};
+    color: ${({ $resolved }) => ($resolved ? '#64b200' : '#f59e0b')};
     font-weight: 600;
   }
 `;

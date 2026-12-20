@@ -13,7 +13,7 @@ from app.collab import new_id
 from app.config import get_settings
 from app.criteria import Criteria
 from app.evaluator import Recording, evaluate_visit, recorded_rules
-from app.models import RecordedSession
+from app.models import RecordedSession, TaskAttempt
 from app.tasks import evaluate_attempts
 from tests.conftest import Harness
 from tests.test_attempts import SESSION, _close, _end, _event, _mark, _send, _start
@@ -79,26 +79,13 @@ def test_a_visit_with_a_missing_part_is_inconclusive() -> None:
 def test_each_different_rule_is_offered_once_in_order() -> None:
     found = recorded_rules(
         [
-            (1, [click(3), page(4, "/cart"), order(5, "p9", total=49.5)]),
-            (0, [page(0, "/?from=mail"), {**click(1)}, page(2, "/p9?x=1#top")]),
+            (1, [click(3), click(4, kind="change"), page(5, "/cart"), order(6, "p9")]),
+            (0, [page(0, "/"), click(1), page(2, "/p9")]),
         ]
     )
     assert [(rule.model_dump(), moment.seq, moment.index) for rule, _, moment in found] == [
         (CLICK_ADD, 0, 1),
-        ({**CART, "value": "/p9"}, 0, 2),
-        (CART, 1, 1),
-        (
-            {
-                "type": "custom_event",
-                "name": "order_placed",
-                "properties": [
-                    {"name": "product_ids", "match": "contains", "value": "p9"},
-                    {"name": "total", "match": "equals", "value": 49.5},
-                ],
-            },
-            1,
-            2,
-        ),
+        ({**CLICK_ADD, "interaction": "change"}, 1, 1),
     ]
 
 
@@ -107,18 +94,12 @@ def test_only_what_a_criterion_can_ask_for_is_offered() -> None:
         rules(
             custom("bl.interaction", 0, type="hover", selector=ADD),
             custom("bl.interaction", 0, type="click"),
-            custom("bl.track", 0, name="Not A Name"),
-            custom("bl.track", 0),
-            {"type": 5, "timestamp": 1, "data": {"tag": "bl.track", "payload": "text"}},
+            {"type": 5, "timestamp": 1, "data": {"tag": "bl.interaction", "payload": "text"}},
             {"type": 4, "data": {"href": 7}},
             {},
         )
         == []
     )
-    [event] = rules(custom("bl.track", 0, name="saved", properties={"email": "x", "step": 2}))
-    assert event["properties"] == [{"name": "step", "match": "equals", "value": 2}]
-    [event] = rules(custom("bl.track", 0, name="saved", properties="text"))
-    assert event["properties"] == []
 
 
 @pytest.mark.parametrize("path", RECORDINGS, ids=lambda path: path.name.removesuffix(".json.gz"))
@@ -147,26 +128,18 @@ def _try(harness: Harness, rule: dict[str, Any], base: str = BASE, **body: Any) 
     )
 
 
-def test_a_recordings_rules_are_listed_to_choose_from(harness: Harness) -> None:
+def test_a_recordings_interactions_are_listed_to_choose_from(harness: Harness) -> None:
     press = _mark("bl.interaction", 2000, type="click", selector=ADD, name="Add to cart")
     reported = _mark("bl.track", 3000, name="order_placed", properties={"product_ids": ["p9"]})
     _send(harness, 0, _event(), press, reported)
     assert _rules(harness).json() == {
-        "total": 2,
+        "total": 1,
         "items": [
             {
                 "rule": CLICK_ADD,
                 "description": f"Clicked {ADD}",
                 "element": "Add to cart",
-                "properties": [],
                 "replay_time_ms": 2000,
-            },
-            {
-                "rule": {"type": "custom_event", "name": "order_placed", "properties": []},
-                "description": "The site reported order_placed",
-                "element": None,
-                "properties": [{"name": "product_ids", "match": "contains", "value": "p9"}],
-                "replay_time_ms": 3000,
             },
         ],
     }
@@ -270,7 +243,12 @@ def test_the_session_list_shows_each_attempts_outcome(harness: Harness) -> None:
         rows = harness.client.get(f"{BASE}/sessions").json()["sessions"]
         return {row["id"]: row["attempts"] for row in rows}
 
-    attempt = {"task_id": task["id"], "task_title": task["title"]}
+    attempt = {
+        "task_id": task["id"],
+        "task_title": task["title"],
+        "study_id": None,
+        "study_name": None,
+    }
     waiting = {**attempt, "id": first, "ended": True, "outcome": None}
     running = {**attempt, "id": second, "ended": False, "outcome": None}
     assert listed() == {"ordinary-visit": [], SESSION: [waiting, running]}
@@ -288,3 +266,13 @@ def test_the_session_list_shows_each_attempts_outcome(harness: Harness) -> None:
     )
     evaluate_attempts(SESSION)
     assert listed()[SESSION][0]["outcome"] == "failure"
+    # An attempt made in a study names it.
+    study = harness.client.post(
+        f"{BASE}/studies",
+        json={"name": "Checkout", "consent_text": "Recorded.", "task_ids": [task["id"]]},
+    ).json()
+    with harness.make_session() as db:
+        db.query(TaskAttempt).filter_by(id=first).update({"study_id": study["id"]})
+        db.commit()
+    named = [(row["study_id"], row["study_name"]) for row in listed()[SESSION]]
+    assert named == [(study["id"], "Checkout"), (None, None)]

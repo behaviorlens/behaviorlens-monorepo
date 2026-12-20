@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  criteriaFromGroup, criteriaProblems, criteriaText, emptyGroup, groupFromCriteria, newProperty, newRule
+  criteriaChips, criteriaFromGroup, criteriaProblems, criteriaRules, criteriaText, emptyGroup,
+  groupFromCriteria,
+  newProperty, newRule, replaceRuleInGroup, ruleFromApi
 } from './taskCriteria';
 
 const order = {
@@ -27,7 +29,7 @@ describe('task criteria', () => {
       click,
       order,
       { type: 'any', rules: [cart] },
-      { type: 'all', rules: [order, { type: 'any', rules: [cart, click] }] }
+      { type: 'all', rules: [order, cart, click] }
     ].forEach(rule => {
       expect(criteriaFromGroup(groupFromCriteria(criteria(rule)))).toEqual(criteria(rule));
     });
@@ -73,15 +75,56 @@ describe('task criteria', () => {
     expect(problemsOf(event({ properties: [newProperty('total')] }))).toEqual(['Enter a value for total.']);
     expect(problemsOf(event({ properties: [{ ...newProperty('total'), text: 'many' }] }))).toHaveLength(1);
     expect(problemsOf(event({ properties: [{ ...newProperty('plan'), text: 'two words' }] }))).toHaveLength(1);
-    // Nested groups are looked into, and an empty one is a problem itself.
-    expect(problemsOf({ ...emptyGroup(), rules: [url({ value: '' })] })).toHaveLength(1);
-    expect(problemsOf(emptyGroup())).toHaveLength(1);
+    expect(problemsOf(event({ properties: [{ ...newProperty('room_type'), text: 'deluxe' }] }))).toEqual([]);
+    expect(problemsOf(event({ properties: [{ ...newProperty(), text: 'deluxe' }] }))).toHaveLength(1);
+    expect(problemsOf(event({ properties: [{ ...newProperty('RoomType'), text: 'deluxe' }] }))).toHaveLength(1);
+    expect(problemsOf(event({ properties: [{ ...newProperty('first_name'), text: 'Jo' }] }))).toHaveLength(1);
   });
 
   it('reads as a sentence', () => {
-    expect(criteriaText(criteria({ type: 'all', rules: [cart, { type: 'any', rules: [click, order] }] }))).toBe(
-      'Opened a page whose path is /cart and (Clicked #pay or The site reported order_placed '
-      + 'where product_ids contains p9 and total is 49.5 and step is true)'
+    expect(criteriaText(criteria({ type: 'all', rules: [cart, click, order] }))).toBe(
+      'Opened a page whose path is /cart and Clicked #pay and The site reported order_placed '
+      + 'where product_ids contains p9 and total is 49.5 and step is true'
     );
+    expect(criteriaText(criteria({ type: 'any', rules: [cart, click] }))).toBe(
+      'Opened a page whose path is /cart or Clicked #pay'
+    );
+  });
+
+  it('builds compact rule chips for the tasks list', () => {
+    expect(criteriaChips(criteria({ type: 'all', rules: [cart, click, order] }))).toEqual([
+      'Path is /cart',
+      'Click: #pay',
+      'Site event: order_placed'
+    ]);
+    expect(criteriaChips(null)).toEqual([]);
+  });
+
+  it('gives each rule of a version in full, and says when one is enough', () => {
+    const whole = 'Site event: order_placed where product_ids contains p9 and total is 49.5 and step is true';
+    expect(criteriaRules(criteria(order))).toEqual({ anyOf: false, labels: [whole] });
+    expect(criteriaRules(criteria({ type: 'all', rules: [cart, click] })))
+      .toEqual({ anyOf: false, labels: ['Path is /cart', 'Click: #pay'] });
+    expect(criteriaRules(criteria({ type: 'any', rules: [cart, { type: 'all', rules: [click, order] }] })))
+      .toEqual({ anyOf: true, labels: ['Path is /cart', `Click: #pay and ${whole}`] });
+    expect(criteriaRules(null)).toEqual({ anyOf: false, labels: [] });
+  });
+
+  it('replaces a rule in place while keeping its id and siblings', () => {
+    const first = newRule('url_matches');
+    const second = newRule('custom_event');
+    const root = { ...emptyGroup(), rules: [first, second] };
+
+    const updated = replaceRuleInGroup(root, first.id, ruleFromApi(click));
+    expect(updated.rules[0]).toMatchObject({ id: first.id, type: 'interaction_occurred', selector: '#pay' });
+    expect(updated.rules[1]).toEqual(second);
+
+    const updatedSecond = replaceRuleInGroup(updated, second.id, ruleFromApi(order));
+    expect(updatedSecond.rules[1]).toMatchObject({
+      id: second.id,
+      type: 'custom_event',
+      name: 'order_placed'
+    });
+    expect(updatedSecond.rules[1].properties).toHaveLength(3);
   });
 });

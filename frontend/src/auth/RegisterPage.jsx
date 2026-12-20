@@ -5,13 +5,16 @@ import {
 } from '../ui';
 import AuthLayout from './AuthLayout';
 import InvitationBanner from './InvitationBanner';
-import { INVITATION_SHAPE, MIN_PASSWORD_LENGTH, validateAccount } from './accountRules';
+import { INVITATION_SHAPE, validateAccount } from './accountRules';
+
+// The API's errors about one field: shown under it instead of in the alert.
+const FIELD_PROBLEMS = {
+  EMAIL_TAKEN: { email: 'An account with that email already exists.' },
+  USERNAME_TAKEN: { username: 'That username is taken. Choose another.' }
+};
 
 const errorMessage = error => {
   const status = error?.response?.status;
-  const code = error?.response?.data?.errorCode;
-  if (code === 'USERNAME_TAKEN') return 'That username is taken. Choose another.';
-  if (code === 'EMAIL_TAKEN') return 'An account with that email already exists.';
   if (status === 422) return 'Check the fields and try again.';
   if (status === 429) return 'Too many attempts. Wait a minute and try again.';
   return 'BehaviorLens could not be reached. Try again.';
@@ -24,36 +27,47 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
   });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  // Messages by field, each shown under its own; editing a field clears its message.
+  const [problems, setProblems] = useState({});
   const [emailTaken, setEmailTaken] = useState(false);
 
   const setField = field => event => {
     const { value } = event.target;
     setAccount(current => ({ ...current, [field]: value }));
+    setProblems(current => ({ ...current, [field]: '' }));
   };
 
   const submit = event => {
     event.preventDefault();
     if (pending) return;
-    const problem = validateAccount(account);
-    if (problem) {
-      setError(problem);
-      setEmailTaken(false);
-      return;
-    }
-    setPending(true);
-    setError('');
+    const found = validateAccount(account);
+    setProblems(found);
     setEmailTaken(false);
+    setError('');
+    if (Object.keys(found).length > 0) return;
+    setPending(true);
     Promise.resolve(onRegister({
       displayName: account.displayName.trim(),
       username: account.username.trim(),
       email: account.email.trim(),
       password: account.password
     })).catch(registerError => {
-      setError(errorMessage(registerError));
-      setEmailTaken(registerError?.response?.data?.errorCode === 'EMAIL_TAKEN');
+      const code = registerError?.response?.data?.errorCode;
+      const taken = FIELD_PROBLEMS[code];
+      if (taken) setProblems(taken);
+      else setError(errorMessage(registerError));
+      setEmailTaken(code === 'EMAIL_TAKEN');
       setPending(false);
     });
   };
+
+  const controlProps = field => ({ colorStyle: problems[field] ? 'error' : undefined });
+  const inputProps = (field, id) => ({
+    'aria-invalid': Boolean(problems[field]),
+    'aria-describedby': problems[field] ? `${id}-helper` : undefined,
+    value: account[field],
+    onChange: setField(field)
+  });
 
   return (
     <AuthLayout>
@@ -74,61 +88,55 @@ const RegisterPage = ({ invitation = null, onRegister, onShowSignIn }) => {
             {invitation ? 'Create your account to start reviewing.' : 'Record, replay and review visits with your team.'}
           </p>
         </div>
-        {error && (
-          <Alert colorStyle="error" compact role="alert" description={error}>
-            {emailTaken && (
-              <>
-                {' '}
-                <UnstyledButton className="auth-link" onClick={onShowSignIn}>
-                  Sign in instead
-                </UnstyledButton>
-                .
-              </>
-            )}
-          </Alert>
-        )}
-        <FormControl id="register-name" required>
+        {error && <Alert colorStyle="error" compact role="alert" description={error} />}
+        <FormControl id="register-name" required {...controlProps('displayName')}>
           <FormLabel>Name</FormLabel>
           <InputText
             name="name"
             autoComplete="name"
             autoFocus
-            value={account.displayName}
-            onChange={setField('displayName')}
+            {...inputProps('displayName', 'register-name')}
           />
+          {problems.displayName && <FormHelperText role="alert">{problems.displayName}</FormHelperText>}
         </FormControl>
-        <FormControl id="register-username" required>
+        <FormControl id="register-username" required {...controlProps('username')}>
           <FormLabel>Username</FormLabel>
           <InputText
             name="username"
             autoComplete="username"
             autoCapitalize="none"
-            aria-describedby="register-username-helper"
-            value={account.username}
-            onChange={setField('username')}
+            {...inputProps('username', 'register-username')}
           />
-          <FormHelperText>Teammates mention you by it. It cannot be changed later.</FormHelperText>
+          {problems.username && <FormHelperText role="alert">{problems.username}</FormHelperText>}
         </FormControl>
-        <FormControl id="register-email" required>
+        <FormControl id="register-email" required {...controlProps('email')}>
           <FormLabel>Email</FormLabel>
           <InputText
             name="email"
             type="email"
             autoComplete="email"
-            value={account.email}
-            onChange={setField('email')}
+            {...inputProps('email', 'register-email')}
           />
+          {problems.email && (
+            <FormHelperText role="alert">
+              {problems.email}
+              {emailTaken && (
+                <>
+                  {' '}
+                  <UnstyledButton className="auth-link" onClick={onShowSignIn}>Sign in instead</UnstyledButton>.
+                </>
+              )}
+            </FormHelperText>
+          )}
         </FormControl>
-        <FormControl id="register-password" required>
+        <FormControl id="register-password" required {...controlProps('password')}>
           <FormLabel>Password</FormLabel>
           <InputPassword
             name="password"
             autoComplete="new-password"
-            aria-describedby="register-password-helper"
-            value={account.password}
-            onChange={setField('password')}
+            {...inputProps('password', 'register-password')}
           />
-          <FormHelperText>{`At least ${MIN_PASSWORD_LENGTH} characters.`}</FormHelperText>
+          {problems.password && <FormHelperText role="alert">{problems.password}</FormHelperText>}
         </FormControl>
         <Button type="submit" className="auth-submit" fullWidth loader={pending} loaderText="Creating account">
           {invitation ? 'Create account and join' : 'Create account'}

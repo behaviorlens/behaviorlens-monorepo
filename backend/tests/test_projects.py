@@ -358,6 +358,7 @@ def test_invitation_preview_names_the_project_until_it_is_used(harness: Harness)
         "role": "member",
         "invited_by": "Reviewer",
         "invited_by_avatar_url": None,
+        "member_of": None,
     }
     assert harness.anonymous().get("/api/v1/auth/invitations/unknown").status_code == 404
     newcomer = harness.signed_in("newcomer")
@@ -365,6 +366,21 @@ def test_invitation_preview_names_the_project_until_it_is_used(harness: Harness)
     used = harness.anonymous().get(f"/api/v1/auth/invitations/{token}")
     assert used.status_code == 404
     assert used.json()["errorCode"] == "INVITATION_INVALID"
+
+
+def test_invitation_preview_tells_a_member_they_are_already_in(harness: Harness) -> None:
+    token = harness.client.post("/api/v1/projects/shop/invitations", json={}).json()["token"]
+    url = f"/api/v1/auth/invitations/{token}"
+    assert harness.client.get(url).json()["member_of"]["role"] == "owner"
+    newcomer = harness.signed_in("newcomer")
+    assert newcomer.get(url).json()["member_of"] is None
+    newcomer.post(f"{url}/accept")
+    # The link is used up for everyone else; whoever used it can still open it.
+    reopened = newcomer.get(url)
+    assert reopened.status_code == 200
+    assert reopened.json()["member_of"]["slug"] == "shop"
+    assert reopened.json()["member_of"]["role"] == "member"
+    assert harness.signed_in("stranger").get(url).status_code == 404
 
 
 class _Budget:

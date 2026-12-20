@@ -35,8 +35,11 @@ export const RailHeaderTopRow = styled.div`
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  height: 23px;
+  min-height: 23px;
   min-width: 0;
+  /* The larger name has more space under its letters. With RailHeaderDisclosure's 1px, the
+     letters of the line between them are 12px from both. */
+  margin-bottom: -3px;
 `;
 
 // "Show More" disclosure from the reference session card: underlined text
@@ -47,7 +50,7 @@ export const RailHeaderDisclosure = styled.button`
   gap: 4px;
   align-self: flex-start;
   height: 16px;
-  margin: 0;
+  margin: 1px 0 0;
   border: 0;
   padding: 0;
   background: transparent;
@@ -155,13 +158,6 @@ export const RailHeaderStatus = styled.span`
   font-weight: 700;
   line-height: 15px;
   white-space: nowrap;
-`;
-
-export const RailHeaderDetailDivider = styled.div`
-  flex: 0 0 auto;
-  width: 100%;
-  height: 1px;
-  background: #e8e9ef;
 `;
 
 export const RailHeaderName = styled.div`

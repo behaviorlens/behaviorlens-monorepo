@@ -28,25 +28,36 @@ from pydantic import (
     model_validator,
 )
 
-MAX_DEPTH = 4
-MAX_RULES = 50
-
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2048)]
 Name = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
+PROPERTY_NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,63}$")
 
-# What the recorder lets BehaviorLens.track() report, so a criterion can only ask for
-# something that can be recorded. Keep in step with recorder/src/core/track.js: these
-# names, and short codes such as "p9" rather than text.
-APPROVED_PROPERTIES = (
-    "product_id",
-    "product_ids",
-    "category",
-    "quantity",
-    "item_count",
-    "total",
-    "currency",
-    "step",
-    "plan",
+# Keep in step with BLOCKED_PROPERTY_TOKENS in recorder/src/core/track.js.
+# Checked against underscore-separated tokens so compound keys like first_name or
+# user_email are refused without blocking innocent words like shipping_method.
+BLOCKED_PROPERTY_TOKENS = (
+    "email",
+    "phone",
+    "mobile",
+    "name",
+    "username",
+    "user",
+    "address",
+    "street",
+    "city",
+    "zip",
+    "postal",
+    "password",
+    "passwd",
+    "secret",
+    "token",
+    "card",
+    "cvv",
+    "ssn",
+    "ip",
+    "dob",
+    "birth",
+    "birthday",
 )
 PropertyCode = Annotated[str, StringConstraints(strict=True, pattern=r"^[A-Za-z0-9_.:-]{1,64}$")]
 
@@ -79,9 +90,13 @@ class PropertyMatch(_Strict):
 
     @field_validator("name")
     @classmethod
-    def _approved(cls, value: str) -> str:
-        if value not in APPROVED_PROPERTIES:
-            raise ValueError(f"Choose one of these properties: {', '.join(APPROVED_PROPERTIES)}.")
+    def _valid_name(cls, value: str) -> str:
+        if not PROPERTY_NAME_PATTERN.match(value):
+            raise ValueError(
+                "Property names are lower-case letters, digits and underscores, such as item_id."
+            )
+        if any(part in BLOCKED_PROPERTY_TOKENS for part in value.split("_")):
+            raise ValueError("Personal fields such as email, name or phone are never recorded.")
         return value
 
     @field_validator("value")
@@ -120,21 +135,9 @@ class Criteria(_Strict):
     rule: Rule
 
     @model_validator(mode="after")
-    def _check_size(self) -> "Criteria":
-        count = 0
-        level: list[Rule] = [self.rule]
-        depth = 0
-        while level:
-            depth += 1
-            count += len(level)
-            if depth > MAX_DEPTH:
-                raise ValueError(f"Criteria can be nested at most {MAX_DEPTH} levels deep.")
-            if count > MAX_RULES:
-                raise ValueError(f"Criteria can have at most {MAX_RULES} rules.")
-            level = [
-                child
-                for rule in level
-                if isinstance(rule, AllRules | AnyRule)
-                for child in rule.rules
-            ]
+    def _check_flat(self) -> "Criteria":
+        if isinstance(self.rule, AllRules | AnyRule) and any(
+            isinstance(child, AllRules | AnyRule) for child in self.rule.rules
+        ):
+            raise ValueError("Criteria cannot contain nested groups.")
         return self

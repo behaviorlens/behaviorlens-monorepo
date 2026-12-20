@@ -339,11 +339,16 @@ export const InspectTargetRow = styled.button`
   padding: 5px 8px 5px 18px;
   border: 0;
   border-radius: 6px;
-  background: ${({ $active }) => ($active ? '#f3f5fe' : 'transparent')};
-  color: #091141;
+  background: ${({ $active, $hovered }) => {
+    if ($active) return '#e2eeff';
+    if ($hovered) return '#e9f2ff';
+    return 'transparent';
+  }};
+  color: #0a1551;
   font-size: 13px;
   text-align: left;
   cursor: pointer;
+  transition: background-color 120ms ease;
 
   &::before {
     content: '';
@@ -358,12 +363,12 @@ export const InspectTargetRow = styled.button`
   }
 
   &:hover {
-    background: #eef4ff;
+    background: ${({ $active }) => ($active ? '#d9e8ff' : '#e9f2ff')};
   }
 
   &:focus-visible {
-    outline: 2px solid #2e6fdb;
-    outline-offset: 1px;
+    outline: 2px solid #0075e3;
+    outline-offset: -2px;
   }
 `;
 
@@ -492,11 +497,11 @@ export const InspectSelectorCard = styled.div`
 `;
 
 export const InspectCardTitle = styled.div`
-  margin-bottom: ${({ $selector }) => ($selector ? '0' : '12px')};
-  color: #6c73a8;
-  font-size: 16px;
+  margin-bottom: ${({ $selector }) => ($selector ? '0' : '8px')};
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 700;
-  line-height: normal;
+  line-height: 1.2;
   text-transform: uppercase;
 `;
 
@@ -695,7 +700,7 @@ export const ClickMapPanelHeader = styled.div`
   justify-content: space-between;
   flex: 0 0 auto;
   gap: 16px;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 `;
 
 export const ClickMapPanelTitle = styled.div`
@@ -708,7 +713,6 @@ export const ClickMapRageToggleLabel = styled.label`
   align-items: center;
   flex: 0 0 auto;
   gap: 8px;
-  margin-top: 2px;
   color: #6f76a7;
   font-size: 11px;
   font-weight: 500;
@@ -758,18 +762,19 @@ export const ClickMapRageToggleControl = styled.span`
 `;
 
 export const ClickMapEyebrow = styled.div`
-  color: #6c73a8;
-  font-size: 16px;
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 700;
-  line-height: normal;
+  line-height: 1.2;
   text-transform: uppercase;
 `;
 
 export const ClickMapHeadline = styled.div`
-  color: #6c73a8;
-  font-size: 16px;
+  margin-top: 8px;
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 400;
-  line-height: normal;
+  line-height: 1.25;
 `;
 
 export const ClickSummaryMetrics = styled.div`

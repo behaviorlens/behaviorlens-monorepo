@@ -110,7 +110,7 @@ import {
   useSearchDraft
 } from './sharedWithMeHelpers';
 import { NOTES_REFRESH_MS, sameNoteData } from './sessionNoteThreadHelpers';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { useVisibleInterval } from '../../lib/useVisibleInterval';
 
 // One default, one state, one escape hatch. A "Mentions" view sat between the

@@ -189,12 +189,12 @@ def test_all_is_met_when_its_last_rule_is() -> None:
 
 
 def test_every_rule_is_listed_with_its_evidence() -> None:
-    nested = {"type": "all", "rules": [CART, {"type": "any", "rules": [LAMP, CLICK_ADD]}]}
-    result = grade(nested, [start(), click(1)], [click(2), end(3)], failure=event_rule())
+    combined = {"type": "all", "rules": [CART, LAMP, CLICK_ADD]}
+    result = grade(combined, [start(), click(1)], [click(2), end(3)], failure=event_rule())
     assert [(check.criteria, check.path, check.description) for check in result.checks] == [
         ("success", "0", "Opened a page whose path is /cart"),
-        ("success", "1.0", "The site reported order_placed where product_ids contains p9"),
-        ("success", "1.1", f"Clicked {ADD}"),
+        ("success", "1", "The site reported order_placed where product_ids contains p9"),
+        ("success", "2", f"Clicked {ADD}"),
         ("failure", "", "The site reported order_placed"),
     ]
     found = [check.evidence for check in result.checks]

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, Button, Loader } from '../../ui';
+import { Alert, Button, CenteredLoader } from '../../ui';
 import { IconPlus } from '../../ui/icons';
 import { listStudies } from '../../services/BehaviorLensService';
 import {
@@ -46,7 +46,7 @@ const StudiesPage = () => {
           </ProjectActions>
         </>
       )}
-      {!studies && !failed && <Loader />}
+      {!studies && !failed && <CenteredLoader />}
       {studies && studies.items.length === 0 && (
         <ProjectCard>
           <ProjectCardTitle>No studies yet</ProjectCardTitle>

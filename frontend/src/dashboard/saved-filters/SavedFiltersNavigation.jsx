@@ -20,7 +20,7 @@ import {
 } from './ScBehaviorLensSavedFilters';
 import { savedFilterIdsMatch } from './behaviorLensSavedFilters';
 import { useBehaviorLensSavedFiltersContext } from './BehaviorLensSavedFiltersContext';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
 const SavedFiltersScrollableList = ({
   deleting,

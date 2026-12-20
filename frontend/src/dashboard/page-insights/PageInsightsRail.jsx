@@ -46,7 +46,7 @@ import { formatClickShare } from './behaviorLensClickMap';
 import ScrollMapRail from './ScrollMapRail';
 import InspectModeRail from './InspectModeRail';
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
 const formatCount = value => Number(value || 0).toLocaleString('en-US');
 

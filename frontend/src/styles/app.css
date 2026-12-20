@@ -362,6 +362,51 @@ body {
   line-height: 1.5;
 }
 
+/* The join page: who invited you, your role and your account, a row each. */
+.auth-join-title {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.auth-join-details {
+  margin: 0;
+  border-bottom: 1px solid #e5e8f0;
+  font-size: 14px;
+}
+
+.auth-join-details > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  min-height: 46px;
+  padding: 10px 0;
+  border-top: 1px solid #e5e8f0;
+}
+
+.auth-join-details dt {
+  flex: none;
+  color: #6c73a8;
+}
+
+.auth-join-details dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: #0a1551;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.auth-join-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 .auth-card .bl-form-control {
   display: flex;
   flex-direction: column;
@@ -379,11 +424,6 @@ body {
   border-color: #cfd8ea;
   border-radius: 8px;
   font-size: 14px;
-}
-
-.auth-card .bl-input:focus {
-  border-color: #0075e3;
-  box-shadow: 0 0 0 3px rgba(0, 117, 227, 0.14);
 }
 
 .auth-card .bl-form-helper-text {
@@ -436,6 +476,7 @@ body {
   cursor: pointer;
 }
 
+.bl-form-helper-text .auth-link,
 .auth-link:hover,
 .auth-link:focus-visible {
   text-decoration: underline;
@@ -653,5 +694,29 @@ body {
 
   .standalone-header {
     padding: 0 16px;
+  }
+}
+
+/* Phones: the logo alone, so the project and the account menu fit beside it. */
+@media (max-width: 480px) {
+  .standalone-header:not(.standalone-header-session) .standalone-brand > span {
+    display: none;
+  }
+
+  /* Without its word there is no baseline to share with the project's name. */
+  .standalone-header:not(.standalone-header-session) .standalone-brand {
+    align-self: center;
+  }
+
+  .standalone-account {
+    min-width: 0;
+  }
+
+  .account-menu-trigger {
+    flex: none;
+  }
+
+  .account-menu-trigger .standalone-user {
+    display: none;
   }
 }

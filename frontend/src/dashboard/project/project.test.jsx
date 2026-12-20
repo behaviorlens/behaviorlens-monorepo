@@ -292,7 +292,7 @@ describe('ProjectMembersPage', () => {
     const link = await screen.findByDisplayValue(`${window.location.origin}/app/invite/tok123`);
     expect(link.readOnly).toBe(true);
     expect(service.createInvitation).toHaveBeenCalledWith('member');
-    expect(screen.getByText(/link for one member, valid until/i)).toBeTruthy();
+    expect(screen.getByText(/for one member\. valid until/i)).toBeTruthy();
   });
 
   it('removes a member only after the owner confirms, then reloads the list', async () => {

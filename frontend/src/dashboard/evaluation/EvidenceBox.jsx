@@ -1,0 +1,75 @@
+import React from 'react';
+import PropTypes from 'prop-types';
+import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
+import {
+  EvidenceCount,
+  EvidenceFrame,
+  EvidenceHeader,
+  EvidenceIcon,
+  EvidenceLine,
+  EvidenceList,
+  EvidenceSeek,
+  EvidenceText
+} from './ScBehaviorLensEvaluation';
+
+// One row: a tinted status icon, what it says and, if it has a moment in the replay, a
+// clickable Activity Log-style timestamp that jumps the replay to that moment.
+export const EvidenceRow = ({
+  active = false, icon, offsetMs = null, onSeek, state, text, tone, ...rest
+}) => {
+  const said = `${state}: ${text}`;
+  const clock = offsetMs === null ? null : formatReplayTimestamp(offsetMs);
+
+  return (
+    <li {...rest}>
+      <EvidenceLine
+        $active={active}
+        $clickable={clock !== null}
+        $tone={tone}
+        aria-current={active ? 'true' : undefined}
+        role={clock === null ? 'group' : undefined}
+        aria-label={clock === null ? said : undefined}
+      >
+        <EvidenceIcon $tone={tone}>{icon}</EvidenceIcon>
+        <EvidenceText>{text}</EvidenceText>
+        {clock !== null && (
+          <EvidenceSeek
+            type="button"
+            aria-label={`Jump replay to ${clock}. ${said}`}
+            onClick={() => onSeek(offsetMs)}
+          >
+            <time>{clock}</time>
+          </EvidenceSeek>
+        )}
+      </EvidenceLine>
+    </li>
+  );
+};
+
+EvidenceRow.propTypes = {
+  active: PropTypes.bool,
+  icon: PropTypes.node.isRequired,
+  offsetMs: PropTypes.number,
+  onSeek: PropTypes.func.isRequired,
+  state: PropTypes.string.isRequired,
+  text: PropTypes.string.isRequired,
+  tone: PropTypes.oneOf(['good', 'bad', 'neutral']).isRequired
+};
+
+const EvidenceBox = ({ children, count, title }) => (
+  <EvidenceFrame>
+    <EvidenceHeader>
+      <h4>{title}</h4>
+      <EvidenceCount>{count}</EvidenceCount>
+    </EvidenceHeader>
+    <EvidenceList>{children}</EvidenceList>
+  </EvidenceFrame>
+);
+
+EvidenceBox.propTypes = {
+  children: PropTypes.node.isRequired,
+  count: PropTypes.string.isRequired,
+  title: PropTypes.string.isRequired
+};
+
+export default EvidenceBox;

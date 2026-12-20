@@ -2,6 +2,8 @@ import {
   useCallback, useEffect, useMemo, useState
 } from 'react';
 import { buildActivityInsights } from '../shared/behaviorLensEvents';
+import { addSignalsToActivity } from './activitySignals';
+import useSessionSignals from './useSessionSignals';
 
 const ACTIVITY_SPARKLINE_BUCKETS = 40;
 
@@ -127,6 +129,9 @@ export const useSessionInsightsPanel = (payload, sessionId, replayDurationMs) =>
 
   const events = useMemo(() => (Array.isArray(payload?.events) ? payload.events : []), [payload]);
   const insights = useMemo(() => buildActivityInsights(events), [events]);
+  // Only the log shows the signals: the counts stay those of what was recorded.
+  const signals = useSessionSignals(sessionId);
+  const logItems = useMemo(() => addSignalsToActivity(insights, signals), [insights, signals]);
   const rageClickCount = useMemo(() => insights.filter(item => item.isRageClick).length, [insights]);
   const eventTypeCounts = useMemo(() => insights.reduce((counts, item) => {
     counts.all += 1;
@@ -149,7 +154,7 @@ export const useSessionInsightsPanel = (payload, sessionId, replayDurationMs) =>
   const filteredInsights = useMemo(() => {
     const term = eventFilter.trim().toLowerCase();
 
-    return insights
+    return logItems
       .filter(item => showMouseMoves || item.kind !== 'mouse')
       .filter(item => {
         if (categoryFilters.length > 0) {
@@ -163,7 +168,7 @@ export const useSessionInsightsPanel = (payload, sessionId, replayDurationMs) =>
         .filter(Boolean)
         .some(value => value.toLowerCase().includes(term)))
       .slice(0, 400);
-  }, [insights, showMouseMoves, categoryFilters, eventFilter]);
+  }, [logItems, showMouseMoves, categoryFilters, eventFilter]);
 
   const categoryFilter = categoryFilters.length === 1 ? categoryFilters[0] : 'all';
   const setCategoryFilter = useCallback(

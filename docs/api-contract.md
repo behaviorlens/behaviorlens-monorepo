@@ -71,7 +71,7 @@ only the queries on the server.
 | `signIn` | `POST /auth/login` `{username, password}` (username or email) | `Me`; `401 INVALID_CREDENTIALS`; `429 RATE_LIMITED` |
 | `register` | `POST /auth/register` `{username, email, display_name, password}` | `201 Me`; `409 USERNAME_TAKEN` or `EMAIL_TAKEN`; `429` |
 | `signOut` | `POST /auth/logout` | `204` |
-| `getInvitation` | `GET /auth/invitations/{token}` (no sign-in) | `{project_name, role, invited_by, invited_by_avatar_url}` (`role`: `"admin"` or `"member"`; `invited_by`: the inviter's display name, or `null` once that account is gone; `invited_by_avatar_url`: their picture, or `null`); `404 INVITATION_INVALID` |
+| `getInvitation` | `GET /auth/invitations/{token}` (no sign-in) | `{project_name, role, invited_by, invited_by_avatar_url, member_of}` (`role`: `"admin"` or `"member"`; `invited_by`: the inviter's display name, or `null` once that account is gone; `invited_by_avatar_url`: their picture, or `null`; `member_of`: `ProjectRef` when the signed-in reader is already in the project, else `null`); `404 INVITATION_INVALID` (also once used, except for members) |
 | `acceptInvitation` | `POST /auth/invitations/{token}/accept` | `{project: ProjectRef}`; `404 INVITATION_INVALID` |
 | `createInvitation` | `POST …/invitations` `{role}` (`"admin"` or `"member"`; the owner, or an admin inviting a member) | `201 {token, role, project, expires_at}`; `403 ADMIN_REQUIRED` (a member) or `OWNER_REQUIRED` (an admin inviting an admin) |
 | `createProject` | `POST /projects` `{name, site_url}` (name of 3+ characters; the API makes the slug from it, numbered when taken: `shop-2`) | `201 Project`; `422 SLUG_INVALID` (no 3 letters or digits in the name); `409 SLUG_TAKEN` only when two requests race |
@@ -107,8 +107,9 @@ picker and reviewer menus; `listProjectMembers` maps it to
 | `setSessionBookmark` | `PUT …/sessions/{session_id}/metadata` `{bookmarked}` | `{session_id, bookmarked}` |
 
 `event_count` is the Activity Log count; `raw_event_count` is the rrweb event count.
-Each `SessionRow` has `attempts: [{id, task_id, task_title, ended, outcome}]`, the tasks
-attempted in that session in order; `outcome` is `null` until the attempt is graded.
+Each `SessionRow` has `attempts: [{id, task_id, task_title, study_id, study_name, ended,
+outcome}]`, the tasks attempted in that session in order. The study fields are `null` for an
+agent's attempt outside a study; `outcome` is `null` until the attempt is graded.
 
 ## Notes and replies
 
@@ -225,7 +226,7 @@ The card shows "AI Summary Is Not Available Yet" and no Generate button.
 | `updateTask` | `PUT …/tasks/{task_id}`, the same body, whole | `Task`; `404`; `409 TASK_CHANGED` (someone saved at the same moment) |
 | `deleteTask` | `DELETE …/tasks/{task_id}` | `204`; `404`; `409 TASK_IN_USE` (part of a study, or has attempts) |
 | `listTaskVersions` | `GET …/tasks/{task_id}/versions` | `{total, items: [TaskVersion]}`, newest first |
-| `listRecordedRules` | `GET …/sessions/{session_id}/recorded-rules` | `{total, items: [RecordedRule]}`: the pages, interactions and site events of a recording as rules, each once; `409 RECORDING_EXPIRED`; `413 BEHAVIORLENS_REPLAY_TOO_LARGE` |
+| `listRecordedRules` | `GET …/sessions/{session_id}/recorded-rules` | `{total, items: [RecordedRule]}`: the interactions of a recording as rules, each once; `409 RECORDING_EXPIRED`; `413 BEHAVIORLENS_REPLAY_TOO_LARGE` |
 | `tryCriteria` | `POST …/sessions/{session_id}/try-criteria` `{success_criteria, failure_criteria, time_limit_seconds}` | `{scope, items: [Trial]}`, and nothing is stored; `409` and `413` as above |
 
 ```
@@ -234,7 +235,7 @@ Task         { id, title, version, instructions, start_url, success_criteria,
                created_by, created_at, updated_at }
 TaskVersion  Task without id, title and updated_at
 Criteria     { schema_version: 1, rule }
-RecordedRule { rule, description, element: null | string, properties, replay_time_ms }
+RecordedRule { rule, description, element: null | string, replay_time_ms }
 Trial        { attempt_id, task_title, outcome, reason, recording_complete, checks: [Check] }
 ```
 

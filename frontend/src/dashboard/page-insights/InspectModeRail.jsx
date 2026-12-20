@@ -25,7 +25,7 @@ import {
   SelectorText,
   SelectorTextSlot
 } from './ScBehaviorLensPageInsights';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { COPY_FEEDBACK_MS, copyToClipboard } from '../../lib/clipboard';
 
 const SELECTOR_MODES = [
@@ -187,33 +187,28 @@ const InspectModeRail = ({
         {targets.length > 0 ? (
           <InsightsListViewport>
             <InspectTargetList ref={scrollRef} data-testid="behaviorlens-inspect-target-list" $captured>
-              {orderedTargets.map(target => (
-                <InspectTargetRow
-                  key={target.nodeId}
-                  type="button"
-                  $active={target.nodeId === selectedElement?.nodeId
-                    || target.nodeId === hoveredNodeId}
-                  data-testid="behaviorlens-inspect-target-row"
-                  onClick={() => onSelectTarget(target)}
-                  onMouseDown={event => {
-                    if (event.button !== 0) {
-                      return;
-                    }
-                    event.preventDefault();
-                    event.currentTarget.focus({ preventScroll: true });
-                  }}
-                  onMouseEnter={() => onHoverTarget(target.nodeId)}
-                  onMouseLeave={() => onHoverTarget(null)}
-                  onFocus={() => onHoverTarget(target.nodeId)}
-                  onBlur={() => onHoverTarget(null)}
-                >
-                  <OverflowTitle
-                    as={InspectTargetLabel}
-                    $active={target.nodeId === selectedElement?.nodeId}
-                    text={target.label}
-                  />
-                </InspectTargetRow>
-              ))}
+              {orderedTargets.map(target => {
+                const isSelected = target.nodeId === selectedElement?.nodeId;
+                return (
+                  <InspectTargetRow
+                    key={target.nodeId}
+                    type="button"
+                    $active={isSelected}
+                    $hovered={!isSelected && target.nodeId === hoveredNodeId}
+                    data-testid="behaviorlens-inspect-target-row"
+                    onClick={() => onSelectTarget(target)}
+                    onMouseEnter={() => onHoverTarget(target.nodeId)}
+                    onMouseLeave={() => onHoverTarget(null)}
+                    onFocus={() => onHoverTarget(target.nodeId)}
+                    onBlur={() => onHoverTarget(null)}
+                  >
+                    <OverflowTitle
+                      as={InspectTargetLabel}
+                      text={target.label}
+                    />
+                  </InspectTargetRow>
+                );
+              })}
             </InspectTargetList>
             <InsightsListFade
               aria-hidden="true"
@@ -276,7 +271,7 @@ const InspectModeRail = ({
             )}
           </SelectorBox>
         ) : (
-          <InsightsStateBody data-testid="behaviorlens-inspect-empty" style={{ marginTop: 12 }}>
+          <InsightsStateBody data-testid="behaviorlens-inspect-empty">
             Select a captured element or click one on the page.
           </InsightsStateBody>
         )}

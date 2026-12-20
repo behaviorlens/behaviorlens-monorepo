@@ -30,6 +30,21 @@ export const attemptState = ({ ended, outcome }) => {
   return ended ? { key: 'waiting', label: 'Being graded' } : { key: 'running', label: 'In progress' };
 };
 
+// A check's description as the API words it, in the short words of a task's rule chips.
+const SHORT_RULES = [
+  ['Opened a page whose path ', 'Path '],
+  ['Opened a page whose address ', 'URL '],
+  ['The site reported ', 'Site event: '],
+  ['Clicked ', 'Click: '],
+  ['Changed ', 'Change: '],
+  ['Submitted ', 'Submit: ']
+];
+
+export const ruleLabel = description => {
+  const [long, short] = SHORT_RULES.find(([words]) => description.startsWith(words)) || ['', ''];
+  return short + description.slice(long.length);
+};
+
 // [one, several] of each kind of signal.
 const SIGNAL_WORDS = {
   rage_click: ['rage click', 'rage clicks'],
@@ -37,39 +52,6 @@ const SIGNAL_WORDS = {
   inactivity: ['long pause', 'long pauses'],
   backtrack: ['return to an earlier page', 'returns to earlier pages'],
   quick_exit: ['quick exit', 'quick exits']
-};
-
-const seconds = ms => `${Math.max(1, Math.round(ms / 1000))} s`;
-
-const pathOf = url => {
-  try {
-    return new URL(url).pathname;
-  } catch (error) {
-    return '';
-  }
-};
-
-// { title, detail } of one signal from GET .../signals.
-export const signalText = signal => {
-  const path = pathOf(signal.page_url);
-  const on = path ? ` on ${path}` : '';
-  switch (signal.kind) {
-    case 'rage_click':
-      return { title: 'Rage click', detail: `${signal.count} quick clicks in one place${on}.` };
-    case 'dead_click':
-      return {
-        title: 'Dead click',
-        detail: `${signal.count > 1 ? `${signal.count} clicks` : 'A click'}${on} that nothing answered.`
-      };
-    case 'inactivity':
-      return { title: 'Long pause', detail: `Nothing happened for ${seconds(signal.duration_ms)}${on}.` };
-    case 'backtrack':
-      return { title: 'Backtracking', detail: path ? `Went back to ${path}.` : 'Went back to an earlier page.' };
-    case 'quick_exit':
-      return { title: 'Quick exit', detail: `Left soon after opening ${path || 'the last page'}.` };
-    default:
-      return { title: signal.kind, detail: '' };
-  }
 };
 
 // "2 dead clicks, 1 long pause" of an attempt's { kind: count }, or ''.

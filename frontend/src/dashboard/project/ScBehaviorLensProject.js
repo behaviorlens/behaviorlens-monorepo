@@ -1,8 +1,10 @@
 import styled from 'styled-components';
 import { Dropdown, SegmentedControl, Tag } from '../../ui';
+import { SelectorBox } from '../page-insights/ScBehaviorLensPageInsights';
 
 export const ProjectPage = styled.div`
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: 16px;
   width: 100%;
@@ -77,6 +79,45 @@ export const CopyFailedNote = styled.span`
   font-size: 13px;
 `;
 
+// The invitation link in Inspect Mode's selector box. The link stays a real field, so it
+// can still be selected by hand when the browser blocks copying.
+export const InvitationLinkBox = styled(SelectorBox)`
+  /* The fill and border of Notes & Share's link field. */
+  border-color: #d4d8e5;
+  background: #ffffff;
+
+  input {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    /* A text field's text, not the selector's bold navy. */
+    color: #000000;
+    font: inherit;
+    font-weight: 400;
+    text-overflow: ellipsis;
+    cursor: inherit;
+    /* A click copies; there is nothing to type, so no blinking caret. */
+    caret-color: transparent;
+  }
+
+  button {
+    display: inline-flex;
+    flex: none;
+    padding: 2px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    cursor: inherit;
+  }
+
+  button:focus-visible {
+    outline: 2px solid #0075e3;
+  }
+`;
+
 export const ProjectActions = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -84,14 +125,15 @@ export const ProjectActions = styled.div`
   gap: 12px;
 `;
 
+// The same box as Inspect Mode's element selector (SelectorBox).
 export const CodeBlock = styled.pre`
   margin: 0;
   padding: 12px 14px;
   overflow-x: auto;
-  border: 1px solid #dadef3;
-  border-radius: 8px;
+  border: 1px solid rgba(10, 21, 81, 0.06);
+  border-radius: 4px;
   color: #0a1551;
-  background: #f3f3fe;
+  background: #f3f5fe;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 13px;
   line-height: 1.5;
@@ -118,6 +160,26 @@ export const MemberRow = styled.li`
   &:first-child {
     border-top: 0;
     padding-top: 0;
+  }
+
+  /* On a phone only the Remove or Leave button goes under the name, starting where it
+     does: 40px of picture and the 12px gap in. The role keeps its column on every row. */
+  @media (max-width: 560px) {
+    &:has(> :nth-child(4)) {
+      flex-wrap: wrap;
+
+      > :nth-child(2) {
+        flex-basis: 0;
+      }
+
+      > :nth-child(3) {
+        order: 1;
+        justify-content: flex-start;
+        box-sizing: border-box;
+        width: 100%;
+        padding-left: 52px;
+      }
+    }
   }
 `;
 

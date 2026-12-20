@@ -48,7 +48,7 @@ import WorkspaceModeTabs, {
 } from './WorkspaceModeTabs';
 import PageInsightsWorkspace from '../page-insights/PageInsightsWorkspace';
 import { useReplayTransport } from '../replay/useReplayTransport';
-import { useCurrentInsightId } from '../replay/useReplayCurrentTime';
+import { findCurrentInsightId, useReplayCurrentTime } from '../replay/useReplayCurrentTime';
 import { useEmbedReplayBridge } from '../replay/behaviorLensReplayControls';
 import { useSessionHeatmapView } from '../page-insights/SessionHeatmap';
 import {
@@ -696,12 +696,9 @@ const SessionDetailPage = ({
     selectInsightTab('timeline');
     setCategoryFilter(getHeatmapTimelineCategory(heatmapFilter));
   }, [heatmapFilter, selectInsightTab, setCategoryFilter, viewMode]);
-  const currentInsightId = useCurrentInsightId(
-    playerInstanceRef,
-    replayReady,
-    filteredInsights,
-    Number(payload?.events?.[0]?.timestamp || 0),
-    playerMountRevision
+  const currentTimeMs = useReplayCurrentTime(playerInstanceRef, replayReady, playerMountRevision);
+  const currentInsightId = findCurrentInsightId(
+    filteredInsights, Number(payload?.events?.[0]?.timestamp || 0), currentTimeMs
   );
   // Timeline comments come from Session Notes.
   const enrichment = EMPTY_ENRICHMENT;
@@ -786,6 +783,7 @@ const SessionDetailPage = ({
   } : null;
   const sessionEventRailProps = {
     currentInsightId,
+    currentTimeMs,
     eventFilter,
     filteredInsights,
     firstEventTimestamp,

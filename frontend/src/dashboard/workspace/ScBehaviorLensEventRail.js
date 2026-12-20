@@ -740,7 +740,7 @@ export const RailCard = styled.section`
     $tone === 'sessionSummary' ? '#fbd4a5' : '#d9e8ff'
   )};
   border-radius: 12px;
-  background: ${({ $tone }) => ($tone === 'activityLog' ? RAIL_SURFACE : '#ffffff')};
+  background: #ffffff;
   box-shadow: 0 2px 4px rgba(84, 95, 111, 0.16), 0 0 1px rgba(37, 45, 91, 0.04);
 `;
 
@@ -830,8 +830,8 @@ export const RailLogFade = styled.div`
   height: 24px; opacity: ${({ $opacity }) => $opacity};
   pointer-events: none;
   background: ${({ $edge }) => ($edge === 'top'
-    ? 'linear-gradient(to bottom, rgba(245, 249, 255, 0.72), rgba(245, 249, 255, 0))'
-    : 'linear-gradient(to bottom, rgba(245, 249, 255, 0), rgba(245, 249, 255, 0.72))')};
+    ? 'linear-gradient(to bottom, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0))'
+    : 'linear-gradient(to bottom, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.72))')};
   mask-image: ${({ $edge }) => ($edge === 'top'
     ? 'linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.72) 35%, rgba(0, 0, 0, 0.25) 72%, transparent 100%)'
     : 'linear-gradient(to bottom, transparent 0%, rgba(0, 0, 0, 0.25) 28%, rgba(0, 0, 0, 0.72) 65%, #000 100%)')};

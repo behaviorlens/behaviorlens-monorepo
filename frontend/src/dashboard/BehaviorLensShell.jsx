@@ -1,7 +1,7 @@
 import React, { useContext, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Link, NavLink } from 'react-router-dom';
-import styled from 'styled-components';
+import styled, { css, keyframes } from 'styled-components';
 import { Button } from '../ui';
 import {
   IconAngleLeft,
@@ -107,7 +107,8 @@ const Shell = styled.div.attrs({
     height: auto;
     min-height: 100vh;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto auto;
+    /* The page takes the height a short page leaves over, not the rows above it. */
+    grid-template-rows: auto auto minmax(0, 1fr);
     grid-template-areas:
       "header"
       "sidebar"
@@ -120,6 +121,9 @@ const ShellHeader = styled.div`
   grid-area: header;
   min-width: 0;
 `;
+
+// The stacked bar: a 40px button with the card's 8px padding and 1px border around it.
+const COMPACT_BAR_HEIGHT = 58;
 
 const getCompactSidebarPadding = ({ $expanded }) => ($expanded ? '8px 8px 16px' : '8px');
 
@@ -136,8 +140,18 @@ const SidebarFrame = styled.div`
   height: 100%;
 
   ${COMPACT_MEDIA} {
-    height: auto;
+    /* Only ever as tall as the closed bar: the open menu lies over the page, above
+       anything the page stacks itself. */
+    z-index: 30;
+    height: ${COMPACT_BAR_HEIGHT}px;
     margin: 12px 12px 0;
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
   }
 `;
 
@@ -196,12 +210,18 @@ const Sidebar = styled.aside`
   box-shadow: 4px 0 26px rgba(10, 21, 81, 0.08);
 
   ${COMPACT_MEDIA} {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
     height: auto;
-    /* Stacked above the page the card keeps the nav padding only while the
-       collapsible navigation is open. It never scrolls: Saved Filters sits
-       last and its list absorbs extra rows. */
+    /* Never taller than the window, less the header (56px) and a margin on both sides;
+       the navigation inside scrolls instead. */
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
     padding: ${getCompactSidebarPadding};
-    overflow: visible;
+    transition: padding ${SIDEBAR_TRANSITION};
+    overflow: hidden;
     border: 1px solid rgba(232, 232, 232, 0.8);
     border-radius: 16px;
     box-shadow: 0 2px 4px rgba(84, 95, 111, 0.16), 0 0 1px rgba(37, 45, 91, 0.04);
@@ -251,18 +271,57 @@ const SidebarBrand = styled(Link)`
 const CompactNavHeader = styled.div`
   flex: 0 0 auto;
 
-  .bl-button {
-    justify-content: flex-start;
-    gap: 8px;
+  /* One of the menu's own rows (sidebarRow): as far in, so the icons line up, with the
+     same corners, colours and hover. */
+  .bl-button.bl-button {
+    padding: 0 8px;
+    border-radius: 8px;
+    color: #343c6a;
+    background: transparent;
+    transition: background-color 120ms ease, color 120ms ease;
   }
 
-  svg:last-of-type {
+  .mantine-Button-section[data-position='left'] svg {
+    color: #4f568a;
+    transition: color 120ms ease;
+  }
+
+  .bl-button.bl-button:hover {
+    color: #0075e3;
+    background: #e6f4ff;
+
+    svg {
+      color: currentColor;
+    }
+  }
+
+  .bl-button.bl-button:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: -2px;
+  }
+
+  .mantine-Button-inner {
+    justify-content: flex-start;
+    width: 100%;
+  }
+
+  .mantine-Button-section[data-position='left'] {
+    margin-right: 14px;
+  }
+
+  .mantine-Button-section[data-position='right'] {
     margin-left: auto;
+  }
+
+  .mantine-Button-section[data-position='right'] svg {
     transform: rotate(${({ $expanded }) => ($expanded ? '180deg' : '0deg')});
-    transition: transform 120ms ease;
+    transition: transform ${SIDEBAR_TRANSITION};
   }
 `;
 
+// Stacked, the navigation opens downwards the way the sidebar opens sideways: its one
+// grid row grows from nothing to the menu's height while the menu fades in. Closed, it
+// is invisible, so nothing in it can be reached with the keyboard.
 const NavigationRegion = styled.div`
   display: flex;
   flex-direction: column;
@@ -270,15 +329,21 @@ const NavigationRegion = styled.div`
   min-height: 0;
   padding-top: 24px;
 
-  &[hidden] {
-    display: none;
-  }
-
   ${COMPACT_MEDIA} {
-    flex: 0 0 auto;
-    margin-top: 8px;
+    display: grid;
+    grid-template-rows: ${({ $expanded }) => ($expanded ? '1fr' : '0fr')};
+    grid-template-columns: minmax(0, 1fr);
     padding-top: 0;
+    visibility: ${({ $expanded }) => ($expanded ? 'visible' : 'hidden')};
+    transition:
+      grid-template-rows ${SIDEBAR_TRANSITION},
+      visibility ${SIDEBAR_TRANSITION};
   }
+`;
+
+// No scrollbar while the menu is still growing.
+const holdScrollbar = keyframes`
+  from, to { overflow-y: hidden; }
 `;
 
 const Navigation = styled.nav`
@@ -287,6 +352,23 @@ const Navigation = styled.nav`
   flex: 1 1 auto;
   min-height: 0;
   gap: 6px;
+
+  ${COMPACT_MEDIA} {
+    /* On a short window the menu scrolls inside the card. */
+    overflow-x: hidden;
+    overflow-y: ${({ $expanded }) => ($expanded ? 'auto' : 'hidden')};
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    opacity: ${({ $expanded }) => ($expanded ? 1 : 0)};
+    transition: opacity 150ms ease;
+    /* The gap under the bar belongs to the list: were it the region's, it would grow with
+       the animation and push every row down as the menu opens. */
+    > :first-child {
+      margin-top: 8px;
+    }
+
+    animation: ${({ $expanded }) => ($expanded ? css`${holdScrollbar} ${SIDEBAR_TRANSITION}` : 'none')};
+  }
 `;
 
 const NavigationGroup = styled.div`
@@ -320,7 +402,8 @@ const Page = styled.main`
 
   ${COMPACT_MEDIA} {
     height: auto;
-    padding: ${({ $flushPage }) => ($flushPage ? '18px 12px 12px' : '18px 18px 12px')};
+    /* The stacked bar's 12px margins. */
+    padding: 18px 12px 12px;
     overflow: visible;
   }
 `;
@@ -398,8 +481,8 @@ const BehaviorLensSidebar = ({
           </Button>
         </CompactNavHeader>
       )}
-      <NavigationRegion id={COMPACT_NAVIGATION_ID} hidden={compact && !expanded}>
-        <Navigation aria-label="BehaviorLens navigation">
+      <NavigationRegion id={COMPACT_NAVIGATION_ID} $expanded={expanded}>
+        <Navigation $expanded={expanded} aria-label="BehaviorLens navigation">
           <NavigationGroup>
             {getPrimaryNavigation().map(item => renderNavigationLink(item, savedFilterSelected, collapsed))}
           </NavigationGroup>

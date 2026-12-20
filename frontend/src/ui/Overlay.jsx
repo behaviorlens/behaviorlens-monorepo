@@ -47,14 +47,16 @@ const ModalContext = createContext({ onClose: undefined });
 
 const MODAL_WIDTH = { small: 480, medium: 600, large: 800 };
 
+// onOpened runs once the opening animation is over and the dialog stands still.
 export const Modal = function Modal({
-  ariaLabel, children, className, onClose, open, size = 'medium', zIndex
+  ariaLabel, children, className, onClose, onOpened, open, size = 'medium', zIndex
 }) {
   return (
     <ModalContext.Provider value={{ onClose }}>
       <MantineModal.Root
         opened={Boolean(open)}
         onClose={onClose || (() => {})}
+        onEnterTransitionEnd={onOpened}
         size={MODAL_WIDTH[size] || size}
         centered
         zIndex={zIndex}
@@ -128,14 +130,6 @@ export const DialogIcon = function DialogIcon({ colorStyle = 'informative', icon
     </span>
   );
 };
-
-export const DialogCloseButton = forwardRef(function DialogCloseButton({ className, ...rest }, ref) {
-  return (
-    <button ref={ref} type="button" aria-label="Close" className={cx('bl-dialog-close', className)} {...rest}>
-      <X aria-hidden="true" />
-    </button>
-  );
-});
 
 /* --------------------------------------------------------------------- Menu */
 

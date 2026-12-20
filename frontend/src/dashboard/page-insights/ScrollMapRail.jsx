@@ -32,8 +32,9 @@ const formatPageLength = scrollMap => {
     return null;
   }
   const pixels = `${Math.round(height).toLocaleString('en-US')}px`;
+  const screens = Math.max(1, Math.round(height / fold));
   return fold > 0
-    ? `${pixels} · about ${Math.max(1, Math.round(height / fold))} screens`
+    ? `${pixels} · about ${screens} ${screens === 1 ? 'screen' : 'screens'}`
     : pixels;
 };
 

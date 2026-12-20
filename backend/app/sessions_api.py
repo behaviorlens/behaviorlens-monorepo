@@ -32,6 +32,7 @@ from app.models import (
     RecordedSession,
     SessionChunk,
     SessionSignal,
+    Study,
     Task,
     TaskAttempt,
     TaskEvaluation,
@@ -67,11 +68,14 @@ class SessionRow(BaseModel):
 
 
 class SessionAttempt(BaseModel):
-    """A task attempted during a session, for the list's outcome badges."""
+    """A task attempted during a session, for the list's study pill and outcome filter."""
 
     id: str
     task_id: str
     task_title: str
+    # Null for an agent's attempt outside a study.
+    study_id: str | None
+    study_name: str | None
     ended: bool
     # Null until it has ended and been graded.
     outcome: Outcome | None
@@ -243,9 +247,10 @@ class SessionFilters:
 def _attempts_of(db: Session, session_ids: list[str]) -> dict[str, list[SessionAttempt]]:
     found: dict[str, list[SessionAttempt]] = defaultdict(list)
     rows = db.execute(
-        select(TaskAttempt, Task, TaskEvaluation.outcome)
+        select(TaskAttempt, Task, Study.name, TaskEvaluation.outcome)
         .join(TaskVersion, TaskVersion.id == TaskAttempt.task_version_id)
         .join(Task, Task.id == TaskVersion.task_id)
+        .outerjoin(Study, Study.id == TaskAttempt.study_id)
         .outerjoin(
             TaskEvaluation,
             (TaskEvaluation.attempt_id == TaskAttempt.id)
@@ -254,12 +259,14 @@ def _attempts_of(db: Session, session_ids: list[str]) -> dict[str, list[SessionA
         .where(TaskAttempt.session_id.in_(session_ids))
         .order_by(TaskAttempt.started_at, TaskAttempt.id)
     )
-    for attempt, task, outcome in rows:
+    for attempt, task, study_name, outcome in rows:
         found[str(attempt.session_id)].append(
             SessionAttempt(
                 id=attempt.id,
                 task_id=task.id,
                 task_title=task.title,
+                study_id=attempt.study_id,
+                study_name=study_name,
                 ended=attempt.end_reason is not None,
                 outcome=cast(Outcome | None, outcome),
             )

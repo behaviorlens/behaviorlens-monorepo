@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { forwardRef, useEffect, useState } from 'react';
 import PropTypes from 'prop-types';
 import { Dropdown, DropdownOption } from '../../ui';
 import { listSessions } from '../../services/BehaviorLensService';
@@ -7,6 +7,8 @@ import {
 } from '../sessions/behaviorLensSessionRows';
 
 const SEARCH_DELAY_MS = 250;
+// The search box and five sessions; the rest scroll. SessionDialogBody leaves room for it.
+const MENU_HEIGHT = 219;
 
 const sessionLabel = session => [
   getSessionIdentity(session, session.id),
@@ -15,7 +17,8 @@ const sessionLabel = session => [
 ].join(' · ');
 
 // Chooses one of the project's recorded sessions, newest first; typing searches them all.
-const SessionPicker = ({ id, onChange, session = null }) => {
+// The ref is the box that opens the menu.
+const SessionPicker = forwardRef(({ id, onChange, session = null }, ref) => {
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -51,6 +54,7 @@ const SessionPicker = ({ id, onChange, session = null }) => {
 
   return (
     <Dropdown
+      ref={ref}
       id={id}
       forceWidth
       value={session?.id || ''}
@@ -59,7 +63,7 @@ const SessionPicker = ({ id, onChange, session = null }) => {
       noResultFoundText={failed ? 'Sessions could not be loaded.' : 'No sessions found'}
       loader={loading}
       aria-label="Session"
-      style={{ maxHeight: 320, overflowY: 'auto' }}
+      style={{ maxHeight: MENU_HEIGHT }}
       onOpenChange={open => {
         if (!open) setTerm('');
       }}
@@ -71,7 +75,9 @@ const SessionPicker = ({ id, onChange, session = null }) => {
       ))}
     </Dropdown>
   );
-};
+});
+
+SessionPicker.displayName = 'SessionPicker';
 
 SessionPicker.propTypes = {
   id: PropTypes.string.isRequired,

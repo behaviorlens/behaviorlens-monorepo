@@ -38,7 +38,7 @@ import SessionAiSummaryFeature from '../ai-summary/SessionAiSummaryFeature';
 import SessionEvaluationPanel from '../evaluation/SessionEvaluationPanel';
 import useSessionHasAttempts from '../evaluation/useSessionHasAttempts';
 import SessionRailHeader from './SessionRailHeader';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
 const RAIL_VIEW_OPTIONS = [
   {
@@ -108,7 +108,7 @@ const ActivityLogView = ({
                 onClick={() => onSeekToEvent(item)}
                 onMouseEnter={onHoverEvent ? () => onHoverEvent(item) : undefined}
               >
-                <RailLogLabel $rage={Boolean(item.isRageClick)}>
+                <RailLogLabel $rage={Boolean(item.isRageClick || item.isDeadClick)}>
                   <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
                   <RailLogText>
                     <RailLogPrimary>{item.label}</RailLogPrimary>
@@ -142,6 +142,7 @@ ActivityLogView.propTypes = {
 
 const SessionEventRail = ({
   currentInsightId = null,
+  currentTimeMs = 0,
   streamRef = null,
   eventFilter,
   filteredInsights,
@@ -219,6 +220,7 @@ const SessionEventRail = ({
         )}
         {view === SESSION_REPLAY_RAIL_VIEW_KEYS.taskEvaluation && (
           <SessionEvaluationPanel
+            currentTimeMs={currentTimeMs}
             onSeek={offsetMs => seekReplay(offsetMs, false)}
             sessionId={sessionId}
           />
@@ -253,6 +255,7 @@ const SessionEventRail = ({
 
 SessionEventRail.propTypes = {
   currentInsightId: PropTypes.string,
+  currentTimeMs: PropTypes.number,
   eventFilter: PropTypes.string.isRequired,
   filteredInsights: PropTypes.array.isRequired,
   firstEventTimestamp: PropTypes.number.isRequired,

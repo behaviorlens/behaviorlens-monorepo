@@ -340,7 +340,6 @@ const SessionReviewQueuePanel = ({
                         onChange={({ reviewer }) => setDraftReviewer(reviewer || '')}
                         matchPopoverBottom
                         placeholder="Select a reviewer..."
-                        scrollFades
                         showArrow
                         disabled={fieldsDisabled}
                       />

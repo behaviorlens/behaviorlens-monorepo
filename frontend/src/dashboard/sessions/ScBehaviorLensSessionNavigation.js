@@ -13,21 +13,6 @@ export const SessionRowLink = styled(Link)`
   }
 `;
 
-// Sits above the row's own link.
-export const SessionOutcomeLink = styled(Link)`
-  position: relative;
-  z-index: 2;
-  display: inline-flex;
-  flex: 0 0 auto;
-  margin-left: 6px;
-  border-radius: 4px;
-  text-decoration: none;
-
-  &:focus-visible {
-    outline: 2px solid #1463ff;
-  }
-`;
-
 export const SessionNewTabLink = styled(Link)`
   position: relative;
   z-index: 2;

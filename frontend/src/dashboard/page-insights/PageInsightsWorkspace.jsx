@@ -237,9 +237,12 @@ const PageInsightsWorkspace = ({
     if (nextPageView) playback.seek(nextPageView.seekOffset);
   }, [inspect.reset, pageViews, playback.seek]);
   const handleInspectTargetSelect = useCallback(target => {
-    playback.seek(target.focusOffset);
+    const isOnCurrentFrame = inspect.targets.some(item => item.nodeId === target.nodeId);
+    if (!isOnCurrentFrame) {
+      playback.seek(target.focusOffset);
+    }
     inspect.selectTarget(target.nodeId);
-  }, [inspect.selectTarget, playback.seek]);
+  }, [inspect.selectTarget, inspect.targets, playback.seek]);
   const handlePlaybackTimeChange = useCallback(offsetMs => {
     onTimeChange?.(offsetMs);
     const currentPageView = findPageViewAtOffset(pageViews, offsetMs);

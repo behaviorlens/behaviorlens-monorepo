@@ -1,85 +1,133 @@
 import React from 'react';
 import PropTypes from 'prop-types';
+import { DropdownOption, Tooltip } from '../../ui';
 import {
-  Button, Dropdown, DropdownOption, InputText
-} from '../../ui';
-import { IconPlus, IconXmark } from '../../ui/icons';
-import { ProjectActions } from '../project/ScBehaviorLensProject';
+  IconArrowPointerClickFilled, IconTrashFilled, IconXmark
+} from '../../ui/icons';
 import {
-  MAX_GROUP_LEVEL, MAX_GROUP_RULES, MAX_PROPERTIES, newNestedGroup, newProperty, newRule, PROPERTY_NAMES
+  MAX_GROUP_RULES, MAX_PROPERTIES, newProperty, newRule
 } from './taskCriteria';
 import {
-  Group, GroupHeader, Problem, PropertyRow, RemoveButton, RuleFields, RuleItem
+  GradingSection,
+  GradingSectionCopy,
+  GradingSectionHeader,
+  GradingSectionTitle,
+  GradingSectionTitleRow,
+  MatchControl,
+  MatchSwitch,
+  OptionalBadge,
+  Problem,
+  PropertyHint,
+  PropertyList,
+  PropertyRow,
+  PropertyWhere,
+  RemoveButton,
+  RuleActionsBar,
+  RuleAddButton,
+  RuleClearAll,
+  RuleFieldSelect,
+  RuleFields,
+  RuleItem,
+  RuleList,
+  RuleOperator,
+  RuleSessionButton,
+  RuleValueInput,
+  RuleValueSelect
 } from './ScBehaviorLensTasks';
 
-const Choice = ({
-  label, onChange, options, value
-}) => (
-  <Dropdown size="small" value={value} aria-label={label} onChange={onChange}>
-    {options.map(([option, text]) => (
-      <DropdownOption key={option} value={option}>{text}</DropdownOption>
-    ))}
-  </Dropdown>
-);
+const FieldChoice = ({
+  label, onChange, options, value, variant = 'field'
+}) => {
+  const Select = variant === 'value' ? RuleValueSelect : RuleFieldSelect;
+  return (
+    <Select
+      value={value}
+      aria-label={label}
+      onChange={onChange}
+    >
+      {options.map(([option, text]) => (
+        <DropdownOption key={option} value={option}>{text}</DropdownOption>
+      ))}
+    </Select>
+  );
+};
 
-Choice.propTypes = {
+FieldChoice.propTypes = {
   label: PropTypes.string.isRequired,
   onChange: PropTypes.func.isRequired,
   options: PropTypes.arrayOf(PropTypes.arrayOf(PropTypes.string)).isRequired,
-  value: PropTypes.string.isRequired
+  value: PropTypes.string.isRequired,
+  variant: PropTypes.oneOf(['field', 'value'])
 };
 
-const RULE_TYPES = [
-  ['url_matches', 'They open a page'],
-  ['interaction_occurred', 'They use an element'],
-  ['custom_event', 'The site reports an event']
+// Combines URL path vs full URL into one field picker so every rule follows
+// Filters' 3-column Field | Operator | Value grid without changing the API format.
+const RULE_KINDS = [
+  ['url_path', 'Page path'],
+  ['url_full', 'Full URL'],
+  ['interaction_occurred', 'Element'],
+  ['custom_event', 'Site event']
 ];
-const URL_PARTS = [['path', 'whose path'], ['url', 'whose full address']];
 const URL_MATCHES = [['equals', 'is'], ['starts_with', 'starts with'], ['contains', 'contains']];
-const INTERACTIONS = [['click', 'click'], ['change', 'change'], ['submit', 'submit']];
+const INTERACTIONS = [['click', 'clicked'], ['change', 'changed'], ['submit', 'submitted']];
 const PROPERTY_MATCHES = [['equals', 'is'], ['contains', 'contains']];
-const VALUE_KINDS = [['text', 'text'], ['number', 'number'], ['yes_no', 'yes or no']];
+const VALUE_KINDS = [['text', 'text'], ['number', 'number'], ['yes_no', 'yes / no']];
 const YES_NO = [['true', 'yes'], ['false', 'no']];
-const PROPERTY_OPTIONS = PROPERTY_NAMES.map(name => [name, name]);
+const MATCH_OPTIONS = [
+  { id: 'all', value: 'all', text: 'All' },
+  { id: 'any', value: 'any', text: 'Any' }
+];
+
+const kindKeyOf = rule => {
+  if (rule.type === 'url_matches') {
+    return rule.part === 'url' ? 'url_full' : 'url_path';
+  }
+  return rule.type;
+};
 
 const PropertyFields = ({ onChange, onRemove, property }) => (
   <PropertyRow data-testid="criteria-property">
-    where
-    <Choice
-      label="Property"
-      options={PROPERTY_OPTIONS}
+    <PropertyWhere>where</PropertyWhere>
+    <RuleValueInput
+      aria-label="Property"
+      placeholder="item_id"
+      spellCheck={false}
       value={property.name}
-      onChange={name => onChange({ ...newProperty(name), id: property.id })}
+      onChange={event => onChange({ ...property, name: event.target.value })}
     />
-    <Choice
+    <FieldChoice
       label="How the property matches"
       options={PROPERTY_MATCHES}
       value={property.match}
       onChange={match => onChange({ ...property, match })}
     />
-    <Choice
+    <FieldChoice
       label="Kind of value"
       options={VALUE_KINDS}
       value={property.kind}
       onChange={kind => onChange({ ...property, kind, text: kind === 'yes_no' ? 'true' : '' })}
     />
     {property.kind === 'yes_no' ? (
-      <Choice
+      <FieldChoice
         label="Property value"
         options={YES_NO}
         value={property.text === 'false' ? 'false' : 'true'}
+        variant="value"
         onChange={text => onChange({ ...property, text })}
       />
     ) : (
-      <InputText
-        size="small"
+      <RuleValueInput
         aria-label="Property value"
         placeholder={property.kind === 'number' ? '1' : 'p9'}
         value={property.text}
         onChange={event => onChange({ ...property, text: event.target.value })}
       />
     )}
-    <RemoveButton type="button" aria-label={`Remove ${property.name}`} onClick={onRemove}>
+    <RemoveButton
+      type="button"
+      aria-label={property.name.trim() ? `Remove ${property.name.trim()}` : 'Remove property'}
+      onClick={onRemove}
+    >
       <IconXmark aria-hidden="true" />
     </RemoveButton>
   </PropertyRow>
@@ -94,7 +142,10 @@ PropertyFields.propTypes = {
 const CustomEventFields = ({ onChange, rule }) => {
   const setProperties = properties => onChange({ ...rule, properties });
   return (
-    <>
+    <PropertyList>
+      <PropertyHint>
+        Matches BehaviorLens.track(name, properties) sent by your site.
+      </PropertyHint>
       {rule.properties.map(property => (
         <PropertyFields
           key={property.id}
@@ -107,17 +158,15 @@ const CustomEventFields = ({ onChange, rule }) => {
       ))}
       {rule.properties.length < MAX_PROPERTIES && (
         <div>
-          <Button
-            variant="ghost"
-            colorStyle="secondary"
-            startIcon={IconPlus}
+          <RuleAddButton
+            type="button"
             onClick={() => setProperties([...rule.properties, newProperty()])}
           >
-            Only with certain details
-          </Button>
+            + Add event property
+          </RuleAddButton>
         </div>
       )}
-    </>
+    </PropertyList>
   );
 };
 
@@ -127,182 +176,217 @@ CustomEventFields.propTypes = {
 };
 
 const RuleEditor = ({
-  onChange, onRemove, problem = '', rule
-}) => (
-  <RuleItem $problem={Boolean(problem)} data-testid="criteria-rule">
-    <RuleFields>
-      <Choice
-        label="Kind of rule"
-        options={RULE_TYPES}
-        value={rule.type}
-        onChange={type => {
-          if (type !== rule.type) onChange({ ...newRule(type), id: rule.id });
-        }}
-      />
-      {rule.type === 'url_matches' && (
-        <>
-          <Choice
-            label="Part of the address"
-            options={URL_PARTS}
-            value={rule.part}
-            onChange={part => onChange({ ...rule, part })}
-          />
-          <Choice
-            label="How the address matches"
-            options={URL_MATCHES}
-            value={rule.match}
-            onChange={match => onChange({ ...rule, match })}
-          />
-          <InputText
-            size="small"
-            aria-label="Address"
-            placeholder={rule.part === 'path' ? '/cart' : 'https://…'}
-            value={rule.value}
-            onChange={event => onChange({ ...rule, value: event.target.value })}
-          />
-        </>
-      )}
-      {rule.type === 'interaction_occurred' && (
-        <>
-          <Choice
-            label="Interaction"
-            options={INTERACTIONS}
-            value={rule.interaction}
-            onChange={interaction => onChange({ ...rule, interaction })}
-          />
-          <InputText
-            size="small"
-            aria-label="Element selector"
-            placeholder={'[data-testid="add-to-cart"]'}
-            spellCheck={false}
-            value={rule.selector}
-            onChange={event => onChange({ ...rule, selector: event.target.value })}
-          />
-        </>
-      )}
-      {rule.type === 'custom_event' && (
-        <InputText
-          size="small"
-          aria-label="Event name"
-          placeholder="order_placed"
-          spellCheck={false}
-          value={rule.name}
-          onChange={event => onChange({ ...rule, name: event.target.value })}
+  onChange, onPick, onRemove, problem = '', rule
+}) => {
+  const kindKey = kindKeyOf(rule);
+  const handleKindChange = nextKind => {
+    if (nextKind === kindKey) return;
+    if (nextKind === 'url_path' || nextKind === 'url_full') {
+      const part = nextKind === 'url_full' ? 'url' : 'path';
+      if (rule.type === 'url_matches') {
+        onChange({ ...rule, part });
+      } else {
+        onChange({ ...newRule('url_matches'), id: rule.id, part });
+      }
+      return;
+    }
+    onChange({ ...newRule(nextKind), id: rule.id });
+  };
+
+  return (
+    <RuleItem $problem={Boolean(problem)} data-testid="criteria-rule">
+      <RuleFields>
+        <FieldChoice
+          label="Kind of rule"
+          options={RULE_KINDS}
+          value={kindKey}
+          onChange={handleKindChange}
         />
-      )}
-      <RemoveButton type="button" aria-label="Remove this rule" onClick={onRemove}>
-        <IconXmark aria-hidden="true" />
-      </RemoveButton>
-    </RuleFields>
-    {rule.type === 'custom_event' && <CustomEventFields rule={rule} onChange={onChange} />}
-    {problem && <Problem>{problem}</Problem>}
-  </RuleItem>
-);
+        {rule.type === 'url_matches' && (
+          <>
+            <FieldChoice
+              label="How the address matches"
+              options={URL_MATCHES}
+              value={rule.match}
+              onChange={match => onChange({ ...rule, match })}
+            />
+            <RuleValueInput
+              $problem={Boolean(problem)}
+              aria-label="Address"
+              placeholder={rule.part === 'path' ? '/cart' : 'https://…'}
+              value={rule.value}
+              onChange={event => onChange({ ...rule, value: event.target.value })}
+            />
+          </>
+        )}
+        {rule.type === 'interaction_occurred' && (
+          <>
+            <FieldChoice
+              label="Interaction"
+              options={INTERACTIONS}
+              value={rule.interaction}
+              onChange={interaction => onChange({ ...rule, interaction })}
+            />
+            <RuleValueInput
+              $hasAction
+              $problem={Boolean(problem)}
+              aria-label="Element selector"
+              placeholder={'[data-testid="add-to-cart"]'}
+              rightSection={(
+                <Tooltip
+                  as={RuleSessionButton}
+                  type="button"
+                  placement="top"
+                  title="Choose from a session"
+                  usePortal
+                  aria-label="Choose from a session"
+                  onClick={() => onPick(rule)}
+                >
+                  <IconArrowPointerClickFilled aria-hidden="true" />
+                </Tooltip>
+              )}
+              rightSectionPointerEvents="all"
+              rightSectionWidth={34}
+              spellCheck={false}
+              value={rule.selector}
+              onChange={event => onChange({ ...rule, selector: event.target.value })}
+            />
+          </>
+        )}
+        {rule.type === 'custom_event' && (
+          <>
+            <RuleOperator>reported</RuleOperator>
+            <RuleValueInput
+              $problem={Boolean(problem)}
+              aria-label="Event name"
+              placeholder="order_placed"
+              spellCheck={false}
+              value={rule.name}
+              onChange={event => onChange({ ...rule, name: event.target.value })}
+            />
+          </>
+        )}
+        <RemoveButton
+          type="button"
+          aria-label="Remove this rule"
+          onClick={onRemove}
+        >
+          <IconXmark aria-hidden="true" />
+        </RemoveButton>
+      </RuleFields>
+      {rule.type === 'custom_event' && <CustomEventFields rule={rule} onChange={onChange} />}
+      {problem && <Problem>{problem}</Problem>}
+    </RuleItem>
+  );
+};
 
 RuleEditor.propTypes = {
   onChange: PropTypes.func.isRequired,
+  onPick: PropTypes.func.isRequired,
   onRemove: PropTypes.func.isRequired,
   problem: PropTypes.string,
   rule: PropTypes.object.isRequired
 };
 
 // Builds success or failure criteria. `group` comes from groupFromCriteria() and
-// `problems` from criteriaProblems(); onPick opens the dialog that takes a rule from a
+// `problems` from criteriaProblems(); onPick opens the dialog that fills a rule from a
 // recorded session.
 const CriteriaEditor = ({
-  group, label, level = 1, onChange, onPick, onRemove = null, problems
+  description = '',
+  group,
+  label,
+  onChange,
+  onPick,
+  optional = false,
+  problems,
+  title = '',
+  titleId = undefined
 }) => {
   const setRules = rules => onChange({ ...group, rules });
   const full = group.rules.length >= MAX_GROUP_RULES;
-  const nested = level > 1;
+  const showMatchSwitch = group.rules.length > 1;
+
+  const matchSwitch = showMatchSwitch && (
+    <MatchControl>
+      <span>Match</span>
+      <MatchSwitch
+        size="small"
+        name={`criteria-mode-${group.id}`}
+        aria-label="How the rules combine"
+        options={MATCH_OPTIONS}
+        selected={group.mode}
+        onChange={mode => onChange({ ...group, mode })}
+      />
+      <span>rules</span>
+    </MatchControl>
+  );
+
   return (
-    <Group $nested={nested} aria-label={label} data-testid={nested ? 'criteria-group' : undefined}>
-      {(nested || group.rules.length > 1) && (
-        <GroupHeader>
-          <Choice
-            label="How the rules combine"
-            options={[['all', 'All'], ['any', 'Any']]}
-            value={group.mode}
-            onChange={mode => onChange({ ...group, mode })}
-          />
-          {group.mode === 'all' ? 'of these must happen' : 'one of these is enough'}
-          {nested && (
-            <RemoveButton type="button" aria-label="Remove this group" onClick={onRemove}>
-              <IconXmark aria-hidden="true" />
-            </RemoveButton>
-          )}
-        </GroupHeader>
+    <GradingSection aria-labelledby={titleId} aria-label={titleId ? undefined : label}>
+      {title && (
+        <GradingSectionHeader>
+          <GradingSectionTitleRow>
+            <GradingSectionTitle id={titleId}>{title}</GradingSectionTitle>
+            {optional && <OptionalBadge>Optional</OptionalBadge>}
+          </GradingSectionTitleRow>
+          {matchSwitch}
+        </GradingSectionHeader>
       )}
+      {description && <GradingSectionCopy>{description}</GradingSectionCopy>}
+      {!title && matchSwitch}
       {problems[group.id] && <Problem>{problems[group.id]}</Problem>}
-      {group.rules.map(rule => {
-        const change = next => setRules(
-          group.rules.map(item => (item.id === rule.id ? next : item))
-        );
-        const remove = () => setRules(group.rules.filter(item => item.id !== rule.id));
-        return rule.type === 'group' ? (
-          <CriteriaEditor
-            key={rule.id}
-            group={rule}
-            label={`${label}, group`}
-            level={level + 1}
-            problems={problems}
-            onChange={change}
-            onPick={onPick}
-            onRemove={remove}
-          />
-        ) : (
-          <RuleEditor
-            key={rule.id}
-            rule={rule}
-            problem={problems[rule.id]}
-            onChange={change}
-            onRemove={remove}
-          />
-        );
-      })}
-      <ProjectActions>
-        <Button
-          variant="outline"
-          colorStyle="secondary"
-          startIcon={IconPlus}
+      {group.rules.length > 0 && (
+        <RuleList>
+          {group.rules.map(rule => (
+            <RuleEditor
+              key={rule.id}
+              rule={rule}
+              problem={problems[rule.id]}
+              onChange={next => setRules(
+                group.rules.map(item => (item.id === rule.id ? next : item))
+              )}
+              onPick={onPick}
+              onRemove={() => setRules(group.rules.filter(item => item.id !== rule.id))}
+            />
+          ))}
+        </RuleList>
+      )}
+      <RuleActionsBar>
+        <RuleAddButton
+          type="button"
           disabled={full}
           onClick={() => setRules([...group.rules, newRule('url_matches')])}
         >
-          Add a rule
-        </Button>
-        {!nested && (
-          <Button
-            variant="outline"
-            colorStyle="secondary"
-            disabled={full}
-            onClick={onPick}
+          + Add rule
+        </RuleAddButton>
+        {group.rules.length > 1 && (
+          <Tooltip
+            as={RuleClearAll}
+            type="button"
+            placement="top"
+            title="Clear all"
+            usePortal
+            aria-label={`Clear all ${label}`}
+            onClick={() => setRules([])}
           >
-            Choose from a session
-          </Button>
+            <IconTrashFilled aria-hidden="true" />
+          </Tooltip>
         )}
-        {level < MAX_GROUP_LEVEL && group.rules.length > 0 && (
-          <Button
-            variant="ghost"
-            colorStyle="secondary"
-            disabled={full}
-            onClick={() => setRules([...group.rules, newNestedGroup()])}
-          >
-            Add a group
-          </Button>
-        )}
-      </ProjectActions>
-    </Group>
+      </RuleActionsBar>
+    </GradingSection>
   );
 };
 
 CriteriaEditor.propTypes = {
+  description: PropTypes.string,
   group: PropTypes.object.isRequired,
   label: PropTypes.string.isRequired,
-  level: PropTypes.number,
   onChange: PropTypes.func.isRequired,
   onPick: PropTypes.func.isRequired,
-  onRemove: PropTypes.func,
-  problems: PropTypes.objectOf(PropTypes.string).isRequired
+  optional: PropTypes.bool,
+  problems: PropTypes.objectOf(PropTypes.string).isRequired,
+  title: PropTypes.string,
+  titleId: PropTypes.string
 };
 
 export default CriteriaEditor;

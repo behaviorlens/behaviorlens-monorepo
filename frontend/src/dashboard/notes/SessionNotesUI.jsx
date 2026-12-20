@@ -510,7 +510,6 @@ export const SessionNoteDeleteDialog = ({ controller }) => {
     <ConfirmationDialog
       isOpen={Boolean(notePendingDelete)}
       isConfirming={deletingNoteId !== null}
-      showCloseButton={false}
       title="Delete note?"
       description="This note will be removed from the session for every reviewer."
       footer={deleteError ? <ReviewActionError role="alert">{deleteError}</ReviewActionError> : null}

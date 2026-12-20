@@ -78,6 +78,7 @@ const openStudy = async () => {
     events: [
       opened(0, START_URL),
       mark(500, 'bl.task.start', {}),
+      mark(1000, 'bl.interaction', { type: 'change', selector: '#quantity', name: 'Quantity' }),
       opened(1500, 'https://contract.example.test/cart'),
       mark(2000, 'bl.task.end', { reason: 'done' })
     ]
@@ -304,7 +305,10 @@ test('every service function the dashboard calls matches the API', async ({ page
     project_name: result.project.name,
     role: 'member',
     invited_by: 'Demo Reviewer',
-    invited_by_avatar_url: expect.stringMatching(AVATAR)
+    invited_by_avatar_url: expect.stringMatching(AVATAR),
+    member_of: {
+      id: result.project.id, name: result.project.name, role: 'owner', slug: 'demo-shop'
+    }
   });
   expect(result.accepted.project).toMatchObject({ slug: 'demo-shop', role: 'owner' });
   expect(result.removeMissing.error).toMatchObject({ status: 404, data: { errorCode: 'MEMBER_NOT_FOUND' } });
@@ -387,7 +391,7 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.studyDeleted).toEqual({ value: '' });
 
   const evidence = {
-    chunk_seq: 0, event_index: 2, timestamp_ms: expect.any(Number), replay_time_ms: 1500
+    chunk_seq: 0, event_index: 3, timestamp_ms: expect.any(Number), replay_time_ms: 1500
   };
   const evaluation = {
     outcome: 'success',
@@ -425,7 +429,10 @@ test('every service function the dashboard calls matches the API', async ({ page
   expect(result.recordedRules).toEqual({
     total: 1,
     items: [{
-      rule: OPENED_CART, description: expect.any(String), element: null, properties: [], replay_time_ms: 1500
+      rule: { type: 'interaction_occurred', interaction: 'change', selector: '#quantity' },
+      description: 'Changed #quantity',
+      element: 'Quantity',
+      replay_time_ms: 1000
     }]
   });
   // Tried on the attempt, which was done without an order.
@@ -439,7 +446,14 @@ test('every service function the dashboard calls matches the API', async ({ page
     }]
   });
   expect(result.attemptSessions.sessions[0].attempts).toEqual([{
-    id: study.attemptId, task_id: study.taskId, task_title: 'Contract task', ended: true, outcome: 'success'
+    id: study.attemptId,
+    task_id: study.taskId,
+    task_title: 'Contract task',
+    // An agent's attempt, outside the study.
+    study_id: null,
+    study_name: null,
+    ended: true,
+    outcome: 'success'
   }]);
 
   expect(result.sessions.total).toBe(1);

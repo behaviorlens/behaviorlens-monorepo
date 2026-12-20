@@ -15,7 +15,7 @@ import {
   ReviewLoading,
   useReviewMentionUsers
 } from './SessionNotesUI';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 import { NOOP, RETURN_FALSE } from '../../lib/propDefaults';
 
 const NotesRailRoot = styled.section`
@@ -33,10 +33,11 @@ const NotesRailRoot = styled.section`
 const NotesRailTitle = styled.h2`
   flex: 0 0 auto;
   margin: 0;
-  color: #6c73a8;
-  font-size: 16px;
+  color: #6f76a7;
+  font-size: 14px;
   font-weight: 700;
-  line-height: normal;
+  line-height: 1.2;
+  text-transform: uppercase;
 `;
 
 const NotesRailHeader = styled.div`

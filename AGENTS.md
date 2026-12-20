@@ -64,6 +64,8 @@ are part of the broader project, not a promise that every endpoint exists.
 - Install the seeding browser with `npx playwright install chromium`, then run
   `npm run seed:sessions` against the running stack, demo profile included, to create
   scripted visits.
+- `npm run seed:showcase` records one long visit to Demo Shop with notes, a review and a
+  bookmark, for showing the session workspace. Each run adds another session.
 - Dashboard URLs carry the project: `/app/p/<slug>/…`. `/app` opens the project used last in
   that browser, otherwise the signed-in user's first; `/app/new-project` creates one and
   `/app/invite/<token>` accepts an invitation. `/study/<token>` is for study participants and
@@ -167,7 +169,8 @@ Paths are relative to `frontend/src`.
     sorting (`useSessionListSearchParams.js`, `behaviorLensSessionFilters.js`,
     `behaviorLensSessionListCatalog.js`).
   - `workspace/`: `SessionDetailPage.jsx`, `useWorkspaceChrome.js`, `sessionDetailHooks.js`,
-    mode tabs, the rail splitter, the activity rail `SessionEventRail.jsx`.
+    mode tabs, the rail splitter, the activity rail `SessionEventRail.jsx`, the signals in its
+    log (`useSessionSignals.js`, `activitySignals.js`), which never change the event counts.
   - `replay/`: `SessionReplayPlayerStack.jsx`, `ReplayControlBar.jsx`, `SessionTimeline.jsx`,
     `useReplayTransport.js`.
   - `page-insights/`: `PageInsightsWorkspace.jsx`, `PageInsightsPlaybackStage.jsx`, click and
@@ -184,12 +187,12 @@ Paths are relative to `frontend/src`.
     `ProjectMembersPage.jsx` (members and invitation links), `NewProjectPage.jsx`,
     `ProjectSwitcher.jsx`, `projectHelpers.js`.
   - `tasks/`: `TasksPage.jsx`, `TaskPage.jsx` (create and edit), the rule editor
-    `CriteriaEditor.jsx` with `PickRuleDialog.jsx` and `TryCriteriaCard.jsx`; `taskCriteria.js`
+    `CriteriaEditor.jsx` with `PickRuleDialog.jsx` and `TestRulesDialog.jsx`; `taskCriteria.js`
     turns API criteria into the editor's model and back, `taskForm.js` checks the form.
   - `studies/`: `StudiesPage.jsx`, `StudyPage.jsx` (create, edit, open, close), `StudyResults.jsx`,
     `studyHelpers.js`.
   - `evaluation/`: the Task evaluation rail tab `SessionEvaluationPanel.jsx`, `OutcomeBadge.jsx`,
-    `CheckGroups.jsx`, the wording of outcomes and signals `evaluationText.js`.
+    `CheckGroups.jsx`, its boxes `EvidenceBox.jsx`, the wording of outcomes `evaluationText.js`.
   - `shared/`: activity derivation `behaviorLensEvents.jsx`, dashboard URLs
     `behaviorLensPaths.js`, layout storage `behaviorLensLayoutPreferences.js`, replay element
     and timestamp helpers.
@@ -229,7 +232,7 @@ Paths are relative to `frontend/src`.
   participant, its tasks and consent text are fixed, and so are the versions and titles its
   participants get: read a study's tasks through `backend/app/study_tasks.py`, never through
   `Task.current_version`, and send nobody to a start address outside the allowed origins.
-  `backend/app/criteria_api.py` offers a recording's events as rules and tries criteria on it,
+  `backend/app/criteria_api.py` offers a recording's interactions as rules and tries criteria on it,
   storing nothing.
 - `backend/app/evaluator.py` grades an attempt from its recording: a pure function, with no
   database, clock or model. `backend/app/evaluations.py` runs it on stored recordings and only
@@ -329,7 +332,7 @@ Paths are relative to `frontend/src`.
 - Keep idle timeouts equal: `session_idle_seconds` in `backend/app/config.py` is
   600 seconds; `SESSION_IDLE_MS` in `recorder/src/core/session.js` is
   10 minutes in milliseconds. Update both sides together.
-- Keep `APPROVED_PROPERTIES` in `backend/app/criteria.py` equal to the list in
+- Keep `BLOCKED_PROPERTY_TOKENS` in `backend/app/criteria.py` equal to the list in
   `recorder/src/core/track.js`, and `VARIANT_PATTERN` in `backend/app/attempts.py` equal to the
   one in `recorder/src/core/variant.js`; `backend/tests/test_attempts.py` compares them.
 - Serialize session start times as ISO 8601 UTC with a trailing `Z`, as implemented

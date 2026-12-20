@@ -10,7 +10,6 @@ import {
 } from '../../ui/icons';
 import {
   RailHeaderCard,
-  RailHeaderDetailDivider,
   RailHeaderDetailLabel,
   RailHeaderDetailLink,
   RailHeaderDetailRow,
@@ -122,10 +121,11 @@ const SessionRailHeader = ({
         <RailHeaderTopRow>
           <RailHeaderName>{meta.username || 'Unknown user'}</RailHeaderName>
         </RailHeaderTopRow>
-        <RailHeaderLine>
-          {startedAt && <strong>{startedAt}</strong>}
-          {deviceLabel && <span>{deviceLabel}</span>}
-        </RailHeaderLine>
+        {startedAt && (
+          <RailHeaderLine>
+            <strong>{startedAt}</strong>
+          </RailHeaderLine>
+        )}
         <RailHeaderDisclosure
           type="button"
           aria-expanded={detailsOpen}
@@ -157,7 +157,6 @@ const SessionRailHeader = ({
             label="URL"
             value={meta.url || '-'}
           />
-          <RailHeaderDetailDivider aria-hidden="true" />
           <DetailRow
             icon={IconBrowserFilled}
             label="Browser"

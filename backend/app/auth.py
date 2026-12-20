@@ -202,6 +202,8 @@ class InvitationPreview(BaseModel):
     invited_by: str | None = None
     # Their picture, when they have one.
     invited_by_avatar_url: str | None = None
+    # The project and the reader's role, when whoever asks is signed in and already in it.
+    member_of: ProjectMembership | None = None
 
 
 # Sessions
@@ -478,16 +480,33 @@ def _live_invitation(db: Session, token: str) -> Invitation:
     return invitation
 
 
+def _reader_membership(request: Request, db: Session, project: Project) -> Membership | None:
+    """The caller's membership, on a route that also answers people who are signed out."""
+    try:
+        session = current_session(request, db)
+    except AuthError:
+        return None
+    return db.scalar(
+        select(Membership).where(
+            Membership.project_id == project.id, Membership.user_id == session.user_id
+        )
+    )
+
+
 @router.get(
     "/auth/invitations/{token}",
     response_model=InvitationPreview,
     operation_id="getInvitation",
 )
-def get_invitation(token: str, db: Db) -> InvitationPreview:
-    """What a link offers, for whoever holds it: shown before they sign in or register."""
+def get_invitation(token: str, request: Request, db: Db) -> InvitationPreview:
+    """What a link offers, for whoever holds it: shown before they sign in or register.
+    A signed-in member of the project is told so, even when the link was already used."""
     invitation = _live_invitation(db, token)
     project = db.get(Project, invitation.project_id)
-    if invitation.accepted_at is not None or project is None:
+    if project is None:
+        raise _invitation_invalid()
+    membership = _reader_membership(request, db, project)
+    if invitation.accepted_at is not None and membership is None:
         raise _invitation_invalid()
     inviter = db.get(User, invitation.created_by) if invitation.created_by else None
     return InvitationPreview(
@@ -495,6 +514,7 @@ def get_invitation(token: str, db: Db) -> InvitationPreview:
         role="admin" if invitation.role == "admin" else "member",
         invited_by=inviter.display_name if inviter else None,
         invited_by_avatar_url=inviter.avatar_url if inviter else None,
+        member_of=_project_membership(project, membership.role) if membership else None,
     )
 
 

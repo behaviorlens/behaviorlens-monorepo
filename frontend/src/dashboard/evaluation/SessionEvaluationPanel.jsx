@@ -1,237 +1,375 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, {
+  useCallback, useEffect, useRef, useState
+} from 'react';
 import PropTypes from 'prop-types';
-import { Link } from 'react-router-dom';
 import { Alert, Button, Loader } from '../../ui';
+import {
+  IconAngleDown,
+  IconClipboardCheck,
+  IconClipboardList,
+  IconClock,
+  IconInfoCircle,
+  IconTarget
+} from '../../ui/icons';
 import { useVisibleInterval } from '../../lib/useVisibleInterval';
 import {
-  listAttemptEvaluations, listAttempts, listSessionSignals
+  getStudy, getTask, listAttemptEvaluations, listAttempts
 } from '../../services/BehaviorLensService';
-import SeekClocks from '../ai-summary/SeekClocks';
-import { taskPath } from '../shared/behaviorLensPaths';
-import { RailCard, RailCardTitle } from '../workspace/ScBehaviorLensEventRail';
-import CheckGroups, { EvidenceClocks } from './CheckGroups';
-import OutcomeBadge from './OutcomeBadge';
-import { reasonText, signalText } from './evaluationText';
+import { studyPath, taskPath } from '../shared/behaviorLensPaths';
+import { timeLimitLabel } from '../tasks/taskForm';
 import {
-  AttemptHeader, AttemptSection, AttemptTitle, EarlierList,
-  PanelBody, PanelLoading, PanelText, SignalItem, SignalsTitle
+  RailActivityDivider, RailCard, RailCardTitle
+} from '../workspace/ScBehaviorLensEventRail';
+import {
+  RailHeaderCard,
+  RailHeaderDetailLabel,
+  RailHeaderDetailRow,
+  RailHeaderDetails,
+  RailHeaderDetailValue,
+  RailHeaderDisclosure,
+  RailHeaderIdentity,
+  RailHeaderName,
+  RailHeaderTopRow
+} from '../workspace/ScBehaviorLensWorkspace';
+import CheckGroups from './CheckGroups';
+import OutcomeBadge from './OutcomeBadge';
+import { OUTCOME_LABELS, reasonText } from './evaluationText';
+import {
+  AttemptSwitchButton,
+  AttemptSwitcher,
+  EvaluationDetailLink,
+  EvaluationHeaderReason,
+  EvaluationRailView,
+  PanelBody,
+  PanelLoading,
+  PanelText
 } from './ScBehaviorLensEvaluation';
 
 // Results arrive a little after an attempt ends, so an unfinished panel looks again.
 const REFRESH_MS = 15_000;
 
-const formatMoment = value => new Date(value).toLocaleString(undefined, {
-  day: 'numeric', hour: 'numeric', minute: '2-digit', month: 'short'
-});
-
-const Signals = ({ items, onSeek, title }) => (
-  <div>
-    <SignalsTitle>{title}</SignalsTitle>
-    <ul>
-      {items.map(item => {
-        const { detail, title: name } = signalText(item);
-        return (
-          <SignalItem
-            key={`${item.kind}-${item.replay_time_ms}`}
-            data-testid="session-signal"
-            data-kind={item.kind}
-          >
-            <span>
-              <strong>{name}</strong>
-              {` ${detail}`}
-            </span>
-            <EvidenceClocks>
-              <SeekClocks offsets={[item.replay_time_ms]} onSeek={onSeek} />
-            </EvidenceClocks>
-          </SignalItem>
-        );
-      })}
-    </ul>
-  </div>
-);
-
-Signals.propTypes = {
-  items: PropTypes.arrayOf(PropTypes.object).isRequired,
-  onSeek: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired
+const END_REASON_LABELS = {
+  done: 'Clicked “I’m done”',
+  gave_up: 'Gave up',
+  time_limit: 'Time ran out',
+  abandoned: 'Left the page',
+  interrupted: 'Interrupted'
 };
 
-// The results an attempt had before its task or the evaluator changed. They are kept.
-const EarlierResults = ({ attemptId }) => {
-  const [state, setState] = useState('idle');
-  const [items, setItems] = useState([]);
+// Says when the task's later rules changed the result that the attempt had under its own.
+const ChangedResult = ({ attempt }) => {
+  const { evaluation, id, task_version: ranUnder } = attempt;
+  const [before, setBefore] = useState(null);
 
-  const load = () => {
-    setState('loading');
-    listAttemptEvaluations(attemptId)
-      .then(response => {
-        setItems(response.items.slice(1));
-        setState('ready');
+  useEffect(() => {
+    setBefore(null);
+    if (evaluation.task_version === ranUnder) return undefined;
+    let active = true;
+    // Only a note: without it the result still stands.
+    listAttemptEvaluations(id)
+      .then(({ items }) => {
+        if (active) setBefore(items.find(item => item.task_version === ranUnder) || null);
       })
-      .catch(() => setState('failed'));
-  };
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [evaluation.evaluated_at, evaluation.task_version, id, ranUnder]);
 
-  if (state === 'ready') {
-    return items.length === 0
-      ? <PanelText>It has been graded once, so there are no earlier results.</PanelText>
-      : (
-        <EarlierList aria-label="Earlier results">
-          {items.map(item => (
-            <li key={item.evaluated_at}>
-              <OutcomeBadge outcome={item.outcome} title={reasonText(item)} />
-              {`Version ${item.task_version} · ${formatMoment(item.evaluated_at)}`}
-            </li>
-          ))}
-        </EarlierList>
-      );
-  }
+  if (!before || before.outcome === evaluation.outcome) return null;
   return (
-    <div>
-      <Button
-        variant="ghost"
-        colorStyle="secondary"
-        loader={state === 'loading'}
-        loaderText="Loading"
-        onClick={load}
-      >
-        {state === 'failed' ? 'Earlier results could not be loaded. Try again' : 'Earlier results'}
-      </Button>
-    </div>
+    <Alert colorStyle="warning" compact>
+      {'Was '}
+      <strong>{OUTCOME_LABELS[before.outcome] || before.outcome}</strong>
+      {` under version ${ranUnder}. The rules have changed since.`}
+    </Alert>
   );
 };
 
-EarlierResults.propTypes = {
-  attemptId: PropTypes.string.isRequired
+ChangedResult.propTypes = {
+  attempt: PropTypes.object.isRequired
 };
 
 const waitingText = attempt => (attempt.end_reason
   ? 'It is being graded. That takes about a minute.'
   : 'It is still going on. It is graded once it ends.');
 
-const Attempt = ({ attempt, onSeek, signals }) => {
+const DetailRow = ({ children, icon: Icon, label }) => (
+  <RailHeaderDetailRow>
+    <RailHeaderDetailLabel $iconSize={14}>
+      <Icon aria-hidden="true" />
+      {label}
+    </RailHeaderDetailLabel>
+    {children}
+  </RailHeaderDetailRow>
+);
+
+DetailRow.propTypes = {
+  children: PropTypes.node.isRequired,
+  icon: PropTypes.elementType.isRequired,
+  label: PropTypes.string.isRequired
+};
+
+// Matches Activity Log's uncarded SessionRailHeader + Show More details card.
+const AttemptHeaderBlock = ({ attempt, detailsOpen, onToggleDetails }) => {
   const { evaluation } = attempt;
-  return (
-    <AttemptSection data-testid={`evaluation-${attempt.id}`}>
-      <AttemptHeader>
-        <AttemptTitle><Link to={taskPath(attempt.task_id)}>{attempt.task_title}</Link></AttemptTitle>
-        <OutcomeBadge ended={Boolean(attempt.end_reason)} outcome={evaluation?.outcome} />
-      </AttemptHeader>
-      <PanelText>{evaluation ? reasonText(evaluation) : waitingText(attempt)}</PanelText>
-      {evaluation && <CheckGroups checks={evaluation.checks} onSeek={onSeek} />}
-      {signals.length > 0 && <Signals title="Signs of trouble" items={signals} onSeek={onSeek} />}
-      {evaluation && evaluation.task_version !== attempt.task_version && (
-        <PanelText>
-          {`Done under version ${attempt.task_version} of the task, graded by version ${evaluation.task_version}.`}
-        </PanelText>
-      )}
-      {evaluation && <EarlierResults key={evaluation.evaluated_at} attemptId={attempt.id} />}
-    </AttemptSection>
-  );
-};
-
-Attempt.propTypes = {
-  attempt: PropTypes.object.isRequired,
-  onSeek: PropTypes.func.isRequired,
-  signals: PropTypes.arrayOf(PropTypes.object).isRequired
-};
-
-// The Task evaluation tab: how each attempt in this session was graded and why, with the
-// moments it rests on, beside the signals. Signals never change an outcome.
-const SessionEvaluationPanel = ({ onSeek, sessionId }) => {
-  // { attempts, signals }, each null while or when it could not be loaded.
-  const [data, setData] = useState(null);
-
-  const fetchAll = useCallback(() => Promise.all([
-    listAttempts({ sessionId }).then(({ items }) => items).catch(() => null),
-    listSessionSignals(sessionId).catch(() => null)
-  ]), [sessionId]);
+  const [extra, setExtra] = useState({ key: '', study: null, task: null });
+  const key = `${attempt.study_id || ''}:${attempt.task_id}`;
 
   useEffect(() => {
+    if (!detailsOpen || extra.key === key) return undefined;
     let active = true;
-    setData(null);
-    fetchAll().then(([attempts, signals]) => {
-      if (active) setData({ attempts, sessionId, signals });
+    Promise.all([
+      attempt.study_id ? getStudy(attempt.study_id).catch(() => null) : null,
+      getTask(attempt.task_id).catch(() => null)
+    ]).then(([study, task]) => {
+      if (active) setExtra({ key, study, task });
     });
     return () => {
       active = false;
     };
-  }, [fetchAll, sessionId]);
+  }, [attempt.study_id, attempt.task_id, detailsOpen, extra.key, key]);
 
-  const refresh = () => fetchAll().then(([attempts, signals]) => setData(current => (
+  const loaded = extra.key === key ? extra : { study: null, task: null };
+  const endedLabel = attempt.end_reason
+    ? (END_REASON_LABELS[attempt.end_reason] || attempt.end_reason)
+    : 'In progress';
+  const timeLimit = loaded.task ? timeLimitLabel(loaded.task.time_limit_seconds) : '—';
+  const versionLabel = evaluation && evaluation.task_version !== attempt.task_version
+    ? `Version ${attempt.task_version} (graded by v${evaluation.task_version})`
+    : `Version ${attempt.task_version}`;
+
+  return (
+    <RailHeaderCard data-testid={`evaluation-${attempt.id}`}>
+      <RailHeaderIdentity>
+        <RailHeaderTopRow>
+          <RailHeaderName title={attempt.task_title}>{attempt.task_title}</RailHeaderName>
+          <OutcomeBadge ended={Boolean(attempt.end_reason)} outcome={evaluation?.outcome} prominent />
+        </RailHeaderTopRow>
+        <EvaluationHeaderReason>
+          {evaluation ? reasonText(evaluation) : waitingText(attempt)}
+        </EvaluationHeaderReason>
+        <RailHeaderDisclosure
+          type="button"
+          aria-expanded={detailsOpen}
+          onClick={onToggleDetails}
+        >
+          {detailsOpen ? 'Show Less' : 'Show More'}
+          <IconAngleDown aria-hidden="true" />
+        </RailHeaderDisclosure>
+      </RailHeaderIdentity>
+      {detailsOpen && (
+        <RailHeaderDetails>
+          {attempt.study_id && (
+            <DetailRow icon={IconClipboardList} label="Study">
+              <EvaluationDetailLink to={studyPath(attempt.study_id)}>
+                {loaded.study?.name || 'Open study'}
+              </EvaluationDetailLink>
+            </DetailRow>
+          )}
+          <DetailRow icon={IconTarget} label="Task">
+            <EvaluationDetailLink to={taskPath(attempt.task_id)}>
+              {attempt.task_title}
+            </EvaluationDetailLink>
+          </DetailRow>
+          <DetailRow icon={IconInfoCircle} label="Ended">
+            <RailHeaderDetailValue>{endedLabel}</RailHeaderDetailValue>
+          </DetailRow>
+          <DetailRow icon={IconClock} label="Time limit">
+            <RailHeaderDetailValue>{timeLimit}</RailHeaderDetailValue>
+          </DetailRow>
+          <DetailRow icon={IconClipboardCheck} label="Task version">
+            <RailHeaderDetailValue>{versionLabel}</RailHeaderDetailValue>
+          </DetailRow>
+        </RailHeaderDetails>
+      )}
+    </RailHeaderCard>
+  );
+};
+
+AttemptHeaderBlock.propTypes = {
+  attempt: PropTypes.object.isRequired,
+  detailsOpen: PropTypes.bool.isRequired,
+  onToggleDetails: PropTypes.func.isRequired
+};
+
+// Highlight a rule only while the playhead is at its moment so it does not stay
+// stuck after playback moves past it.
+const ACTIVE_CHECK_LEAD_MS = 250;
+const ACTIVE_CHECK_TAIL_MS = 1500;
+
+const findCurrentCheckPath = (checks, currentTimeMs) => {
+  if (!Array.isArray(checks) || !Number.isFinite(currentTimeMs)) {
+    return null;
+  }
+  let activePath = null;
+  let activeOffset = Number.NEGATIVE_INFINITY;
+  checks.forEach(check => {
+    const offset = check?.evidence?.replay_time_ms;
+    if (
+      Number.isFinite(offset)
+      && currentTimeMs >= offset - ACTIVE_CHECK_LEAD_MS
+      && currentTimeMs <= offset + ACTIVE_CHECK_TAIL_MS
+      && offset >= activeOffset
+    ) {
+      activeOffset = offset;
+      activePath = check.path;
+    }
+  });
+  return activePath;
+};
+
+// The Task evaluation tab: mirrors Activity Log's uncarded header + white rules card.
+const SessionEvaluationPanel = ({ currentTimeMs = null, onSeek, sessionId }) => {
+  // { attempts, sessionId }: null while loading, attempts null when they could not be loaded.
+  const [data, setData] = useState(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [selectedAttemptId, setSelectedAttemptId] = useState(null);
+  const [selectedCheck, setSelectedCheck] = useState(null);
+  const selectedCheckSettledRef = useRef(false);
+
+  const fetchAttempts = useCallback(() => (
+    listAttempts({ sessionId }).then(({ items }) => items).catch(() => null)
+  ), [sessionId]);
+
+  useEffect(() => {
+    let active = true;
+    setData(null);
+    setDetailsOpen(false);
+    setSelectedAttemptId(null);
+    setSelectedCheck(null);
+    selectedCheckSettledRef.current = false;
+    fetchAttempts().then(attempts => {
+      if (active) setData({ attempts, sessionId });
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchAttempts, sessionId]);
+
+  // Keep a clicked rule selected while the playhead stays at its moment (even if
+  // another rule shares that timestamp); once playback moves elsewhere, let the clock lead.
+  useEffect(() => {
+    if (!selectedCheck || !Number.isFinite(currentTimeMs)) return;
+    if (Math.abs(currentTimeMs - selectedCheck.offsetMs) <= 250) {
+      selectedCheckSettledRef.current = true;
+      return;
+    }
+    if (selectedCheckSettledRef.current || currentTimeMs !== selectedCheck.fromTimeMs) {
+      setSelectedCheck(null);
+    }
+  }, [currentTimeMs, selectedCheck]);
+
+  const handleSeekCheck = useCallback((offsetMs, checkPath) => {
+    if (onSeek(offsetMs) === false) {
+      setSelectedCheck(null);
+      return;
+    }
+    selectedCheckSettledRef.current = false;
+    setSelectedCheck(checkPath ? {
+      fromTimeMs: currentTimeMs,
+      offsetMs,
+      path: checkPath
+    } : null);
+  }, [currentTimeMs, onSeek]);
+
+  const refresh = () => fetchAttempts().then(attempts => setData(current => (
     current?.sessionId === sessionId
-      ? { attempts: attempts || current.attempts, sessionId, signals: signals || current.signals }
+      ? { attempts: attempts || current.attempts, sessionId }
       : current
   )));
 
-  const unfinished = data !== null && (
-    !data.signals?.ready || (data.attempts || []).some(attempt => !attempt.evaluation)
-  );
+  const unfinished = (data?.attempts || []).some(attempt => !attempt.evaluation);
   useVisibleInterval(refresh, REFRESH_MS, { enabled: unfinished });
 
   const attempts = [...(data?.attempts || [])]
     .sort((a, b) => a.started_at.localeCompare(b.started_at));
-  const signals = data?.signals?.items || [];
-  const outside = signals.filter(signal => (
-    !attempts.some(attempt => attempt.id === signal.attempt_id)
-  ));
+
+  if (!data || !data.attempts || attempts.length === 0) {
+    return (
+      <RailCard $tone="activityLog" data-testid="task-evaluation-panel">
+        <RailCardTitle>Task evaluation</RailCardTitle>
+        <PanelBody>
+          {!data && (
+            <PanelLoading>
+              <Loader />
+            </PanelLoading>
+          )}
+          {data && !data.attempts && (
+            <>
+              <Alert colorStyle="error" compact role="alert" description="The attempts could not be loaded." />
+              <div>
+                <Button variant="outline" colorStyle="secondary" onClick={refresh}>
+                  Try again
+                </Button>
+              </div>
+            </>
+          )}
+          {data?.attempts && attempts.length === 0 && (
+            <PanelText>
+              This visit was not an attempt at a task, so there is nothing to grade.
+            </PanelText>
+          )}
+        </PanelBody>
+      </RailCard>
+    );
+  }
+
+  const activeAttempt = attempts.find(item => item.id === selectedAttemptId) || attempts[0];
+  const { evaluation } = activeAttempt;
+  const activeCheckPath = selectedCheck?.path
+    ?? (evaluation ? findCurrentCheckPath(evaluation.checks, currentTimeMs) : null);
 
   return (
-    <RailCard data-testid="task-evaluation-panel">
-      <RailCardTitle>Task evaluation</RailCardTitle>
-      <PanelBody>
-        {!data && (
-          <PanelLoading>
-            <Loader />
-          </PanelLoading>
-        )}
-        {data && !data.attempts && (
-          <>
-            <Alert colorStyle="error" compact role="alert" description="The attempts could not be loaded." />
-            <div>
-              <Button variant="outline" colorStyle="secondary" onClick={refresh}>
-                Try again
-              </Button>
-            </div>
-          </>
-        )}
-        {data?.attempts && attempts.length === 0 && (
-          <PanelText>
-            This visit was not an attempt at a task, so there is nothing to grade.
-          </PanelText>
-        )}
-        {attempts.map(attempt => (
-          <Attempt
-            key={attempt.id}
-            attempt={attempt}
-            onSeek={onSeek}
-            signals={signals.filter(signal => signal.attempt_id === attempt.id)}
-          />
-        ))}
-        {outside.length > 0 && (
-          <AttemptSection>
-            <Signals
-              title={attempts.length > 0 ? 'Signs of trouble outside the attempts' : 'Signs of trouble'}
-              items={outside}
-              onSeek={onSeek}
-            />
-          </AttemptSection>
-        )}
-        {data && !data.signals && <PanelText>Signs of trouble could not be loaded.</PanelText>}
-        {data?.signals && !data.signals.ready && (
-          <PanelText>Signs of trouble appear here once the visit has ended.</PanelText>
-        )}
-        {data?.signals?.ready && signals.length === 0 && (
-          <PanelText>No signs of trouble were found.</PanelText>
-        )}
-        {signals.length > 0 && (
-          <PanelText>Signs of trouble never change an outcome.</PanelText>
-        )}
-      </PanelBody>
-    </RailCard>
+    <EvaluationRailView data-testid="task-evaluation-panel">
+      {attempts.length > 1 && (
+        <AttemptSwitcher role="tablist" aria-label="Task attempts">
+          {attempts.map((item, index) => (
+            <AttemptSwitchButton
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={item.id === activeAttempt.id}
+              $active={item.id === activeAttempt.id}
+              onClick={() => {
+                setSelectedAttemptId(item.id);
+                setDetailsOpen(false);
+                setSelectedCheck(null);
+              }}
+            >
+              {`${index + 1}. ${item.task_title}`}
+            </AttemptSwitchButton>
+          ))}
+        </AttemptSwitcher>
+      )}
+      <AttemptHeaderBlock
+        attempt={activeAttempt}
+        detailsOpen={detailsOpen}
+        onToggleDetails={() => setDetailsOpen(open => !open)}
+      />
+      <RailActivityDivider aria-hidden="true" />
+      <RailCard $tone="activityLog">
+        <PanelBody>
+          {evaluation ? (
+            <>
+              <ChangedResult attempt={activeAttempt} />
+              <CheckGroups
+                activeCheckPath={activeCheckPath}
+                checks={evaluation.checks}
+                onSeek={handleSeekCheck}
+              />
+            </>
+          ) : (
+            <PanelText>{waitingText(activeAttempt)}</PanelText>
+          )}
+        </PanelBody>
+      </RailCard>
+    </EvaluationRailView>
   );
 };
 
 SessionEvaluationPanel.propTypes = {
+  currentTimeMs: PropTypes.number,
   onSeek: PropTypes.func.isRequired,
   sessionId: PropTypes.string.isRequired
 };

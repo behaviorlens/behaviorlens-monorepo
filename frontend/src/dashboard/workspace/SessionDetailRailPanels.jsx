@@ -148,7 +148,7 @@ const SessionDetailRailPanels = ({
                     title={`${item.label} — click to jump to this moment`}
                     onClick={() => jumpToEvent(item)}
                   >
-                    <EventIcon $rage={item.isRageClick}>
+                    <EventIcon $rage={item.isRageClick || item.isDeadClick}>
                       <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
                     </EventIcon>
                     <EventLabel>
@@ -247,7 +247,7 @@ const SessionDetailRailPanels = ({
                       : undefined
                   }
                 >
-                  <EventIcon $rage={item.isRageClick}>
+                  <EventIcon $rage={item.isRageClick || item.isDeadClick}>
                     <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
                   </EventIcon>
                   <EventLabel title={item.label}>

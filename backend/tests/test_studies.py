@@ -164,19 +164,18 @@ def test_an_empty_failure_rule_is_stored_as_null(harness: Harness) -> None:
         URL_RULE,
         CLICK_RULE,
         {"type": "custom_event", "name": "order_placed", "properties": []},
-        {"type": "all", "rules": [URL_RULE, {"type": "any", "rules": [CLICK_RULE, URL_RULE]}]},
+        {
+            "type": "custom_event",
+            "name": "booking_confirmed",
+            "properties": [{"name": "room_type", "match": "equals", "value": "deluxe"}],
+        },
+        {"type": "all", "rules": [URL_RULE, CLICK_RULE]},
+        {"type": "any", "rules": [CLICK_RULE, URL_RULE]},
     ],
 )
 def test_every_rule_type_is_accepted(harness: Harness, rule: dict[str, Any]) -> None:
     task = _create_task(harness.client, success_criteria=_criteria(rule))
     assert task["success_criteria"]["rule"] == rule
-
-
-def _nested(levels: int) -> dict[str, Any]:
-    rule: dict[str, Any] = URL_RULE
-    for _ in range(levels - 1):
-        rule = {"type": "all", "rules": [rule]}
-    return rule
 
 
 @pytest.mark.parametrize(
@@ -193,19 +192,25 @@ def _nested(levels: int) -> dict[str, Any]:
             "name": "order_placed",
             "properties": [{"name": "email", "match": "equals", "value": "x"}],
         },
+        {
+            "type": "custom_event",
+            "name": "order_placed",
+            "properties": [{"name": "first_name", "match": "equals", "value": "Jo"}],
+        },
+        {
+            "type": "custom_event",
+            "name": "order_placed",
+            "properties": [{"name": "RoomType", "match": "equals", "value": "deluxe"}],
+        },
         {**CLICK_RULE, "interaction": "hover"},
         {"type": "all", "rules": []},
-        {"type": "any", "rules": [{"type": "all", "rules": [URL_RULE] * 20}] * 3},
-        _nested(5),
+        {"type": "all", "rules": [URL_RULE] * 21},
+        {"type": "all", "rules": [URL_RULE, {"type": "any", "rules": [CLICK_RULE]}]},
     ],
 )
 def test_invalid_criteria_are_refused(harness: Harness, rule: dict[str, Any]) -> None:
     body = _task_body(success_criteria=_criteria(rule))
     assert harness.client.post(f"{BASE}/tasks", json=body).status_code == 422
-
-
-def test_criteria_at_the_depth_limit_are_accepted(harness: Harness) -> None:
-    _create_task(harness.client, success_criteria=_criteria(_nested(4)))
 
 
 @pytest.mark.parametrize(

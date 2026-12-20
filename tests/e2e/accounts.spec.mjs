@@ -18,7 +18,7 @@ test('an owner invites someone, who registers, joins, and loses access when remo
   await expect(page).toHaveURL(/\/app\/p\/demo-shop$/);
   await page.getByRole('link', { name: 'Members' }).click();
   await page.getByRole('button', { name: 'Create invitation link' }).click();
-  const linkField = page.getByLabel(/Link for one member/);
+  const linkField = page.getByLabel('Invitation link', { exact: true });
   await expect(linkField).toHaveValue(/\/app\/invite\/.+/);
   const invitationUrl = await linkField.inputValue();
 
@@ -48,9 +48,9 @@ test('an owner invites someone, who registers, joins, and loses access when remo
     await expect(visitor.getByTestId(`project-member-${invitee.username}`)).toBeVisible();
     await expect(visitor.getByRole('button', { name: 'Create invitation link' })).toHaveCount(0);
 
-    // The link is spent: a second visit cannot use it.
+    // Opening the link again tells a member that they are in already.
     await visitor.goto(invitationUrl);
-    await expect(visitor.getByRole('heading', { name: /not valid any more/i })).toBeVisible();
+    await expect(visitor.getByRole('heading', { name: 'You\'re already in Demo Shop' })).toBeVisible();
 
     // The owner removes the new member, who then cannot open the project.
     await page.reload();
@@ -62,6 +62,9 @@ test('an owner invites someone, who registers, joins, and loses access when remo
 
     await visitor.goto(new URL('/app/p/demo-shop', invitationUrl).href);
     await expect(visitor.getByRole('heading', { name: 'Project not found' })).toBeVisible();
+    // The link is spent: it does not let them back in.
+    await visitor.goto(invitationUrl);
+    await expect(visitor.getByRole('heading', { name: /not valid any more/i })).toBeVisible();
   } finally {
     await context.close();
   }

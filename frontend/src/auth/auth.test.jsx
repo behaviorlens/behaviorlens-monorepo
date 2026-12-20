@@ -156,12 +156,12 @@ describe('project helpers', () => {
     const account = {
       displayName: 'Ada', username: 'ada_l', email: 'ada@example.test', password: 'long enough'
     };
-    expect(validateAccount(account)).toBe('');
-    expect(validateAccount({ ...account, displayName: '  ' })).toMatch(/name/i);
-    expect(validateAccount({ ...account, username: 'a b' })).toMatch(/username/i);
-    expect(validateAccount({ ...account, username: 'ab' })).toMatch(/username/i);
-    expect(validateAccount({ ...account, email: 'nope' })).toMatch(/email/i);
-    expect(validateAccount({ ...account, password: 'short' })).toMatch(/8 characters/);
+    expect(validateAccount(account)).toEqual({});
+    expect(validateAccount({ ...account, displayName: '  ' }).displayName).toMatch(/name/i);
+    expect(validateAccount({ ...account, username: 'a b' }).username).toMatch(/username/i);
+    expect(validateAccount({ ...account, username: 'ab' }).username).toMatch(/username/i);
+    expect(validateAccount({ ...account, email: 'nope' }).email).toMatch(/email/i);
+    expect(validateAccount({ ...account, password: 'short' }).password).toMatch(/8 characters/);
   });
 });
 
@@ -347,9 +347,12 @@ describe('signed out', () => {
     fireEvent.click(await screen.findByRole('button', { name: /create an account/i }));
     expect(screen.getByRole('heading', { name: /create your account/i })).toBeTruthy();
 
-    // Nothing is sent until the form is valid.
+    // Nothing is sent until the form is valid; every field says what is wrong with it.
     fireEvent.click(screen.getByRole('button', { name: /create account/i }));
-    expect(screen.getByRole('alert').textContent).toMatch(/name/i);
+    expect(screen.getAllByRole('alert').map(alert => alert.textContent)).toEqual([
+      expect.stringMatching(/your name/i), expect.stringMatching(/usernames/i),
+      expect.stringMatching(/email/i), expect.stringMatching(/8 characters/i)
+    ]);
     expect(service.register).not.toHaveBeenCalled();
 
     type(/^name$/i, ' Ada Lovelace ');
@@ -408,8 +411,9 @@ describe('invitation links', () => {
     service.getInvitation.mockResolvedValue({ project_name: 'Team Site', role: 'member' });
     service.acceptInvitation.mockResolvedValue({ project: joined });
     renderApp('/app/invite/tok123');
-    const button = await screen.findByRole('button', { name: /join team site/i });
-    expect(screen.getByText(/signed in as ada/i)).toBeTruthy();
+    const button = await screen.findByRole('button', { name: 'Join project' });
+    expect(screen.getByRole('heading', { name: 'Join Team Site' })).toBeTruthy();
+    expect(screen.getByText('Joining as').nextSibling.textContent).toBe('ada');
     expect(service.acceptInvitation).not.toHaveBeenCalled();
     fireEvent.click(button);
     expect(await screen.findByText('Dashboard')).toBeTruthy();
@@ -449,6 +453,20 @@ describe('invitation links', () => {
     expect(service.acceptInvitation).toHaveBeenCalledTimes(1);
     expect(service.acceptInvitation).toHaveBeenCalledWith('tok123');
     expect(currentPath).toBe('/app/p/team-site');
+  });
+
+  it('offers the project, not joining, to someone already in it', async () => {
+    service.getMe.mockResolvedValue(ME);
+    service.getInvitation.mockResolvedValue({
+      project_name: PROJECTS[0].name, role: 'member', member_of: PROJECTS[0]
+    });
+    renderApp('/app/invite/tok123');
+    expect(await screen.findByRole('heading', { name: `You're already in ${PROJECTS[0].name}` })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /join/i })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Go to project' }));
+    expect(await screen.findByText('Dashboard')).toBeTruthy();
+    expect(service.acceptInvitation).not.toHaveBeenCalled();
+    expect(currentPath).toBe(`/app/p/${PROJECTS[0].slug}`);
   });
 
   it('says so when the link was used or expired', async () => {

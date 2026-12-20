@@ -9,7 +9,9 @@ import { listReviewUsers } from '../../services/BehaviorLensService';
 import { ReviewerDisplay } from '../review/ReviewInlineControls';
 import { loadReviewerFilterOptions, matchesReviewerDirectoryQuery } from '../review/behaviorLensSessionReviewers';
 import { loadTaskFilterOptions } from '../evaluation/taskFilterOptions';
-import { ToolbarTrigger, ToolbarTriggerBadge, ToolbarTriggerLabel } from './ScBehaviorLensSessionListPage';
+import {
+  SessionListFade, ToolbarTrigger, ToolbarTriggerBadge, ToolbarTriggerLabel
+} from './ScBehaviorLensSessionListPage';
 import {
   FilterAddCondition,
   FilterClearAll,
@@ -17,7 +19,6 @@ import {
   FilterConditionActions,
   FilterConditionList,
   FilterConditionRemove,
-  FilterConditionWhere,
   FilterFieldSelect,
   FilterOperator,
   FilterSection,
@@ -27,6 +28,7 @@ import {
   FilterValueSelect,
   PopoverAnchor,
   PopoverBody,
+  PopoverBodyFrame,
   PopoverCard,
   PopoverClose,
   PopoverFooter,
@@ -40,6 +42,8 @@ import {
   TASK_FIELD_KEYS
 } from './behaviorLensSessionFilters';
 import { NOOP } from '../../lib/propDefaults';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
+import './sessionFilterConditions.css';
 
 // 75% of the original 900px value-column leftover, so the row fills the card.
 const FILTER_CARD_WIDTH = 787;
@@ -286,17 +290,19 @@ const ConditionValue = ({
   }
 
   if (field.control === 'select') {
+    const placeholder = field.placeholder || `Select ${field.label}`;
     return (
       <FilterValueSelect
         id={id}
         zIndex={FILTER_DROPDOWN_Z_INDEX}
         value={value}
         $placeholder={!value}
+        placeholder={placeholder}
         aria-label={`${field.label} value`}
         data-behaviorlens-filter-value={field.key}
         onChange={onChange}
       >
-        <DropdownOption value="">{field.placeholder || `Select ${field.label}`}</DropdownOption>
+        <DropdownOption value="">{placeholder}</DropdownOption>
         {field.options.map(option => (
           <DropdownOption key={option.value} value={option.value}>{option.label}</DropdownOption>
         ))}
@@ -389,6 +395,7 @@ const SessionFiltersPopover = ({
   }, [open, values]);
 
   const usedKeys = draft.map(condition => condition.key);
+  const { fadeBottom, fadeTop, scrollRef } = useScrollEdgeFades(`${open}:${draft.length}`);
 
   const addCondition = useCallback(fieldKeys => {
     setDraft(previous => {
@@ -468,98 +475,108 @@ const SessionFiltersPopover = ({
           $fixed
           $top={cardPosition.top}
           $left={cardPosition.left}
-          $width={FILTER_CARD_WIDTH}
+          $width={cardPosition.width || FILTER_CARD_WIDTH}
           $maxHeight={Math.min(FILTER_CARD_MAX_HEIGHT, cardPosition.maxHeight || FILTER_CARD_MAX_HEIGHT)}
         >
           <PopoverClose type="button" aria-label="Close filters" onClick={closeAndRestoreFocus}>
             <IconXmark aria-hidden="true" />
           </PopoverClose>
-          <PopoverBody>
-            {SECTIONS.map(section => {
-              const conditions = draft
-                .map((condition, index) => ({ ...condition, index }))
-                .filter(condition => FILTER_FIELD_BY_KEY.get(condition.key)?.section === section.id);
-              const availableKeys = section.fieldKeys.filter(key => !usedKeys.includes(key));
+          <PopoverBodyFrame>
+            <PopoverBody ref={scrollRef}>
+              {SECTIONS.map(section => {
+                const conditions = draft
+                  .map((condition, index) => ({ ...condition, index }))
+                  .filter(condition => FILTER_FIELD_BY_KEY.get(condition.key)?.section === section.id);
+                const availableKeys = section.fieldKeys.filter(key => !usedKeys.includes(key));
 
-              return (
-                <FilterSection key={section.id}>
-                  <FilterSectionTitle>
-                    {section.title}
-                  </FilterSectionTitle>
-                  <FilterConditionList>
-                    {conditions.map(condition => {
-                      const field = FILTER_FIELD_BY_KEY.get(condition.key);
-                      return (
-                        <FilterCondition key={condition.id}>
-                          <FilterConditionWhere aria-hidden="true">Where</FilterConditionWhere>
-                          <FilterFieldSelect
-                            id={`behaviorlens-filter-field-${condition.id}`}
-                            zIndex={FILTER_DROPDOWN_Z_INDEX}
-                            value={condition.key}
-                            aria-label="Filter field"
-                            onChange={key => {
-                              if (!FILTER_FIELD_BY_KEY.has(key) || (
-                                usedKeys.includes(key) && key !== condition.key
-                              )) {
-                                return;
-                              }
-                              updateCondition(condition.index, { key, value: '' });
-                            }}
-                          >
-                            <DropdownOption value={condition.key}>{field.label}</DropdownOption>
-                            {availableKeys.map(key => (
-                              <DropdownOption key={key} value={key}>
-                                {FILTER_FIELD_BY_KEY.get(key).label}
-                              </DropdownOption>
-                            ))}
-                          </FilterFieldSelect>
-                          <FilterOperator>{field.operator}</FilterOperator>
-                          <ConditionValue
-                            autoOpen={Boolean(valueRevealEpoch && focusFieldKey === condition.key)}
-                            field={field}
-                            id={`behaviorlens-filter-value-${condition.id}`}
-                            value={condition.value}
-                            onChange={value => updateCondition(condition.index, { value })}
-                            onOpened={onFocusFieldConsumed}
-                          />
-                          <FilterConditionRemove
-                            type="button"
-                            aria-label={`Remove ${field.label} filter`}
-                            onClick={() => removeCondition(condition.index)}
-                          >
-                            &times;
-                          </FilterConditionRemove>
-                        </FilterCondition>
-                      );
-                    })}
-                    <FilterConditionActions>
-                      <FilterAddCondition
-                        type="button"
-                        disabled={!availableKeys.length}
-                        onClick={() => addCondition(section.fieldKeys)}
-                      >
-                        + Add condition
-                      </FilterAddCondition>
-                      {conditions.length > 1 && (
-                        <Tooltip
-                          as={FilterClearAll}
-                          className="flex"
-                          type="button"
-                          placement="top"
-                          title="Clear all"
-                          usePortal
-                          aria-label={`Clear all ${section.clearLabel} filters`}
-                          onClick={() => clearSection(section.id)}
-                        >
-                          <IconTrashFilled aria-hidden="true" />
-                        </Tooltip>
+                return (
+                  <FilterSection key={section.id}>
+                    <FilterSectionTitle>
+                      {section.title}
+                    </FilterSectionTitle>
+                    <FilterConditionList className="bl-filter-conditions">
+                      {conditions.map(condition => {
+                        const field = FILTER_FIELD_BY_KEY.get(condition.key);
+                        return (
+                          <FilterCondition key={condition.id} className="bl-filter-condition">
+                            <FilterFieldSelect
+                              id={`behaviorlens-filter-field-${condition.id}`}
+                              zIndex={FILTER_DROPDOWN_Z_INDEX}
+                              value={condition.key}
+                              aria-label="Filter field"
+                              onChange={key => {
+                                if (!FILTER_FIELD_BY_KEY.has(key) || (
+                                  usedKeys.includes(key) && key !== condition.key
+                                )) {
+                                  return;
+                                }
+                                updateCondition(condition.index, { key, value: '' });
+                              }}
+                            >
+                              <DropdownOption value={condition.key}>{field.label}</DropdownOption>
+                              {availableKeys.map(key => (
+                                <DropdownOption key={key} value={key}>
+                                  {FILTER_FIELD_BY_KEY.get(key).label}
+                                </DropdownOption>
+                              ))}
+                            </FilterFieldSelect>
+                            <FilterOperator data-part="operator">{field.operator}</FilterOperator>
+                            <ConditionValue
+                              autoOpen={Boolean(valueRevealEpoch && focusFieldKey === condition.key)}
+                              field={field}
+                              id={`behaviorlens-filter-value-${condition.id}`}
+                              value={condition.value}
+                              onChange={value => updateCondition(condition.index, { value })}
+                              onOpened={onFocusFieldConsumed}
+                            />
+                            <FilterConditionRemove
+                              type="button"
+                              aria-label={`Remove ${field.label} filter`}
+                              onClick={() => removeCondition(condition.index)}
+                            >
+                              <IconXmark aria-hidden="true" />
+                            </FilterConditionRemove>
+                          </FilterCondition>
+                        );
+                      })}
+                      {(availableKeys.length > 0 || conditions.length > 1) && (
+                        <FilterConditionActions>
+                          {availableKeys.length > 0 && (
+                            <FilterAddCondition
+                              type="button"
+                              onClick={() => {
+                                // Adding the last one takes this button away; keep the focus in the popup.
+                                if (availableKeys.length === 1) cardRef.current?.focus();
+                                addCondition(section.fieldKeys);
+                              }}
+                            >
+                              + Add condition
+                            </FilterAddCondition>
+                          )}
+                          {conditions.length > 1 && (
+                            <Tooltip
+                              as={FilterClearAll}
+                              className="flex"
+                              type="button"
+                              placement="top"
+                              title="Clear all"
+                              usePortal
+                              aria-label={`Clear all ${section.clearLabel} filters`}
+                              onClick={() => clearSection(section.id)}
+                            >
+                              <IconTrashFilled aria-hidden="true" />
+                            </Tooltip>
+                          )}
+                        </FilterConditionActions>
                       )}
-                    </FilterConditionActions>
-                  </FilterConditionList>
-                </FilterSection>
-              );
-            })}
-          </PopoverBody>
+                    </FilterConditionList>
+                  </FilterSection>
+                );
+              })}
+            </PopoverBody>
+            <SessionListFade aria-hidden="true" $edge="top" $opacity={fadeTop} />
+            <SessionListFade aria-hidden="true" $edge="bottom" $opacity={fadeBottom} />
+          </PopoverBodyFrame>
           <PopoverFooter>
             <Button onClick={applyDraft}>Apply filter</Button>
             <Button variant="outline" colorStyle="secondary" disabled={saveDisabled} onClick={saveDraft}>

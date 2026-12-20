@@ -1,4 +1,5 @@
 import styled, { css, keyframes } from 'styled-components';
+import { Link } from 'react-router-dom';
 
 const livePulse = keyframes`
   0%, 100% {
@@ -27,6 +28,7 @@ export const VisitorContextLabel = styled.span`
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex: none;
   min-width: 0;
   padding: 2px 8px;
   border-radius: 999px;
@@ -50,4 +52,32 @@ export const VisitorContextLabel = styled.span`
       animation: ${livePulse} 1.8s ease-in-out infinite;
     }
   `}
+`;
+
+// The study a visit took part in. A long name is cut off so the source pill beside it
+// never is. The column around it (ContextBlock) lets presses through to the row's link.
+export const StudyContextLink = styled(Link)`
+  pointer-events: auto;
+  flex: 0 1 auto;
+  min-width: 40px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  color: #5b3cc4;
+  background: #f0ebff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+
+  &:hover {
+    background: #e3daff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #0075e3;
+    outline-offset: 1px;
+  }
 `;

@@ -20,7 +20,7 @@ import {
   useReviewMentionUsers
 } from './SessionNotesUI';
 import { useSessionReviewMetadataContext } from '../review/SessionReviewMetadataPanel';
-import useScrollEdgeFades from '../shared/useScrollEdgeFades';
+import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
 export const HighlightedText = ({ text, query }) => {
   if (!text || !query) return text || null;

@@ -52,6 +52,23 @@ export const PopoverClose = styled(WorkspaceActionPopoverClose)`
   top: 16px;
   right: 16px;
   z-index: 1;
+
+  /* Once Filters and Sorted by wrap under the search box (SearchWrap), the card hangs
+     right below its button, which closes it, as do a press outside and Escape. */
+  @media (max-width: 720px) {
+    display: none;
+  }
+`;
+
+// Holds the scrolling body and the blur over its top and bottom edges. Isolated, so the
+// blur stays under the close button.
+export const PopoverBodyFrame = styled.div`
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
 `;
 
 export const PopoverBody = styled.div`
@@ -110,6 +127,10 @@ export const FilterSectionTitle = styled.h3`
 
   /* Reserve the corner so long titles never run under the close button. */
   padding-right: 28px;
+
+  @media (max-width: 720px) {
+    padding-right: 0;
+  }
 `;
 
 export const FilterConditionList = styled.div`
@@ -120,36 +141,15 @@ export const FilterConditionList = styled.div`
 
 const filterConditionRow = css`
   display: grid;
-  grid-template-columns: 44px 170px 130px minmax(0, 1fr) 24px;
+  /* The field fits its longest name, Review Status, with 6px before the arrow. */
+  grid-template-columns: 128px 130px minmax(0, 1fr) 24px;
   align-items: center;
   gap: 8px;
 `;
 
+// How a condition gives up room in a narrow popup is in sessionFilterConditions.css.
 export const FilterCondition = styled.div`
   ${filterConditionRow}
-
-  /* Tablet and mobile: the five condition fields reflow into two readable
-     rows — "Where [field]" over "[operator] [value]" with the remove control
-     pinned to the first row. */
-  @media (max-width: 980px) {
-    grid-template-columns: minmax(0, max-content) minmax(0, 1fr) 24px;
-    grid-template-areas:
-      'where field remove'
-      'operator value value';
-    align-items: start;
-    row-gap: 10px;
-  }
-`;
-
-export const FilterConditionWhere = styled.span`
-  color: #6f76a7;
-  font-size: 13px;
-  font-weight: 500;
-
-  @media (max-width: 980px) {
-    grid-area: where;
-    line-height: 36px;
-  }
 `;
 
 const conditionField = css`
@@ -193,6 +193,8 @@ const conditionDropdown = css`
     display: flex;
     align-items: center;
     justify-content: space-between;
+    /* The arrow's own 6px margin is the whole gap. */
+    gap: 0;
     box-sizing: border-box;
     width: 100%;
     min-width: 0;
@@ -244,10 +246,6 @@ export const FilterFieldSelect = styled(Dropdown).attrs({
     color: #0a1551;
     background: #f9fafc;
   }
-
-  @media (max-width: 980px) {
-    grid-area: field;
-  }
 `;
 
 export const FilterOperator = styled.span`
@@ -259,12 +257,6 @@ export const FilterOperator = styled.span`
   background: #f9fafc;
   user-select: none;
   -webkit-user-select: none;
-
-  @media (max-width: 980px) {
-    grid-area: operator;
-    width: auto;
-    white-space: nowrap;
-  }
 `;
 
 export const FilterValueInput = styled.input`
@@ -275,10 +267,6 @@ export const FilterValueInput = styled.input`
   &::placeholder {
     color: #6f76a7;
     font-weight: 400;
-  }
-
-  @media (max-width: 980px) {
-    grid-area: value;
   }
 `;
 
@@ -292,26 +280,18 @@ export const FilterValueNumber = styled(InputNumber).attrs({
     min-width: 0;
     height: 36px;
     min-height: 36px;
-    border-radius: 4px;
-    background: #ffffff;
-  }
-
-  && > input {
-    min-width: 0;
     padding: 0 11px;
+    border-radius: 4px;
     color: #0a1551;
+    background: #ffffff;
     font-family: inherit;
     font-size: 13px;
     font-weight: 500;
   }
 
-  && > input::placeholder {
+  &&::placeholder {
     color: #6f76a7;
     font-weight: 400;
-  }
-
-  @media (max-width: 980px) {
-    grid-area: value;
   }
 `;
 
@@ -325,16 +305,12 @@ export const FilterValueSelect = styled(Dropdown).attrs({
     font-weight: ${({ $placeholder }) => ($placeholder ? 400 : 500)};
     background: #ffffff;
   }
-
-  @media (max-width: 980px) {
-    grid-area: value;
-  }
 `;
 
 const filterRemoveHover = css`
   &:hover {
-    color: #0a1551;
-    background: #eef0f6;
+    color: #fa5252;
+    background: #fff0f0;
   }
 `;
 
@@ -348,19 +324,19 @@ export const FilterConditionRemove = styled.button`
   border: 0;
   border-radius: 4px;
   color: #6f76a7;
-  font-family: inherit;
-  font-size: 16px;
-  line-height: 1;
   background: transparent;
   cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
+
+  svg {
+    width: 15px;
+    height: 15px;
+  }
+
   ${filterRemoveHover}
 
   &:focus-visible {
     ${focusRing}
-  }
-
-  @media (max-width: 980px) {
-    grid-area: remove;
   }
 `;
 
@@ -383,21 +359,18 @@ export const FilterAddCondition = styled.button`
   background: transparent;
   cursor: pointer;
 
-  &:hover:not(:disabled) {
+  &:hover {
     color: #0066c3;
   }
 
   &:focus-visible {
     ${focusRing}
   }
-
-  &:disabled {
-    color: #979dc6;
-    cursor: default;
-  }
 `;
 
 export const FilterClearAll = styled.button`
+  /* At the right edge also when there is nothing left to add beside it. */
+  margin-left: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -410,12 +383,13 @@ export const FilterClearAll = styled.button`
   color: #6f76a7;
   background: transparent;
   cursor: pointer;
+  transition: color 120ms ease, background-color 120ms ease;
   ${filterRemoveHover}
 
   svg {
     display: block;
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     pointer-events: none;
   }
 

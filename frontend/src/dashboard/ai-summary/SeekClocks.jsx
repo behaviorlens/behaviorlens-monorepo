@@ -6,8 +6,7 @@ import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 
 const VISIBLE_SEEK_CHIPS = 3;
 
-// The moments something rests on, as times that play the replay from there. The Task
-// evaluation tab uses it too.
+// The moments something rests on, as times that play the replay from there.
 const SeekClocks = ({ offsets, onSeek }) => {
   const [expanded, setExpanded] = useState(false);
   const hiddenCount = offsets.length - VISIBLE_SEEK_CHIPS;

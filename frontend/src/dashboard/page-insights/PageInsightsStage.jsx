@@ -2,6 +2,7 @@ import React, {
   useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState
 } from 'react';
 import PropTypes from 'prop-types';
+import { Loader } from '../../ui';
 import {
   FullPageOverlay,
   InsightsSnapshotMount,
@@ -462,6 +463,7 @@ const PageInsightsStage = ({
       {(player === null || isSeeking) && (
         <InsightsStateWrap $overlay>
           <InsightsStatePanel role="status" data-testid="behaviorlens-insights-loading">
+            <Loader />
             <InsightsStateTitle>Reconstructing page</InsightsStateTitle>
             <InsightsStateBody>Preparing the full page for this page view.</InsightsStateBody>
           </InsightsStatePanel>

@@ -1,6 +1,7 @@
 import {
   useCallback, useEffect, useRef, useState
 } from 'react';
+import { useLocation } from 'react-router-dom';
 
 // Shared by the shell stylesheet, the stacked navigation and the surfaces that
 // compact with it, so every one of them switches at the same width. It lives
@@ -24,6 +25,7 @@ export const useCompactShellNav = () => {
   const [compact, setCompact] = useState(() => Boolean(getCompactMediaQueryList()?.matches));
   const [expanded, setExpanded] = useState(false);
   const sidebarRef = useRef(null);
+  const location = useLocation();
 
   useEffect(() => {
     const mediaQueryList = getCompactMediaQueryList();
@@ -51,27 +53,40 @@ export const useCompactShellNav = () => {
     return () => mediaQueryList.removeListener(handleChange);
   }, []);
 
-  // Reading the page collapses the stacked navigation, the same way choosing a
-  // page does. Scrolling inside the card itself (the Saved Filters list) is
-  // deliberately excluded.
+  // Choosing a page or a saved filter closes the stacked navigation, the current page
+  // included: that is a new location too.
+  useEffect(() => {
+    setExpanded(false);
+  }, [location]);
+
+  // The open navigation lies over the page, so it closes like a menu: on Escape, on a
+  // press outside it, and when the page is scrolled. Scrolling the navigation itself,
+  // on a short window, is deliberately excluded.
   useEffect(() => {
     if (!compact || !expanded) {
       return undefined;
     }
 
-    const handleScroll = event => {
+    const closeFromOutside = event => {
       const { target } = event;
-      const scrolledInsideNav = target instanceof Element
-        && sidebarRef.current
-        && sidebarRef.current.contains(target);
-
-      if (!scrolledInsideNav) {
+      if (!(target instanceof Element && sidebarRef.current?.contains(target))) {
         setExpanded(false);
       }
     };
+    const handleKeyDown = event => {
+      if (event.key !== 'Escape') return;
+      setExpanded(false);
+      sidebarRef.current?.querySelector('[aria-controls]')?.focus();
+    };
 
-    document.addEventListener('scroll', handleScroll, { capture: true, passive: true });
-    return () => document.removeEventListener('scroll', handleScroll, { capture: true });
+    document.addEventListener('scroll', closeFromOutside, { capture: true, passive: true });
+    document.addEventListener('pointerdown', closeFromOutside, { capture: true });
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('scroll', closeFromOutside, { capture: true });
+      document.removeEventListener('pointerdown', closeFromOutside, { capture: true });
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, [compact, expanded]);
 
   const toggleExpanded = useCallback(() => setExpanded(previous => !previous), []);

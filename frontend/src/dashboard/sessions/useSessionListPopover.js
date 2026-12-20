@@ -3,6 +3,8 @@ import {
 } from 'react';
 
 const VIEWPORT_GAP = 16;
+// The stacked page's side margins, so a card as wide as the window lines up with it.
+const SIDE_GAP = 12;
 const TRIGGER_GAP = 8;
 const EMPTY_POSITION = {
   left: 0,
@@ -37,11 +39,13 @@ const useSessionListPopover = ({
 
     const rect = trigger.getBoundingClientRect();
     const top = Math.round(rect.bottom + TRIGGER_GAP);
-    const cardWidth = Math.min(width, window.innerWidth - 16);
+    // Without the page's scrollbar, which innerWidth counts.
+    const pageWidth = document.documentElement.clientWidth || window.innerWidth;
+    const cardWidth = Math.min(width, pageWidth - SIDE_GAP * 2);
     const preferredLeft = align === 'right' ? rect.right - cardWidth : rect.left;
     const left = Math.round(Math.min(
-      Math.max(8, preferredLeft),
-      Math.max(8, window.innerWidth - cardWidth - 8)
+      Math.max(SIDE_GAP, preferredLeft),
+      Math.max(SIDE_GAP, pageWidth - cardWidth - SIDE_GAP)
     ));
 
     const remaining = Math.floor(window.innerHeight - top - VIEWPORT_GAP);
