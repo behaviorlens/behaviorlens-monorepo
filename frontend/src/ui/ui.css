@@ -582,12 +582,14 @@
   padding: 0 24px 24px;
 }
 
+/* Text lines add a few pixels above and below their letters, so these paddings make the
+   box's top, the space above the buttons and its bottom all look about 24px. */
 .bl-dialog-body {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 32px 24px 16px;
+  padding: 19px 24px 20px;
   text-align: center;
 }
 

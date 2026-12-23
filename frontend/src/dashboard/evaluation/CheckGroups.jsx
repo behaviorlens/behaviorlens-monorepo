@@ -21,8 +21,9 @@ const lookOf = ({ criteria, met }) => {
     : { Icon: IconXmark, state: 'Not met', tone: 'bad' };
 };
 
-// Each rule an attempt was graded by: whether it was met, and when.
-const CheckGroups = ({ activeCheckPath = null, checks, onSeek }) => GROUPS.map(({
+// Each rule an attempt was graded by: whether it was met, and when. Without onSeek the
+// rows only show their times (Test rules).
+const CheckGroups = ({ activeCheckPath = null, checks, onSeek = null }) => GROUPS.map(({
   criteria, title, word
 }) => {
   const rows = checks.filter(check => check.criteria === criteria);
@@ -40,7 +41,7 @@ const CheckGroups = ({ activeCheckPath = null, checks, onSeek }) => GROUPS.map((
             data-met={check.met}
             icon={<Icon strokeWidth={2.5} aria-hidden="true" />}
             offsetMs={check.evidence?.replay_time_ms ?? null}
-            onSeek={offsetMs => onSeek(offsetMs, check.path)}
+            onSeek={onSeek ? offsetMs => onSeek(offsetMs, check.path) : undefined}
             state={state}
             text={ruleLabel(check.description)}
             tone={tone}
@@ -60,7 +61,7 @@ CheckGroups.propTypes = {
     met: PropTypes.bool.isRequired,
     evidence: PropTypes.shape({ replay_time_ms: PropTypes.number.isRequired })
   })).isRequired,
-  onSeek: PropTypes.func.isRequired
+  onSeek: PropTypes.func
 };
 
 export default CheckGroups;

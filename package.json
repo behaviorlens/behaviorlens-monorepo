@@ -20,6 +20,7 @@
     "record:golden": "node scripts/record-golden.mjs",
     "seed:sessions": "node scripts/seed-sessions.mjs",
     "seed:showcase": "node scripts/seed-showcase.mjs",
+    "seed:demo": "npm run seed:sessions && npm run seed:showcase",
     "test:e2e": "playwright test --config tests/e2e/playwright.config.mjs",
     "load:ingest": "node scripts/load-ingest.mjs",
     "experiment:shop": "npm run dev --workspace examples/experiment-2-persona-curiosity",

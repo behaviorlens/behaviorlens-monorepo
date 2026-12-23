@@ -37,6 +37,7 @@ import {
 import SessionAiSummaryFeature from '../ai-summary/SessionAiSummaryFeature';
 import SessionEvaluationPanel from '../evaluation/SessionEvaluationPanel';
 import useSessionHasAttempts from '../evaluation/useSessionHasAttempts';
+import { activityIconKind } from './activitySignals';
 import SessionRailHeader from './SessionRailHeader';
 import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
@@ -108,8 +109,8 @@ const ActivityLogView = ({
                 onClick={() => onSeekToEvent(item)}
                 onMouseEnter={onHoverEvent ? () => onHoverEvent(item) : undefined}
               >
-                <RailLogLabel $rage={Boolean(item.isRageClick || item.isDeadClick)}>
-                  <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
+                <RailLogLabel $rage={Boolean(item.isRageClick)}>
+                  <EventTypeIcon kind={activityIconKind(item)} />
                   <RailLogText>
                     <RailLogPrimary>{item.label}</RailLogPrimary>
                   </RailLogText>

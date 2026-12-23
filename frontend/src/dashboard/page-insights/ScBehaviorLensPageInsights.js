@@ -32,6 +32,7 @@ export {
   InspectTargetRow,
   InspectTargetLabel,
   InspectTargetCount,
+  InspectTargetTag,
   InspectTargetSearch,
   SelectorBox,
   SelectorTextSlot,
@@ -69,8 +70,7 @@ export {
   ClickListGroupLabel,
   ClickListRow,
   ClickListHead,
-  ClickListRank,
-  ClickListSelectionSummary
+  ClickListRank
 } from './ScBehaviorLensInsightsRail';
 
 // Styled primitives for the Page Insights workspace (references:

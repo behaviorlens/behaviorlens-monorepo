@@ -7,7 +7,6 @@ import {
   ClickListHead,
   ClickListRank,
   ClickListRow,
-  ClickListSelectionSummary,
   ClickMapEyebrow,
   ClickMapHeadline,
   ClickMapPanelCard,
@@ -42,7 +41,6 @@ import InsightsModeTabs, {
   INSIGHTS_MODE_SCROLL_MAPS
 } from './InsightsModeTabs';
 import { HEATMAP_FILTER_ALL, HEATMAP_FILTER_RAGE } from './behaviorLensHeatmap';
-import { formatClickShare } from './behaviorLensClickMap';
 import ScrollMapRail from './ScrollMapRail';
 import InspectModeRail from './InspectModeRail';
 import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
@@ -133,7 +131,7 @@ PageViewPicker.propTypes = {
 // its own playback, so reading a click never throws the reviewer back to
 // Session Replay. The element row selects the hotspot the map already numbers.
 const ClickListPanel = ({
-  onFilterChange, onSeek, onSelectHotspot, rage, rows, selectedHotspotId = null, totalClicks = 0
+  onFilterChange, onSeek, onSelectHotspot, rage, rows, selectedHotspotId = null
 }) => {
   const selectedRowRef = useRef(null);
   const visibleRows = [...rows.drawn, ...rows.undrawn];
@@ -188,7 +186,6 @@ const ClickListPanel = ({
           <InspectTargetList ref={scrollRef} data-testid="behaviorlens-click-list" $compact>
             {visibleRows.map(row => {
               const selected = row.clickable && row.id === selectedHotspotId;
-              const share = selected ? formatClickShare(row.count, totalClicks) : '';
               return (
                 <React.Fragment key={row.id}>
                 {row.id === firstUndrawnId && (
@@ -217,8 +214,6 @@ const ClickListPanel = ({
                       {Number.isFinite(row.rank) && (
                       <ClickListRank $active={selected} $rage={rage}>{row.rank}</ClickListRank>
                       )}
-                      {/* The chips below preserve every click moment; the
-                        compact tally is added only while this row is selected. */}
                       <InspectTargetLabel $active={selected} title={row.label}>
                         {row.label}
                       </InspectTargetLabel>
@@ -254,14 +249,6 @@ const ClickListPanel = ({
                           {time.count > 1 ? ` ×${time.count}` : ''}
                         </TimestampChip>
                       ))}
-                      {selected && (
-                      <ClickListSelectionSummary>
-                        {`${formatCount(row.count)} ${row.count === 1 ? 'click' : 'clicks'}${share ? ` · ${share}` : ''}${
-                          row.rageClickCount > 0
-                            ? ` · ${formatCount(row.rageClickCount)} rage ${row.rageClickCount === 1 ? 'click' : 'clicks'}`
-                            : ''}`}
-                      </ClickListSelectionSummary>
-                      )}
                     </TimestampChipRow>
                   </div>
                 </ClickListRow>
@@ -293,8 +280,7 @@ ClickListPanel.propTypes = {
   onSelectHotspot: PropTypes.func.isRequired,
   rage: PropTypes.bool.isRequired,
   rows: PropTypes.object.isRequired,
-  selectedHotspotId: PropTypes.string,
-  totalClicks: PropTypes.number
+  selectedHotspotId: PropTypes.string
 };
 
 const PageInsightsRail = ({
@@ -357,7 +343,6 @@ const PageInsightsRail = ({
             rage={isRageView}
             rows={clickList}
             selectedHotspotId={selectedHotspot?.id || null}
-            totalClicks={clickAnalysis.totalClicks}
           />
         </ClickMapRailLayout>
         )}

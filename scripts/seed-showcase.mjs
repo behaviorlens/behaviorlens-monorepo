@@ -1,27 +1,20 @@
-// Seeds rich showcase data in Demo Shop so every dashboard screen has realistic examples:
-//   tasks            4 tasks covering Site events (with properties & versions), Page path,
-//                    Full URL, Element clicks, multi-rule All, failure rules and time limits
-//   studies          2 studies (one with graded Success & Failure attempts, one nobody has joined)
-//   showcase session 1 full participant visit by Casey Morgan lighting up Session Replay,
-//                    Click Maps, Scroll Maps, Inspect Mode, Activity Log, Task Evaluation
-//                    (Success + evidence clocks + signals), Notes, Mentions, Review & Bookmark
-//   failed attempt   1 quick participant visit by Alex Rivera who hits the search defect,
-//                    rage-clicks and gives up, so the Study Results table shows both outcomes
+// Demo Shop participant recordings. The recorder supplies the evidence and the worker
+// grades it. Expected reasons below are checks on the results, never written to the API.
 //
 // Usage: npm run seed:showcase   (stack: docker compose --profile demo up)
 // Env:   as for seed-sessions.mjs; the notes also need the seeded teammate demo-member
 import { chromium } from 'playwright';
+import { PROJECT, checkDemoShop, runVisits } from './demo-shop.mjs';
+import { participants } from './study-journeys.mjs';
 import { apiFetch, CREDENTIALS } from './api-session.mjs';
 import {
   byTestId, click, pause, type
 } from './journeys.mjs';
 import { DEFAULTS, waitForSession } from './run-journey.mjs';
 
-const PROJECT = '/api/v1/projects/demo-shop';
 const WEB_URL = (process.env.BL_WEB_URL || 'http://localhost:5173').replace(/\/$/, '');
 const TEAMMATE = { username: 'demo-member', password: CREDENTIALS.password };
 const VISITOR = 'Casey Morgan';
-const SECOND_VISITOR = 'Alex Rivera';
 // Lower than the other journeys' window, so pages are worth scrolling.
 const VIEWPORT = { width: 1280, height: 600 };
 
@@ -61,7 +54,8 @@ const panelNodes = async page => {
 };
 
 const panelText = async page => {
-  const { nodes, text } = await panelNodes(page);
+  const { client, nodes, text } = await panelNodes(page);
+  await client.detach();
   const section = nodes.find(node => node.nodeName === 'SECTION');
   return section ? text(section) : '';
 };
@@ -81,6 +75,7 @@ const pressInPanel = async (page, label) => {
   const button = nodes.find(node => node.nodeName === 'BUTTON' && text(node).trim() === label);
   if (!button) throw new Error(`Task panel button not found: ${label}`);
   const { model } = await client.send('DOM.getBoxModel', { backendNodeId: button.backendNodeId });
+  await client.detach();
   const [left, top, , , right, bottom] = model.content;
   await page.mouse.click((left + right) / 2, (top + bottom) / 2);
 };
@@ -208,7 +203,7 @@ const callStudyLink = async (method, token, path, body, participantToken) => {
     body: body && JSON.stringify(body)
   });
   if (!response.ok) {
-    throw new Error(`${method} /study-links/${token}${path}: HTTP ${response.status} ${await response.text()}`);
+    throw new Error(`${method} study link ${path}: HTTP ${response.status}`);
   }
   return response.status === 204 ? null : response.json();
 };
@@ -221,19 +216,7 @@ const ensureTasks = async () => {
 
   const ensure = async (definition, v2Update = null) => {
     const found = byTitle.get(definition.title);
-    if (found) {
-      if (definition.start_url && found.start_url !== definition.start_url) {
-        return call('PUT', `/tasks/${found.id}`, {
-          title: found.title,
-          instructions: found.instructions,
-          start_url: definition.start_url,
-          success_criteria: found.success_criteria,
-          failure_criteria: found.failure_criteria,
-          time_limit_seconds: found.time_limit_seconds
-        });
-      }
-      return found;
-    }
+    if (found) return found;
     let task = await call('POST', '/tasks', definition);
     if (v2Update) {
       task = await call('PUT', `/tasks/${task.id}`, { ...definition, ...v2Update });
@@ -291,6 +274,15 @@ const ensureTasks = async () => {
     time_limit_seconds: 180
   });
 
+  const baseline = await ensure({
+    title: 'Buy the desk lamp on the standard storefront',
+    instructions: buyLamp.instructions,
+    start_url: `${DEFAULTS.site}/`,
+    success_criteria: buyLamp.success_criteria,
+    failure_criteria: buyLamp.failure_criteria,
+    time_limit_seconds: buyLamp.time_limit_seconds
+  });
+
   const findOutdoor = await ensure({
     title: 'Find the outdoor products',
     instructions: 'Browse to the Outdoor category in the catalog.',
@@ -315,9 +307,43 @@ const ensureTasks = async () => {
     time_limit_seconds: null
   });
 
-  return {
-    buyLamp, addLampToCart, findOutdoor, buyTwoItems
-  };
+  const path = value => ({ type: 'url_matches', part: 'path', match: 'equals', value });
+  const product = id => path(`/products/${id}`);
+  const order = (...properties) => ({ type: 'custom_event', name: 'order_placed', properties });
+  const contains = value => ({ name: 'product_ids', match: 'contains', value });
+  const compare = await ensure({
+    title: 'Compare the lantern and trail bottle',
+    instructions: 'Plan a camping trip. Read the details of both the Camp Lantern and Trail Bottle before deciding what to pack.',
+    start_url: `${DEFAULTS.site}/`,
+    success_criteria: criteria({ type: 'all', rules: [product('p5'), product('p7')] }),
+    time_limit_seconds: 120
+  });
+  const budget = await ensure({
+    title: 'Find a desk accessory under $25',
+    instructions: 'Choose a gift from the Desk range for less than $25. Open its product page to check the details.',
+    start_url: `${DEFAULTS.site}/`,
+    success_criteria: criteria({ type: 'any', rules: [product('p10'), product('p11')] }),
+    time_limit_seconds: 120
+  });
+  const editCart = await ensure({
+    title: 'Change a kitchen order',
+    instructions: 'Add the mug and kettle to your cart. You already own a mug, so remove it and order just one kettle using test details.',
+    start_url: `${DEFAULTS.site}/products?category=kitchen`,
+    success_criteria: criteria({ type: 'all', rules: [
+      { type: 'interaction_occurred', interaction: 'click', selector: byTestId('decrease-p1') },
+      order(contains('p2'), { name: 'item_count', match: 'equals', value: 1 })
+    ] }),
+    failure_criteria: criteria(order(contains('p1'))),
+    time_limit_seconds: 240
+  });
+  const checkout = await ensure({
+    title: 'Reach checkout in one minute',
+    instructions: 'You need a blanket for a weekend away. Take a Wool Blanket to the checkout form. Stop before entering payment details.',
+    start_url: `${DEFAULTS.site}/?defect=hidden-checkout`,
+    success_criteria: criteria({ type: 'all', rules: [product('p6'), path('/checkout')] }),
+    time_limit_seconds: 60
+  });
+  return { buyLamp, baseline, addLampToCart, findOutdoor, buyTwoItems, compare, budget, editCart, checkout };
 };
 
 const ensureStudies = async tasks => {
@@ -326,38 +352,42 @@ const ensureStudies = async tasks => {
   const byName = new Map(existing
     .filter(study => study.status !== 'closed').map(study => [study.name, study]));
 
-  let checkoutStudy = byName.get('Checkout usability study');
-  if (!checkoutStudy) {
-    checkoutStudy = await call('POST', '/studies', {
-      name: 'Checkout usability study',
-      consent_text: 'Your clicks, page visits and scrolls on the demo shop are recorded during this study to evaluate checkout usability. Typed form fields are masked, and you can stop at any time.',
-      task_ids: [tasks.buyLamp.id, tasks.addLampToCart.id]
+  const ensure = (name, purpose, ...steps) => {
+    const found = byName.get(name);
+    if (found && steps.every(task => found.task_ids.includes(task.id))) return found;
+    if (found) throw new Error(`Existing study has different tasks: ${name}`);
+    return call('POST', '/studies', {
+      name,
+      consent_text: `We are studying ${purpose}. We record clicks, scrolling and pages visited on the demo shop during each task. Typed values are masked. Use fictional details only. You can stop at any time.`,
+      task_ids: steps.map(task => task.id)
     });
-  }
-  if (!byName.has('Catalog navigation study')) {
-    await call('POST', '/studies', {
-      name: 'Catalog navigation study',
-      consent_text: 'Your navigation on the demo shop is recorded to see how easily people find categories and complete multi-item orders.',
-      task_ids: [tasks.findOutdoor.id, tasks.buyTwoItems.id]
-    });
-  }
-
-  return checkoutStudy;
+  };
+  return {
+    baseline: await ensure('Desk lamp checkout baseline', 'checkout with the standard search and cart', tasks.baseline),
+    lamp: await ensure('Checkout usability study', 'how shoppers find and purchase a lamp',
+      tasks.buyLamp, tasks.addLampToCart),
+    outdoor: await ensure('Catalog navigation study', 'how people browse categories and build a basket',
+      tasks.findOutdoor, tasks.buyTwoItems),
+    gifts: await ensure('Product discovery on a budget', 'how shoppers compare products and check prices',
+      tasks.compare, tasks.budget),
+    cart: await ensure('Cart changes and checkout visibility', 'how shoppers correct an order and locate checkout',
+      tasks.editCart, tasks.checkout)
+  };
 };
 
 const recordStudyAttempt = async (browser, {
-  endButton, run, studyToken, taskId, visitor
+  reason, run, studyToken, taskId, visitor, participantToken, viewport
 }) => {
-  const invitation = await callStudyLink('GET', studyToken, '');
-  const { participant_token: participantToken } = await callStudyLink(
-    'POST', studyToken, '/participants', { consent_version: invitation.consent_version }
-  );
   const { start_url: startUrl } = await callStudyLink(
     'POST', studyToken, '/attempts', { task_id: taskId }, participantToken
   );
 
-  const context = await browser.newContext({ viewport: VIEWPORT, locale: 'en-US' });
+  if (new URL(startUrl).origin !== new URL(DEFAULTS.site).origin) {
+    throw new Error('Study task points outside the demo shop.');
+  }
+  const context = await browser.newContext({ viewport, locale: 'en-US' });
   const page = await context.newPage();
+  page.setDefaultTimeout(8000);
   try {
     await page.goto(startUrl);
     await page.waitForFunction(() => window.BehaviorLens?.getSessionId(), null, { timeout: 15000 });
@@ -368,8 +398,15 @@ const recordStudyAttempt = async (browser, {
     await pause(800);
     await run(page);
     const sessionId = await page.evaluate(() => window.BehaviorLens.getSessionId());
-    await pressInPanel(page, endButton);
-    await waitForPanelText(page, 'your recording is saved');
+    if (reason === 'recording_incomplete') {
+      // Simulate the site stopping capture mid-task, without a completion checkpoint.
+      await page.evaluate(() => window.BehaviorLens.stop());
+    } else if (reason === 'time_limit') {
+      await waitForPanelText(page, 'Time is up', 70000);
+    } else {
+      await pressInPanel(page, reason === 'gave_up' ? 'Give up' : 'I’m done');
+      await waitForPanelText(page, 'your recording is saved');
+    }
     await pause(800);
     return sessionId;
   } finally {
@@ -405,45 +442,75 @@ const addReview = async (sessionId, marks) => {
   await call('PUT', `/sessions/${sessionId}/metadata`, { bookmarked: true });
 };
 
-const main = async () => {
-  const tasks = await ensureTasks();
-  const checkoutStudy = await ensureStudies(tasks);
+const checkResult = async (sessionId, expected) => {
+  await waitForSession(sessionId);
+  for (let i = 0; i < 60; i += 1) {
+    const { items } = await call('GET', `/attempts?session_id=${sessionId}`);
+    const reason = items[0]?.evaluation?.reason;
+    if (reason === expected) return;
+    if (reason) throw new Error(`${sessionId}: expected ${expected}, got ${reason}`);
+    await pause(1000);
+  }
+  throw new Error(`Timed out waiting for evaluation of ${sessionId}`);
+};
 
+const reviewAttempt = async (sessionId, { text, priority, resolved, bookmark }) => {
+  await call('POST', `/sessions/${sessionId}/notes`, { text, replay_time_ms: 2500 }, TEAMMATE);
+  await call('POST', '/reviews', {
+    session_id: sessionId, priority, review_status: resolved ? 'resolved' : 'in_review',
+    reviewer: resolved ? TEAMMATE.username : CREDENTIALS.username
+  });
+  if (bookmark) await call('PUT', `/sessions/${sessionId}/metadata`, { bookmarked: true });
+};
+
+const main = async () => {
+  const selected = process.argv.find(arg => arg.startsWith('--study='))?.slice(8);
+  if (selected && !participants.some(person => person.study === selected)) {
+    throw new Error('Choose --study=baseline, cart, outdoor, gifts or lamp.');
+  }
+  await checkDemoShop();
+  const tasks = await ensureTasks();
+  const studies = await ensureStudies(tasks);
   const marks = {};
-  const mark = name => { marks[name] = Date.now(); };
+  const people = [
+    ...participants,
+    { visitor: 'Alex Rivera', study: 'lamp', attempts: [{
+      task: 'buyLamp', reason: 'gave_up', run: runGiveUpVisit,
+      review: { priority: 'high', text: 'A lowercase search returns a blank page. Show a no-results message and suggest browsing the Desk range.' }
+    }] },
+    { visitor: VISITOR, study: 'lamp', attempts: [{
+      task: 'buyLamp', reason: 'criteria_met',
+      run: page => runShowcaseVisit(page, name => { marks[name] = Date.now(); })
+    }] }
+  ].filter(person => studies[person.study] && (!selected || person.study === selected));
   const browser = await chromium.launch();
-  let showcaseSessionId;
-  let failedSessionId;
   try {
-    showcaseSessionId = await recordStudyAttempt(browser, {
-      endButton: 'I’m done',
-      run: page => runShowcaseVisit(page, mark),
-      studyToken: checkoutStudy.link_token,
-      taskId: tasks.buyLamp.id,
-      visitor: VISITOR
-    });
-    failedSessionId = await recordStudyAttempt(browser, {
-      endButton: 'Give up',
-      run: runGiveUpVisit,
-      studyToken: checkoutStudy.link_token,
-      taskId: tasks.buyLamp.id,
-      visitor: SECOND_VISITOR
-    });
+    await runVisits(people.map(({ visitor, study, attempts }, index) => async () => {
+      const studyToken = studies[study].link_token;
+      const invitation = await callStudyLink('GET', studyToken, '');
+      const { participant_token: participantToken } = await callStudyLink(
+        'POST', studyToken, '/participants', { consent_version: invitation.consent_version }
+      );
+      for (const attempt of attempts) {
+        const viewport = visitor === VISITOR ? VIEWPORT : [
+          { width: 1366, height: 768 }, { width: 1440, height: 900 }, { width: 1280, height: 800 }
+        ][index % 3];
+        const sessionId = await recordStudyAttempt(browser, {
+          ...attempt, studyToken, participantToken, visitor, viewport, taskId: tasks[attempt.task].id
+        });
+        await checkResult(sessionId, attempt.reason);
+        if (attempt.review) await reviewAttempt(sessionId, attempt.review);
+        if (visitor === VISITOR) await addReview(sessionId, marks);
+        console.log(`${visitor} · ${attempt.task} · ${attempt.reason} · ${WEB_URL}/app/p/demo-shop/${sessionId}`);
+      }
+    }));
   } finally {
     await browser.close();
   }
-
-  await waitForSession(showcaseSessionId);
-  await waitForSession(failedSessionId);
-  await addReview(showcaseSessionId, marks);
-
-  console.log(`Tasks:            ${WEB_URL}/app/p/demo-shop/tasks`);
-  console.log(`Studies:          ${WEB_URL}/app/p/demo-shop/studies/${checkoutStudy.id}`);
-  console.log(`Showcase session: ${WEB_URL}/app/p/demo-shop/${showcaseSessionId} (${VISITOR} · Success)`);
-  console.log(`Failed attempt:   ${WEB_URL}/app/p/demo-shop/${failedSessionId} (${SECOND_VISITOR} · Failure)`);
+  console.log(`Checkout study: ${WEB_URL}/app/p/demo-shop/studies/${studies.lamp.id}`);
 };
 
 main().catch(error => {
-  console.error(error.message || error);
+  console.error(error);
   process.exit(1);
 });

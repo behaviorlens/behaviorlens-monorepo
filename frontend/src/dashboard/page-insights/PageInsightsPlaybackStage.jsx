@@ -152,10 +152,33 @@ const usePlaybackProjection = ({
       y: (Number(y) / scale) + (Number(view?.scrollY) || 0)
     };
   }, [mountRef, playerRef, scale]);
+  // The page scrolls smoothly, so the overlays are re-projected on every frame
+  // until it stops moving; a single update would leave them where the element
+  // was before the scroll began.
+  const followFrameRef = useRef(0);
+  useEffect(() => () => {
+    if (typeof cancelAnimationFrame === 'function') cancelAnimationFrame(followFrameRef.current);
+  }, []);
   const scrollToDocumentY = useCallback(documentY => {
     const frameDocument = getPageInsightsFrameDocument(mountRef.current, playerRef.current);
-    frameDocument?.defaultView?.scrollTo?.({ behavior: 'smooth', top: Math.max(0, documentY - (height / 2)) });
+    const view = frameDocument?.defaultView;
+    view?.scrollTo?.({ behavior: 'smooth', top: Math.max(0, documentY - (height / 2)) });
     setRevision(value => value + 1);
+    if (!view || typeof requestAnimationFrame !== 'function') return;
+    cancelAnimationFrame(followFrameRef.current);
+    let lastY = view.scrollY;
+    let still = 0;
+    let frames = 0;
+    const follow = () => {
+      const y = view.scrollY;
+      still = y === lastY ? still + 1 : 0;
+      lastY = y;
+      frames += 1;
+      setRevision(value => value + 1);
+      // Stop once it has rested for a few frames, or after about two seconds.
+      if (still < 4 && frames < 120) followFrameRef.current = requestAnimationFrame(follow);
+    };
+    followFrameRef.current = requestAnimationFrame(follow);
   }, [height, mountRef, playerRef, setRevision]);
 
   return {

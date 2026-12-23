@@ -4,10 +4,25 @@ import styled, { css } from 'styled-components';
 import { Textarea } from '../../ui';
 import useScrollEdgeFades from '../../lib/useScrollEdgeFades';
 
-// The rail's composer buttons keep the standard size; only the spacing differs.
+// The panel's note buttons (Add note, Cancel, Reply, Save) use the 12px text of the
+// Reply link under a note, with a height and padding to match.
+export const compactNoteButtons = css`
+  .bl-button {
+    height: 28px;
+    min-height: 28px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .bl-button > span {
+    font-size: 12px;
+  }
+`;
+
 export const railComposerActions = css`
   margin-top: 0;
   gap: 8px;
+  ${compactNoteButtons}
 `;
 
 export const NoteComposerActions = styled.div`
@@ -16,6 +31,7 @@ export const NoteComposerActions = styled.div`
   gap: 8px;
   margin-top: 8px;
 
+  ${({ $compact }) => $compact && compactNoteButtons}
   ${({ $rail }) => $rail && railComposerActions}
 `;
 
@@ -250,6 +266,19 @@ export const MentionOption = styled.button`
 `;
 
 export const MentionOptionName = styled.span`
+  flex: 0 0 auto;
+  transform: translateY(1px);
+`;
+
+// The username, which is what a mention puts in the note.
+export const MentionOptionHandle = styled.span`
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: #6f76a7;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   transform: translateY(1px);
 `;
 

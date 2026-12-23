@@ -66,6 +66,27 @@ export const IconPencilLine = PencilLine;
 export const IconPencilLineFilled = PencilLine;
 export const IconPlayFilled = solid(Play);
 // Keep Plus at a crisp 2px stroke at every icon size so it doesn't anti-alias pale on blue buttons.
+// The click icon crossed out: lucide has no such icon.
+export const IconArrowPointerClickOff = forwardRef(function IconArrowPointerClickOff(props, ref) {
+  return (
+    <svg
+      ref={ref}
+      viewBox="0 0 24 24"
+      width="24"
+      height="24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      {...props}
+    >
+      <path d="M14 4.1 12 6M5.1 8l-2.9-.8M6 12l-1.9 2M7.2 2.2 8 5.1M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z" />
+      <path d="M20 4 4 20" />
+    </svg>
+  );
+});
+
 export const IconPlus = forwardRef(function IconPlus(props, ref) {
   return <Plus ref={ref} strokeWidth={2} absoluteStrokeWidth {...props} />;
 });

@@ -48,7 +48,6 @@ const SavedFiltersDialogs = () => {
       >
         <ModalHeader
           title="Save Current Filter"
-          description="Name this set of BehaviorLens filters."
           closeButtonVisible={false}
         />
         <SavedFilterModalBody tabIndex={0}>

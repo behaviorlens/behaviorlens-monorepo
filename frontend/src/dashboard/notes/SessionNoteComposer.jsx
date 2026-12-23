@@ -19,6 +19,7 @@ import {
   MentionEmpty,
   MentionList,
   MentionOption,
+  MentionOptionHandle,
   MentionOptionName,
   MentionTextarea,
   NoteComposer,
@@ -403,6 +404,7 @@ export const SessionNoteComposer = ({
                     variant="subtle"
                   />
                   <MentionOptionName>{user.name}</MentionOptionName>
+                  <MentionOptionHandle>{`@${getReviewerMentionHandle(user)}`}</MentionOptionHandle>
                 </MentionOption>
               ))}
             </MentionList>
@@ -438,9 +440,10 @@ export const SessionNoteComposer = ({
           </NoteComposerActions>
         </ComposerFooter>
       ) : (
-        <NoteComposerActions>
+        <NoteComposerActions $compact>
           <Button
             type="button"
+            size="small"
             colorStyle="secondary"
             variant="outline"
             disabled={!replayReady || creating}
@@ -450,6 +453,7 @@ export const SessionNoteComposer = ({
           </Button>
           <Button
             type="submit"
+            size="small"
             colorStyle="primary"
             variant="filled"
           >

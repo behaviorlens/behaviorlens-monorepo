@@ -219,9 +219,11 @@ export const SavedFilterModalActions = styled(ModalActions)`
   }
 `;
 
+// The title's text to the field's label looks as far apart as the field to the buttons:
+// the title's tall line already adds about 10px below its letters.
 export const SavedFilterModalBody = styled(ModalBody)`
   && {
-    padding-top: 36px;
+    padding-top: 18px;
     padding-bottom: 28px;
   }
 

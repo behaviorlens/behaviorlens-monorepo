@@ -9,6 +9,10 @@ const INSPECTABLE_TAGS = new Set([
 const INSPECTABLE_ROLES = new Set([
   'button', 'checkbox', 'link', 'menuitem', 'option', 'radio', 'tab'
 ]);
+// A click on blank space lands on what wraps it. The whole-page wrappers are never
+// what someone meant to click and outline the whole page, so they stay out of the
+// list; Click Maps still shows where those clicks landed.
+const PAGE_WRAPPER_TAGS = new Set(['html', 'body', 'main']);
 
 const isInspectableRecordedNode = node => {
   const tagName = String(node?.tagName || '').toLowerCase();
@@ -48,6 +52,9 @@ export const buildPageViewInspectCatalog = ({
     const spans = presence?.get?.(nodeId) || [];
     const span = spans.find(item => item.to > pageStart && item.from <= pageEnd);
     const clickTimestamps = clicksByNode.get(nodeId) || [];
+    if (PAGE_WRAPPER_TAGS.has(String(node?.tagName || '').toLowerCase())) {
+      return catalog;
+    }
     if ((!span && !clickTimestamps.length) || (!isInspectableRecordedNode(node) && !clickTimestamps.length)) {
       return catalog;
     }
@@ -73,6 +80,8 @@ export const buildPageViewInspectCatalog = ({
       : afterCreation;
     return [...catalog, {
       clickCount: clickTimestamps.length,
+      // False for something that was clicked but is not a control, such as text.
+      clickable: isInspectableRecordedNode(node),
       focusOffset: Math.max(0, timestamp - baseline),
       label: describeReplayNode(node) || String(node?.tagName || 'element').toLowerCase(),
       nodeId,

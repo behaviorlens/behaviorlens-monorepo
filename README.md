@@ -86,13 +86,27 @@ photo, uploaded to the object store on every start (Unsplash portraits; credits 
 With the demo profile running, browse the demo shop: the visit appears in the dashboard
 as active within a few seconds, and is closed and processed after 10 minutes
 without activity (or at once if the site calls `BehaviorLens.stop()`). To fill
-the dashboard with scripted visits (12 human, 3 agent runs):
+Demo Shop with scripted browsing and study visits:
 
 ```bash
 npm install
 npx playwright install chromium
-npm run seed:sessions
+npm run seed:demo
 ```
+
+Allow several minutes with the demo profile running. The seed checks the shop's recorder
+key against Demo Shop before recording. It adds visits on every run, reuses matching task
+titles and open studies, and leaves prior data in place. The visits are scripted examples,
+including those recorded through the human visitor snippet.
+
+- `npm run seed:sessions` records 12 desktop visits, 5 emulated phone visits, and 6 agent
+  runs. Use `npm run seed:sessions -- --mobile-only` for the phone visits alone.
+- `npm run seed:showcase` sets up 9 tasks and 5 studies, records 28 attempts, and checks
+  the worker's grades. It also adds timed notes, a reply, bookmarks and reviews. To run
+  just one study's visits, append `-- --study=lamp`, `baseline`, `cart`, `outdoor` or `gifts`.
+- In Sessions, search for Casey Morgan for a purchase after search and form errors,
+  Grace Kim for repeated clicks on the cart total, and Leah Ortiz for the same purchase
+  with the standard checkout. The script prints the links to each attempt.
 
 ## Tasks and studies
 

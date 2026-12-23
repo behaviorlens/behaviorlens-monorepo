@@ -213,7 +213,9 @@ describe('TaskPage', () => {
       fireEvent.click(await screen.findByRole('option', { name: /^Sam Rivera/ }));
     };
     await testOnSam();
-    await screen.findByText(/If this whole visit had been one attempt/);
+    // Each result is its outcome and its rules, with no sentence about it.
+    expect(await screen.findByTestId('criteria-trial')).toBeTruthy();
+    expect(screen.queryByText(/If this whole visit had been one attempt/)).toBeNull();
     expect(service.tryCriteria).toHaveBeenCalledWith('s1', {
       successCriteria: TASK.success_criteria,
       failureCriteria: { schema_version: 1, rule: clicked },

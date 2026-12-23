@@ -14,13 +14,14 @@ import {
   formatSessionNoteDate
 } from '../review/useSessionReviewMetadata';
 import { formatRelativeTime } from '../shared/behaviorLensNoteTimestamps';
-import { renderReviewerMentions } from './behaviorLensNoteMentions';
+import { getReviewerMentionHandle, renderReviewerMentions } from './behaviorLensNoteMentions';
 import {
   EditNoteForm,
   EditNoteTextarea,
   MentionEmpty,
   MentionList,
   MentionOption,
+  MentionOptionHandle,
   MentionOptionName,
   NoteComposer,
   NoteComposerActions
@@ -556,6 +557,7 @@ const SessionNoteThread = ({
                   variant="subtle"
                 />
                 <MentionOptionName>{user.name}</MentionOptionName>
+                <MentionOptionHandle>{`@${getReviewerMentionHandle(user)}`}</MentionOptionHandle>
               </MentionOption>
             ))}
           </MentionList>
@@ -564,6 +566,7 @@ const SessionNoteThread = ({
       <ReplyActions $composer $rail={isRail}>
         <Button
           type="button"
+          size={isRail ? 'small' : undefined}
           colorStyle="secondary"
           variant="outline"
           disabled={pending}
@@ -573,6 +576,7 @@ const SessionNoteThread = ({
         </Button>
         <Button
           type="submit"
+          size={isRail ? 'small' : undefined}
           colorStyle="primary"
           variant={isRail ? 'filled' : 'outline'}
           loader={pending}
@@ -800,6 +804,7 @@ const SessionNoteThread = ({
                                       variant="subtle"
                                     />
                                     <MentionOptionName>{user.name}</MentionOptionName>
+                                    <MentionOptionHandle>{`@${getReviewerMentionHandle(user)}`}</MentionOptionHandle>
                                   </MentionOption>
                                 ))}
                             </MentionList>
@@ -808,6 +813,7 @@ const SessionNoteThread = ({
                           <NoteComposerActions $rail={isRail}>
                             <Button
                               type="button"
+                              size={isRail ? 'small' : undefined}
                               colorStyle="secondary"
                               variant="outline"
                               disabled={pending}
@@ -817,6 +823,7 @@ const SessionNoteThread = ({
                             </Button>
                             <Button
                               type="submit"
+                              size={isRail ? 'small' : undefined}
                               colorStyle="primary"
                               variant="filled"
                               loader={pending}

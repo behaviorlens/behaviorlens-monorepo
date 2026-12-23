@@ -16,13 +16,14 @@ import {
   formatReplayTimestamp,
   parseBehaviorLensNoteTimestamps
 } from '../shared/behaviorLensNoteTimestamps';
-import { renderReviewerMentions } from './behaviorLensNoteMentions';
+import { getReviewerMentionHandle, renderReviewerMentions } from './behaviorLensNoteMentions';
 import {
   EditNoteForm,
   EditNoteTextarea,
   MentionEmpty,
   MentionList,
   MentionOption,
+  MentionOptionHandle,
   MentionOptionName,
   NoteComposer,
   NoteComposerActions,
@@ -388,6 +389,7 @@ export const SessionNotesList = ({
                                         variant="subtle"
                                       />
                                       <MentionOptionName>{user.name}</MentionOptionName>
+                                      <MentionOptionHandle>{`@${getReviewerMentionHandle(user)}`}</MentionOptionHandle>
                                     </MentionOption>
                                   ))}
                                   </MentionList>
@@ -410,6 +412,7 @@ export const SessionNotesList = ({
                               <NoteComposerActions $rail={isRail}>
                                 <Button
                                   type="button"
+                                  size={isRail ? 'small' : undefined}
                                   colorStyle="secondary"
                                   variant="outline"
                                   disabled={updatingNoteId === note.id}
@@ -422,6 +425,7 @@ export const SessionNotesList = ({
                                 </Button>
                                 <Button
                                   type="submit"
+                                  size={isRail ? 'small' : undefined}
                                   colorStyle="primary"
                                   variant="filled"
                                   loader={updatingNoteId === note.id}

@@ -784,7 +784,9 @@ export const ReplyActions = styled.div`
   gap: 4px;
   margin-top: 4px;
 
-  ${({ $rail }) => $rail && railReplyActions}
+  /* The reply box's Cancel and Reply keep the standard button size, as the note box's do;
+     the slim link style is for the actions under a note. */
+  ${({ $composer, $rail }) => $rail && !$composer && railReplyActions}
   ${({ $comment, $rail }) => $comment && $rail && railQuietReply}
   ${({ $rail, $comment }) => $rail && !$comment && css`
     justify-content: flex-end;

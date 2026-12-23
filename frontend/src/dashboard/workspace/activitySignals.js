@@ -24,12 +24,18 @@ const toRow = ({ events, kind, page_url: pageUrl }) => {
   };
 };
 
+// The icon of a log row. A rage click that is also a dead click keeps the rage click's.
+export const activityIconKind = item => {
+  if (item.isRageClick) return 'rage';
+  return item.isDeadClick ? 'dead' : item.kind;
+};
+
 const asDeadClick = item => ({
   ...item,
   isDeadClick: true,
   label: item.isRageClick
     ? `${item.label} · Dead click`
-    : item.label.replace(/^Clicked /, 'Dead click on ')
+    : item.label.replace(/^Clicked /, 'Dead clicked ')
 });
 
 // The Activity Log's items with what the API found in the recording: dead clicks are marked

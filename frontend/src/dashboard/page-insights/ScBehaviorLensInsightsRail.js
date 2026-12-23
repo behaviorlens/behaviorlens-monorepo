@@ -207,6 +207,7 @@ export const TimestampChip = styled.button`
   }};
   font-size: 12px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   line-height: 1.4;
   cursor: ${({ $static }) => ($static ? 'default' : 'pointer')};
 
@@ -388,6 +389,20 @@ export const InspectTargetCount = styled.span`
   color: #1e4fa8;
   font-size: 11px;
   font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+`;
+
+// On a row for something that was clicked but is not a control. The grey of the
+// task editor's Optional pill (OptionalBadge).
+export const InspectTargetTag = styled.span`
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #eef0f8;
+  color: #6f76a7;
+  font-size: 11px;
+  font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
 `;
@@ -883,9 +898,3 @@ export const ClickListRank = styled.span`
   font-weight: 700;
 `;
 
-export const ClickListSelectionSummary = styled.div`
-  color: #6d7381;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.4;
-`;

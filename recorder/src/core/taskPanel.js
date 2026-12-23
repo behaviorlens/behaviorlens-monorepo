@@ -49,6 +49,9 @@ const STYLE = `
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .time-icon { color: #6f76a7; }
+/* Never narrower than the widest time shown so far (showTime), so the countdown cannot
+   resize the panel: collapsed, it is only as wide as its row and fixed to the right. */
+.time { display: inline-block; text-align: right; }
 h2 {
   margin: 0; font-size: 16px; font-weight: 700; line-height: 1.3;
   color: #0a1551; overflow-wrap: anywhere;
@@ -153,7 +156,7 @@ const createClockIcon = doc => createSvg(
 const createArrowIcon = doc => createSvg(
   doc,
   {
-    width: '14', height: '8', viewBox: '0 0 14 8',
+    width: '12', height: '7', viewBox: '0 0 14 8',
     fill: 'none', stroke: 'currentColor', 'stroke-width': '2',
     'stroke-linecap': 'round', 'stroke-linejoin': 'round'
   },
@@ -267,6 +270,7 @@ export const createTaskPanel = ({
   sep.hidden = true;
   const time = element('span', 'time');
   time.hidden = true;
+  let widestTime = 0;
   const timeWrap = element('span', 'time-wrap');
   timeWrap.hidden = true;
   timeWrap.append(createClockIcon(doc), time);
@@ -314,6 +318,11 @@ export const createTaskPanel = ({
       timeWrap.hidden = false;
       time.hidden = false;
       time.textContent = clock(milliseconds);
+      const width = time.getBoundingClientRect?.().width || 0;
+      if (width > widestTime) {
+        widestTime = width;
+        time.style.minWidth = `${width}px`;
+      }
     },
     // Replaces the task with a message; there is nothing left to press.
     showMessage(newTitle, newText) {

@@ -37,6 +37,7 @@ import { formatReplayTimestamp } from '../shared/behaviorLensNoteTimestamps';
 import { HEATMAP_VIEW_HEATMAP } from '../page-insights/behaviorLensHeatmap';
 import { SessionNotesPanel } from '../review/SessionReviewMetadataPanel';
 import SessionReviewQueuePanel from '../review/SessionReviewQueuePanel';
+import { activityIconKind } from './activitySignals';
 import CollapsibleInsightCard from './CollapsibleInsightCard';
 
 const CATEGORY_OPTIONS = [
@@ -148,8 +149,8 @@ const SessionDetailRailPanels = ({
                     title={`${item.label} — click to jump to this moment`}
                     onClick={() => jumpToEvent(item)}
                   >
-                    <EventIcon $rage={item.isRageClick || item.isDeadClick}>
-                      <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
+                    <EventIcon $rage={item.isRageClick}>
+                      <EventTypeIcon kind={activityIconKind(item)} />
                     </EventIcon>
                     <EventLabel>
                       {item.isRageClick && <EventTag>Rage</EventTag>}
@@ -247,8 +248,8 @@ const SessionDetailRailPanels = ({
                       : undefined
                   }
                 >
-                  <EventIcon $rage={item.isRageClick || item.isDeadClick}>
-                    <EventTypeIcon kind={item.isRageClick ? 'rage' : item.kind} />
+                  <EventIcon $rage={item.isRageClick}>
+                    <EventTypeIcon kind={activityIconKind(item)} />
                   </EventIcon>
                   <EventLabel title={item.label}>
                     {item.isRageClick && <EventTag>Rage</EventTag>}

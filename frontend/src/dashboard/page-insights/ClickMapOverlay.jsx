@@ -96,7 +96,7 @@ const HotspotCallout = ({ hotspot, totalClicks = 0 }) => {
       $top={hotspot.bubbleY}
       data-testid="behaviorlens-hotspot-callout"
     >
-      {`${hotspot.count.toLocaleString('en-US')} ${hotspot.count === 1 ? 'click' : 'clicks'}${share ? ` · ${share}` : ''}`}
+      {`${hotspot.count.toLocaleString('en-US')} ${hotspot.count === 1 ? 'click' : 'clicks'}${share ? ` · ${share} of all clicks` : ''}`}
     </HotspotCalloutBox>
   );
 };

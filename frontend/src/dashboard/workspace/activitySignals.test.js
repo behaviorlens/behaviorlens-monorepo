@@ -16,7 +16,7 @@ describe('addSignalsToActivity', () => {
     ];
     const log = addSignalsToActivity(items, [signal('dead_click', null, 1000, 3000)]);
     expect(log.map(item => item.label).sort()).toEqual([
-      'Clicked “Pay”', 'Dead click on “Pay”', 'Rage clicked “Pay” · Dead click', 'Scrolled down'
+      'Clicked “Pay”', 'Dead clicked “Pay”', 'Rage clicked “Pay” · Dead click', 'Scrolled down'
     ]);
   });
 

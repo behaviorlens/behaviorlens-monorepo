@@ -245,6 +245,11 @@ const SessionDetailPage = ({
   }, [sessionId, shareMomentOffsetMs, targetedNoteId, targetedReplyId]);
   const handleWorkspaceModeChange = useCallback(nextMode => {
     setUpNextState(null);
+    // A revealed note is highlighted once: leaving Session Notes forgets it, so
+    // coming back does not highlight it again.
+    if (workspaceMode === WORKSPACE_MODE_SESSION_NOTES && nextMode !== WORKSPACE_MODE_SESSION_NOTES) {
+      setNoteReveal(null);
+    }
     if (nextMode === WORKSPACE_MODE_PAGE_INSIGHTS && workspaceMode !== WORKSPACE_MODE_PAGE_INSIGHTS) {
       const live = getReplayCurrentTime();
       const offsetMs = Number.isFinite(live)

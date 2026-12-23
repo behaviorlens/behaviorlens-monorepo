@@ -186,7 +186,7 @@ and the agent session from the Phase 2 spike (section 14).
   - The rank rail on the right → scrolls to the hotspot.
 - [ ] Scroll Maps → scroll-depth colouring; playback controls locked but showing the same time.
 - [ ] Inspect Mode:
-  - Most Interacted Elements list.
+  - Most Interacted Elements list: no html, body or main row; clicked text marked Not clickable.
   - Click an element on the page → its selector appears.
   - Optimized / Full selector toggle.
   - Copy → check mark.

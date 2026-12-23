@@ -17,6 +17,7 @@ import {
   InspectTargetLabel,
   InspectTargetList,
   InspectTargetRow,
+  InspectTargetTag,
   InsightsListFade,
   InsightsListViewport,
   SelectedElementName,
@@ -206,6 +207,9 @@ const InspectModeRail = ({
                       as={InspectTargetLabel}
                       text={target.label}
                     />
+                    {target.clickable === false && (
+                      <InspectTargetTag>Not clickable</InspectTargetTag>
+                    )}
                   </InspectTargetRow>
                 );
               })}

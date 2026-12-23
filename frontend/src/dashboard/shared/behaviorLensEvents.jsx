@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  IconArrowPointerClickFilled, IconArrowRightFromBracket, IconTurnArrowLeftFilled
+  IconArrowPointerClickFilled, IconArrowPointerClickOff, IconArrowRightFromBracket, IconTurnArrowLeftFilled
 } from '../../ui/icons';
 import { createReplayElementResolver } from './behaviorLensReplayElements';
 
@@ -57,6 +57,7 @@ export const EventTypeIcon = ({ kind }) => {
   if (kind === 'click' || kind === 'rage') {
     return <IconArrowPointerClickFilled aria-hidden="true" />;
   }
+  if (kind === 'dead') return <IconArrowPointerClickOff aria-hidden="true" />;
   if (kind === 'backtrack') return <IconTurnArrowLeftFilled aria-hidden="true" />;
   if (kind === 'quick_exit') return <IconArrowRightFromBracket aria-hidden="true" />;
 

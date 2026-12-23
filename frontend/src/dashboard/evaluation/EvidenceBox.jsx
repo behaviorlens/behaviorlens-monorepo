@@ -12,27 +12,34 @@ import {
   EvidenceText
 } from './ScBehaviorLensEvaluation';
 
-// One row: a tinted status icon, what it says and, if it has a moment in the replay, a
-// clickable Activity Log-style timestamp that jumps the replay to that moment.
+// One row: a tinted status icon, what it says and, if it has a moment in the replay, an
+// Activity Log-style timestamp. With onSeek the row jumps the replay to that moment;
+// without it the time is only shown.
 export const EvidenceRow = ({
   active = false, icon, offsetMs = null, onSeek, state, text, tone, ...rest
 }) => {
   const said = `${state}: ${text}`;
   const clock = offsetMs === null ? null : formatReplayTimestamp(offsetMs);
+  const seekable = clock !== null && typeof onSeek === 'function';
 
   return (
     <li {...rest}>
       <EvidenceLine
         $active={active}
-        $clickable={clock !== null}
+        $clickable={seekable}
         $tone={tone}
         aria-current={active ? 'true' : undefined}
-        role={clock === null ? 'group' : undefined}
-        aria-label={clock === null ? said : undefined}
+        role={seekable ? undefined : 'group'}
+        aria-label={seekable ? undefined : said}
       >
         <EvidenceIcon $tone={tone}>{icon}</EvidenceIcon>
         <EvidenceText>{text}</EvidenceText>
-        {clock !== null && (
+        {clock !== null && !seekable && (
+          <EvidenceSeek as="span" $static>
+            <time>{clock}</time>
+          </EvidenceSeek>
+        )}
+        {seekable && (
           <EvidenceSeek
             type="button"
             aria-label={`Jump replay to ${clock}. ${said}`}
@@ -50,7 +57,7 @@ EvidenceRow.propTypes = {
   active: PropTypes.bool,
   icon: PropTypes.node.isRequired,
   offsetMs: PropTypes.number,
-  onSeek: PropTypes.func.isRequired,
+  onSeek: PropTypes.func,
   state: PropTypes.string.isRequired,
   text: PropTypes.string.isRequired,
   tone: PropTypes.oneOf(['good', 'bad', 'neutral']).isRequired

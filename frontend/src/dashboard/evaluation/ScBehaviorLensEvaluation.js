@@ -225,6 +225,15 @@ export const EvidenceSeek = styled.button`
     border-radius: 6px;
   }
 
+  /* A time with nowhere to jump, as in Test rules: plain text. */
+  ${({ $static }) => $static && css`
+    cursor: default;
+
+    &::after {
+      content: none;
+    }
+  `}
+
   &:focus-visible {
     outline: 2px solid #0075e3;
     outline-offset: 2px;

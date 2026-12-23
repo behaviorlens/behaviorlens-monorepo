@@ -16,9 +16,9 @@ const VIEWPORT = { width: 1280, height: 800 };
 const settle = ms => new Promise(resolve => { setTimeout(resolve, ms); });
 
 export const recordHumanVisit = async (browser, journey, {
-  site = DEFAULTS.site, visitor, viewport = VIEWPORT
+  site = DEFAULTS.site, visitor, device, viewport = device?.viewport ?? VIEWPORT
 } = {}) => {
-  const context = await browser.newContext({ viewport, locale: 'en-US' });
+  const context = await browser.newContext({ ...device, viewport, locale: 'en-US' });
   const page = await context.newPage();
   try {
     await page.goto(`${site}${journey.path}`);

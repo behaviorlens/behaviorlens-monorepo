@@ -375,6 +375,15 @@ export const CompactTrack = styled.div`
   cursor: ${({ $locked }) => ($locked ? 'not-allowed' : 'pointer')};
   opacity: ${({ $locked }) => ($locked ? 0.45 : 1)};
   transition: none;
+  /* The bar keeps the pointer while it is dragged, also over the replay. */
+  touch-action: none;
+  user-select: none;
+  /* A taller invisible strip, so the bar and its playhead are easy to grab. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -6px 0;
+  }
   &:focus-visible { outline: 2px solid #1463ff; outline-offset: 4px; }
 `;
 

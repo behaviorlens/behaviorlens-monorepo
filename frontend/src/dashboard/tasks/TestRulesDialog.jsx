@@ -6,9 +6,7 @@ import {
 import { tryCriteria } from '../../services/BehaviorLensService';
 import CheckGroups from '../evaluation/CheckGroups';
 import OutcomeBadge from '../evaluation/OutcomeBadge';
-import { reasonText } from '../evaluation/evaluationText';
 import { apiErrorMessage } from '../project/projectHelpers';
-import { sessionEvaluationLocation } from '../shared/behaviorLensPaths';
 import openSessionMenu from './openSessionMenu';
 import SessionPicker from './SessionPicker';
 import {
@@ -19,11 +17,6 @@ import {
 } from './ScBehaviorLensTasks';
 
 // Opens the replay in another tab, so nothing typed here is lost.
-const openMoment = (sessionId, offsetMs) => {
-  const { pathname, search } = sessionEvaluationLocation(sessionId, { offsetMs });
-  window.open(`${pathname}${search}`, '_blank', 'noopener');
-};
-
 // Says what the rules, as typed, would make of a recorded session. Nothing is saved.
 // `criteria` is { successCriteria, failureCriteria, timeLimitSeconds }; the page opens this
 // only once the rules are finished.
@@ -99,18 +92,9 @@ const TestRulesDialog = ({
               {current.items.map(item => (
                 <TrialItem key={item.attempt_id || 'visit'}>
                   <GroupHeader>
-                    <OutcomeBadge outcome={item.outcome} />
-                    <span>
-                      {item.attempt_id
-                        ? `Attempt at “${item.task_title}”. `
-                        : 'If this whole visit had been one attempt. '}
-                      {reasonText(item)}
-                    </span>
+                    <OutcomeBadge outcome={item.outcome} prominent />
                   </GroupHeader>
-                  <CheckGroups
-                    checks={item.checks}
-                    onSeek={offsetMs => openMoment(sessionId, offsetMs)}
-                  />
+                  <CheckGroups checks={item.checks} />
                 </TrialItem>
               ))}
             </TrialPanel>
